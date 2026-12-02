@@ -1,0 +1,15 @@
+---
+interface Props {
+  title: string;
+  id: string;
+  moreHref?: string;
+  moreLabel?: string;
+}
+
+const { title, id, moreHref, moreLabel } = Astro.props;
+---
+
+<div class="mb-6 flex items-baseline justify-between gap-4">
+  <h2 id={id} class="type-heading text-[2.4rem]">{title}</h2>
+  {moreHref && <a href={moreHref} class="font-semibold text-red underline-offset-4 hover:underline">{moreLabel}</a>}
+</div>

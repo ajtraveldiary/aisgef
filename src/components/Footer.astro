@@ -1,0 +1,48 @@
+---
+import { t, localize, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const year = new Date().getFullYear();
+
+const federation = [
+  { key: 'nav.about', path: '/about' },
+  { key: 'nav.history', path: '/history' },
+  { key: 'nav.contact', path: '/contact' },
+] as const;
+
+const readWatch = [
+  { key: 'nav.news', path: '/news' },
+  { key: 'nav.publications', path: '/publications' },
+  { key: 'nav.gallery', path: '/gallery' },
+  { key: 'nav.videos', path: '/videos' },
+] as const;
+---
+
+<footer class="mt-8 bg-red pt-12 pb-8 text-white">
+  <div class="wrap grid gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
+    <div>
+      <img src="/brand/aisgef-wordmark.webp" alt="AISGEF" width="180" height="46" class="block h-[46px] w-auto" />
+      <p class="mt-3 leading-snug">
+        <span lang="en">{t('en', 'org.name')}</span><br />
+        <span lang="hi">{t('hi', 'org.name')}</span>
+      </p>
+    </div>
+    <div>
+      <h2 class="font-bold">{t(lang, 'footer.federation')}</h2>
+      <ul class="mt-3 space-y-1.5">
+        {federation.map((item) => <li><a href={localize(lang, item.path)} class="hover:underline">{t(lang, item.key)}</a></li>)}
+      </ul>
+    </div>
+    <div>
+      <h2 class="font-bold">{t(lang, 'footer.readWatch')}</h2>
+      <ul class="mt-3 space-y-1.5">
+        {readWatch.map((item) => <li><a href={localize(lang, item.path)} class="hover:underline">{t(lang, item.key)}</a></li>)}
+      </ul>
+    </div>
+    <p class="border-t border-white/30 pt-4 text-sm text-white/85 md:col-span-3">© {year} AISGEF</p>
+  </div>
+</footer>

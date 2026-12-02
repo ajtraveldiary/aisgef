@@ -1,1 +1,84 @@
 @import "tailwindcss";
+@import "@fontsource-variable/anek-latin/wdth.css";
+@import "@fontsource-variable/anek-devanagari/wdth.css";
+
+/*
+ * AISGEF design tokens: direction A, "Placard".
+ * Red from the logo; oxblood for depth; marigold only for the next action and focus rings.
+ */
+@theme {
+  --color-red: #9F121B;
+  --color-red-dark: #7F0E15;
+  --color-oxblood: #5E0A10;
+  --color-marigold: #F4B41A;
+  --color-white: #FFFFFF;
+  --color-black: #000000;
+  --color-grey: #5C5C5C;
+  --color-rule: #E3E0E0;
+  --color-ink-soft: #1D1D1D;
+
+  /* Anek covers both scripts; Latin first so English uses Anek Latin, Devanagari falls through. */
+  --font-sans: "Anek Latin Variable", "Anek Devanagari Variable", system-ui, sans-serif;
+  --font-hi: "Anek Devanagari Variable", "Anek Latin Variable", system-ui, sans-serif;
+
+  --container-site: 75rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    color: var(--color-black);
+    background: var(--color-white);
+  }
+  :lang(hi) {
+    font-family: var(--font-hi);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-marigold);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
+
+@layer components {
+  /* Page width wrapper */
+  .wrap {
+    width: min(var(--container-site), 100% - 2.5rem);
+    margin-inline: auto;
+  }
+
+  /* Placard display type: condensed, heaviest weight */
+  .type-placard {
+    font-weight: 800;
+    font-stretch: 75%;
+    line-height: 0.88;
+    letter-spacing: -0.01em;
+  }
+  .type-heading {
+    font-weight: 800;
+    font-stretch: 80%;
+    line-height: 1;
+  }
+
+  /* Halftone placeholder until real photos arrive */
+  .halftone {
+    background-color: var(--color-red);
+    background-image: radial-gradient(rgb(0 0 0 / 0.35) 28%, transparent 30%);
+    background-size: 9px 9px;
+  }
+  .halftone-dark {
+    background-color: var(--color-ink-soft);
+    background-image: radial-gradient(rgb(255 255 255 / 0.12) 28%, transparent 30%);
+    background-size: 9px 9px;
+  }
+}

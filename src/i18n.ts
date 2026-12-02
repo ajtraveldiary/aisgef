@@ -5,19 +5,117 @@ export const languages = {
 
 export type Lang = keyof typeof languages;
 
+/** A piece of text in both languages. Hindi falls back to English when empty. */
+export type Bilingual = { en: string; hi?: string };
+
+export function pick(text: Bilingual, lang: Lang): string {
+  return (lang === 'hi' && text.hi) || text.en;
+}
+
 export const ui = {
   en: {
-    'site.tagline': 'Our new website is on its way.',
-    'site.soon': 'Coming soon',
-    'lang.switch': 'हिंदी',
+    'org.name': "All India State Government Employees' Federation",
+    'nav.home': 'Home',
+    'nav.about': 'About',
+    'nav.history': 'History',
+    'nav.news': 'News',
+    'nav.gallery': 'Gallery',
+    'nav.videos': 'Videos',
+    'nav.publications': 'Publications',
+    'nav.contact': 'Contact',
+    'nav.menu': 'Menu',
+    'nav.close': 'Close',
+    'nav.main': 'Main',
+    'skip': 'Skip to content',
+    'home.next': 'Next action',
+    'home.charter': 'Charter of demands',
+    'home.readCharter': 'Read the charter of demands',
+    'home.findState': 'Find your state organisation',
+    'home.allNews': 'All news',
+    'home.allPublications': 'All publications',
+    'home.allVideos': 'All videos',
+    'home.allAlbums': 'All albums',
+    'pub.pages': 'pages',
+    'video.play': 'Play video',
+    'footer.federation': 'Federation',
+    'footer.readWatch': 'Read and watch',
   },
   hi: {
-    'site.tagline': 'हमारी नई वेबसाइट जल्द आ रही है।',
-    'site.soon': 'जल्द आ रहा है',
-    'lang.switch': 'English',
+    'org.name': 'अखिल भारतीय राज्य सरकारी कर्मचारी महासंघ',
+    'nav.home': 'मुख्य पृष्ठ',
+    'nav.about': 'हमारे बारे में',
+    'nav.history': 'इतिहास',
+    'nav.news': 'समाचार',
+    'nav.gallery': 'फोटो गैलरी',
+    'nav.videos': 'वीडियो',
+    'nav.publications': 'प्रकाशन',
+    'nav.contact': 'संपर्क',
+    'nav.menu': 'मेनू',
+    'nav.close': 'बंद करें',
+    'nav.main': 'मुख्य',
+    'skip': 'मुख्य सामग्री पर जाएँ',
+    'home.next': 'अगला कार्यक्रम',
+    'home.charter': 'माँग-पत्र',
+    'home.readCharter': 'माँग-पत्र पढ़ें',
+    'home.findState': 'अपना राज्य संगठन खोजें',
+    'home.allNews': 'सभी समाचार',
+    'home.allPublications': 'सभी प्रकाशन',
+    'home.allVideos': 'सभी वीडियो',
+    'home.allAlbums': 'सभी एल्बम',
+    'pub.pages': 'पृष्ठ',
+    'video.play': 'वीडियो चलाएँ',
+    'footer.federation': 'महासंघ',
+    'footer.readWatch': 'पढ़ें और देखें',
   },
 } as const;
 
-export function t(lang: Lang, key: keyof (typeof ui)['en']) {
+export type UiKey = keyof (typeof ui)['en'];
+
+export function t(lang: Lang, key: UiKey): string {
   return ui[lang][key] ?? ui.en[key];
 }
+
+/** Language of a URL: anything under /hi is Hindi. */
+export function langFromUrl(url: URL): Lang {
+  return url.pathname === '/hi' || url.pathname.startsWith('/hi/') ? 'hi' : 'en';
+}
+
+/** Path for a page in the given language, e.g. ('hi', '/news') -> '/hi/news'. */
+export function localize(lang: Lang, path: string): string {
+  const clean = path.startsWith('/') ? path : `/${path}`;
+  if (lang === 'en') return clean;
+  return clean === '/' ? '/hi/' : `/hi${clean}`;
+}
+
+/** The same page in the other language. */
+export function otherLangPath(url: URL): { lang: Lang; href: string } {
+  const current = langFromUrl(url);
+  const base = current === 'hi' ? url.pathname.replace(/^\/hi(?=\/|$)/, '') || '/' : url.pathname;
+  const target: Lang = current === 'hi' ? 'en' : 'hi';
+  return { lang: target, href: localize(target, base) };
+}
+
+/** Path without the /hi prefix, for hreflang alternates. */
+export function basePath(url: URL): string {
+  return url.pathname.replace(/^\/hi(?=\/|$)/, '') || '/';
+}
+
+export function formatDate(iso: string, lang: Lang, month: 'short' | 'long' = 'short'): string {
+  return new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', {
+    day: 'numeric',
+    // Hindi short months use the ॰ abbreviation mark ("दिस॰"), so always spell them out.
+    month: lang === 'hi' ? 'long' : month,
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  }).format(new Date(iso));
+}
+
+export const navItems: { key: UiKey; path: string }[] = [
+  { key: 'nav.about', path: '/about' },
+  { key: 'nav.history', path: '/history' },
+  { key: 'nav.news', path: '/news' },
+  { key: 'nav.gallery', path: '/gallery' },
+  { key: 'nav.videos', path: '/videos' },
+  { key: 'nav.publications', path: '/publications' },
+  { key: 'nav.contact', path: '/contact' },
+];

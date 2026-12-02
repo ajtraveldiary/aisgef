@@ -1,0 +1,207 @@
+<!doctype html>
+<!-- Mockup C: Notice board. All copy is SAMPLE text for layout only. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AISGEF mockup C: Notice board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --white: #FFFFFF;
+    --red: #9F121B;
+    --graphite: #262626;
+    --ledger: #F1F1EF;
+    --stamp: #1F3A8A;
+    --muted: #5E5E5E;
+    --line: #DCDCD8;
+    --font: "Mukta", system-ui, sans-serif;
+    --wrap: min(1200px, 100% - 2.5rem);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font); font-size: 1.0625rem; line-height: 1.6; color: var(--graphite); background: var(--white); }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--stamp); outline-offset: 3px; }
+  .wrap { width: var(--wrap); margin-inline: auto; }
+
+  .logo { display: block; width: 110px; aspect-ratio: 1660 / 425; background: var(--red) url("assets/aisgef-logo.jpg") 50% 46% / 120.5% auto no-repeat; }
+  .logo-tile { display: block; background: var(--red); padding: 12px 14px; }
+
+  /* Header */
+  .site-header .wrap { display: flex; align-items: center; gap: 2rem; padding-block: 1rem; }
+  .nav { display: flex; gap: 1.5rem; margin-left: auto; font-weight: 600; font-size: 1rem; }
+  .nav a { text-decoration: none; }
+  .nav a:hover { color: var(--red); }
+  .lang { font-weight: 600; text-decoration: none; padding: 0.25rem 0.9rem 0.1rem; border: 1.5px solid var(--graphite); }
+  .menu-btn { display: none; }
+
+  /* Hero */
+  .hero { padding-block: 3rem 4rem; }
+  .hero .wrap { display: grid; grid-template-columns: 1.25fr 1fr; gap: 4rem; }
+  .lockup { border-top: 8px solid var(--red); padding-top: 1.6rem; }
+  h1 { margin: 0; font-weight: 800; font-size: clamp(2.1rem, 3.9vw, 3.5rem); line-height: 1.04; letter-spacing: -0.01em; color: var(--graphite); }
+  .h1-hi { display: block; margin-top: 1rem; font-size: 1em; line-height: 1.2; color: var(--red); }
+  .purpose { margin: 1.8rem 0 0; max-width: 34rem; font-size: 1.2rem; font-weight: 300; line-height: 1.55; }
+  .purpose strong { font-weight: 600; }
+  .hero-links { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.8rem; }
+  .btn { display: inline-block; padding: 0.7rem 1.3rem 0.55rem; font-weight: 600; text-decoration: none; }
+  .btn-red { background: var(--red); color: var(--white); }
+  .btn-red:hover { background: #7f0e15; }
+  .btn-line { border: 1.5px solid var(--graphite); }
+  .btn-line:hover { background: var(--ledger); }
+
+  /* Notice board */
+  .board { background: var(--ledger); padding: 1.6rem 1.6rem 1.2rem; align-self: start; }
+  .board h2 { margin: 0 0 0.4rem; font-size: 1.5rem; font-weight: 800; }
+  .board-sub { margin: 0 0 1rem; color: var(--muted); font-size: 0.98rem; }
+  .notices { list-style: none; margin: 0; padding: 0; }
+  .notices li { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1rem; padding-block: 0.9rem; border-top: 1px solid var(--line); }
+  .ref { font-weight: 600; font-size: 0.95rem; color: var(--muted); }
+  .stamp { justify-self: end; font-weight: 600; font-size: 0.85rem; color: var(--stamp); border: 1.5px solid var(--stamp); border-radius: 3px; padding: 0.05rem 0.45rem 0; transform: rotate(-2deg); font-variant-numeric: tabular-nums; }
+  .notices a.title { grid-column: 1; font-weight: 600; font-size: 1.1rem; line-height: 1.3; text-decoration: none; }
+  .notices a.title:hover { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
+  .pdf { grid-column: 2; justify-self: end; align-self: end; font-size: 0.9rem; font-weight: 600; color: var(--red); }
+  .board-all { display: inline-block; margin-top: 0.6rem; font-weight: 600; color: var(--red); }
+
+  /* Sections */
+  section.block { padding-block: 3.5rem; border-top: 1px solid var(--line); }
+  .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1.6rem; }
+  .block h2 { margin: 0; font-size: 2rem; font-weight: 800; line-height: 1.1; }
+  .block h2 span { font-weight: 400; color: var(--muted); margin-left: 0.5rem; font-size: 0.75em; }
+  .more { font-weight: 600; color: var(--red); }
+
+  .shelf { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.5rem; }
+  .book { text-decoration: none; }
+  .cover { aspect-ratio: 3 / 4.2; display: flex; flex-direction: column; justify-content: flex-end; padding: 0.9rem; background: var(--red); color: var(--white); border-left: 10px solid #7f0e15; }
+  .cover strong { font-weight: 800; font-size: 1.15rem; line-height: 1.1; }
+  .book:nth-child(2n) .cover { background: var(--graphite); border-left-color: #000; }
+  .book:nth-child(3) .cover { background: var(--white); color: var(--red); border: 1px solid var(--line); border-left: 10px solid var(--red); }
+  .book:hover .cover { transform: translateY(-3px); transition: transform 0.2s; }
+  .book-title { display: block; margin-top: 0.6rem; font-weight: 600; line-height: 1.3; }
+  .book-meta { color: var(--muted); font-size: 0.9rem; }
+
+  .media { display: grid; grid-template-columns: 1.3fr 1fr; gap: 3rem; }
+  .ph { position: relative; margin: 0; background: #d9d6d0 repeating-linear-gradient(0deg, transparent 0 6px, rgb(0 0 0 / 0.04) 6px 7px); }
+  .ph.dark { background: #2f2f2f repeating-linear-gradient(0deg, transparent 0 6px, rgb(255 255 255 / 0.04) 6px 7px); }
+  .cap { position: absolute; left: 0.6rem; bottom: 0.6rem; padding: 0.2rem 0.55rem 0.05rem; background: var(--white); font-size: 0.9rem; font-weight: 600; }
+  .mosaic { display: grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: 170px 170px; gap: 0.5rem; }
+  .mosaic .ph:first-child { grid-row: span 2; }
+  .vid-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+  .vid-list a { display: grid; grid-template-columns: 160px 1fr; gap: 1rem; align-items: center; text-decoration: none; }
+  .thumb { aspect-ratio: 16 / 9; display: grid; place-items: center; }
+  .thumb::after { content: ""; border-left: 14px solid var(--white); border-block: 9px solid transparent; }
+  .vid-list strong { display: block; font-weight: 600; line-height: 1.3; }
+  .vid-list span { color: var(--muted); font-size: 0.9rem; }
+  .vid-list a:hover strong { color: var(--red); }
+
+  .site-footer { background: var(--graphite); color: #ececec; padding-block: 3rem 2rem; margin-top: 1rem; }
+  .site-footer .wrap { display: grid; grid-template-columns: auto 1fr 1fr; gap: 2.5rem; }
+  .site-footer p { margin: 0; }
+  .site-footer ul { list-style: none; margin: 0; padding: 0; columns: 2; line-height: 1.9; }
+  .site-footer small { display: block; margin-top: 0.8rem; color: #b5b5b5; }
+
+  @media (max-width: 980px) {
+    .nav { display: none; }
+    .menu-btn { display: inline-block; margin-left: auto; background: none; border: 1.5px solid var(--graphite); font: inherit; font-weight: 600; padding: 0.2rem 0.8rem 0.05rem; }
+    .hero .wrap, .media, .site-footer .wrap { grid-template-columns: 1fr; gap: 2.5rem; }
+    .shelf { grid-template-columns: repeat(3, 1fr); }
+    .shelf .book:nth-child(n+4) { display: none; }
+  }
+  @media (max-width: 540px) {
+    .shelf { grid-template-columns: 1fr 1fr; }
+    .shelf .book:nth-child(3) { display: none; }
+    .vid-list a { grid-template-columns: 120px 1fr; }
+    .mosaic { grid-template-rows: 130px 130px; }
+    .lang { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a href="#" class="logo-tile" aria-label="AISGEF home"><span class="logo"></span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#">About</a><a href="#">History</a><a href="#">News</a><a href="#">Gallery</a><a href="#">Videos</a><a href="#">Publications</a><a href="#">Contact</a>
+    </nav>
+    <button class="menu-btn" type="button">Menu</button>
+    <a href="#" class="lang" lang="hi">हिंदी</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="lockup">
+        <h1>All India State Government Employees' Federation
+          <span class="h1-hi" lang="hi">अखिल भारतीय राज्य सरकारी कर्मचारी महासंघ</span>
+        </h1>
+        <p class="purpose">The federation of state government employees' organisations from <strong>every state of India</strong>, working together for pensions, jobs, fair pay and strong public services.</p>
+        <div class="hero-links">
+          <a href="#" class="btn btn-red">About the federation</a>
+          <a href="#" class="btn btn-line">Our history</a>
+        </div>
+      </div>
+
+      <aside class="board" aria-labelledby="board-h">
+        <h2 id="board-h">Notice board</h2>
+        <p class="board-sub">Circulars and notices for members</p>
+        <ul class="notices">
+          <li><span class="ref">Circular 14/2026</span><time class="stamp" datetime="2026-12-02">02.12.2026</time><a href="#" class="title">Decisions of the national executive and the 16 December protest day</a><a href="#" class="pdf">PDF</a></li>
+          <li><span class="ref">Circular 13/2026</span><time class="stamp" datetime="2026-11-21">21.11.2026</time><a href="#" class="title">Memorandum on vacant posts: action by state organisations</a><a href="#" class="pdf">PDF</a></li>
+          <li><span class="ref">Notice</span><time class="stamp" datetime="2026-11-12">12.11.2026</time><a href="#" class="title" lang="hi">राष्ट्रीय सम्मेलन के प्रतिनिधियों के लिए सूचना</a><a href="#" class="pdf">PDF</a></li>
+          <li><span class="ref">Circular 12/2026</span><time class="stamp" datetime="2026-11-03">03.11.2026</time><a href="#" class="title">Federation statement on the new pension rules</a><a href="#" class="pdf">PDF</a></li>
+        </ul>
+        <a href="#" class="board-all">All circulars and news</a>
+      </aside>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="block-head"><h2>Publications <span lang="hi">प्रकाशन</span></h2><a href="#" class="more">All publications</a></div>
+      <div class="shelf">
+        <a href="#" class="book"><div class="cover"><strong>Charter of demands 2026</strong></div><span class="book-title">Charter of demands</span><span class="book-meta">2026, 24 pages</span></a>
+        <a href="#" class="book"><div class="cover"><strong>Federation bulletin, November</strong></div><span class="book-title">Federation bulletin</span><span class="book-meta">Nov 2026, 16 pages</span></a>
+        <a href="#" class="book"><div class="cover"><strong lang="hi">पेंशन मार्गदर्शिका</strong></div><span class="book-title" lang="hi">पेंशन मार्गदर्शिका</span><span class="book-meta">2026, 32 pages</span></a>
+        <a href="#" class="book"><div class="cover"><strong>National conference report</strong></div><span class="book-title">National conference report</span><span class="book-meta">2025, 88 pages</span></a>
+        <a href="#" class="book"><div class="cover"><strong>Federation bulletin, October</strong></div><span class="book-title">Federation bulletin</span><span class="book-meta">Oct 2026, 16 pages</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap media">
+      <div>
+        <div class="block-head"><h2>Gallery <span lang="hi">फोटो गैलरी</span></h2><a href="#" class="more">All albums</a></div>
+        <div class="mosaic">
+          <figure class="ph"><figcaption class="cap">National convention</figcaption></figure>
+          <figure class="ph"><figcaption class="cap">March to the secretariat</figcaption></figure>
+          <figure class="ph"><figcaption class="cap">Delegates from the states</figcaption></figure>
+        </div>
+      </div>
+      <div>
+        <div class="block-head"><h2>Videos <span lang="hi">वीडियो</span></h2><a href="#" class="more">All videos</a></div>
+        <ul class="vid-list">
+          <li><a href="#"><span class="thumb ph dark" aria-hidden="true"></span><span><strong>General secretary's address to the national convention</strong><span>28 Nov 2026</span></span></a></li>
+          <li><a href="#"><span class="thumb ph dark" aria-hidden="true"></span><span><strong>Protest day in the states</strong><span>16 Oct 2026</span></span></a></li>
+          <li><a href="#"><span class="thumb ph dark" aria-hidden="true"></span><span><strong lang="hi">पुरानी पेंशन योजना क्यों ज़रूरी है</strong><span>2 Oct 2026</span></span></a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span class="logo-tile"><span class="logo" role="img" aria-label="AISGEF"></span></span>
+    <p>All India State Government Employees' Federation<br><span lang="hi">अखिल भारतीय राज्य सरकारी कर्मचारी महासंघ</span><small>Sample content for design review.</small></p>
+    <ul><li><a href="#">About</a></li><li><a href="#">History</a></li><li><a href="#">News</a></li><li><a href="#">Gallery</a></li><li><a href="#">Videos</a></li><li><a href="#">Publications</a></li><li><a href="#">Contact</a></li></ul>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,194 @@
+---
+import SectionHead from './SectionHead.astro';
+import BookCover from './BookCover.astro';
+import { t, pick, localize, formatDate, type Lang } from '../i18n';
+import { campaign, demands, news, publications, videos, albums } from '../data/sample-home';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const otherLang: Lang = lang === 'en' ? 'hi' : 'en';
+const headline = campaign.headline;
+const primaryHeadline = lang === 'hi' ? headline.hi! : headline.en;
+const secondaryHeadline = lang === 'hi' ? headline.en : headline.hi!;
+const [mainVideo, ...sideVideos] = videos;
+---
+
+<!-- Hero: the current campaign, set as a bilingual placard -->
+<section class="bg-red pt-14 pb-[4.5rem] text-white">
+  <div class="wrap grid items-end gap-12 lg:grid-cols-[1fr_260px]">
+    <div>
+      <h1>
+        <span
+          class:list={[
+            'block',
+            lang === 'en'
+              ? 'type-placard text-[clamp(3.2rem,10.5vw,9.5rem)] uppercase'
+              : 'text-[clamp(2.8rem,8.4vw,7.4rem)] leading-[1.08] font-extrabold [font-stretch:80%]',
+          ]}
+        >
+          {primaryHeadline}
+        </span>
+        <span
+          lang={otherLang}
+          class:list={[
+            'mt-3 block',
+            otherLang === 'hi'
+              ? 'text-[clamp(2rem,6vw,5.4rem)] leading-[1.1] font-bold [font-stretch:85%]'
+              : 'type-placard text-[clamp(1.8rem,4.6vw,4.2rem)] uppercase',
+          ]}
+        >
+          {secondaryHeadline}
+        </span>
+      </h1>
+      <p class="mt-8 max-w-[40rem] text-[1.2rem] leading-normal">{pick(campaign.text, lang)}</p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href="#charter-h" class="rounded-[2px] bg-white px-6 pt-3.5 pb-3 font-bold text-red hover:bg-marigold hover:text-black">
+          {t(lang, 'home.readCharter')}
+        </a>
+        <a href={localize(lang, '/about')} class="rounded-[2px] border-2 border-white px-6 pt-3 pb-2.5 font-bold hover:bg-white/10">
+          {t(lang, 'home.findState')}
+        </a>
+      </div>
+    </div>
+
+    <aside aria-labelledby="next-h" class="border-t-4 border-marigold pt-4">
+      <h2 id="next-h" class="font-semibold">{t(lang, 'home.next')}</h2>
+      <time datetime={campaign.nextAction.date} class="type-placard my-2 block text-[3.2rem] leading-[0.95] text-marigold">
+        {formatDate(campaign.nextAction.date, lang)}
+      </time>
+      <p>{pick(campaign.nextAction.text, lang)}</p>
+    </aside>
+  </div>
+</section>
+
+<!-- Charter of demands: a genuinely numbered list -->
+<section aria-labelledby="charter-h" class="scroll-mt-4 bg-oxblood py-12 text-white">
+  <div class="wrap grid gap-8 lg:grid-cols-[220px_1fr]">
+    <h2 id="charter-h" class="text-[1.6rem] leading-tight font-bold [font-stretch:85%]">
+      {t(lang, 'home.charter')}
+      <span lang={otherLang} class="mt-1 block text-[1.2rem] font-medium opacity-85">{t(otherLang, 'home.charter')}</span>
+    </h2>
+    <ol class="charter grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-5">
+      {demands.map((d) => (
+        <li class="border-t border-white/35 pt-3 leading-snug">{pick(d, lang)}</li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<!-- News and publications -->
+<section class="py-16">
+  <div class="wrap grid gap-16 lg:grid-cols-[1.1fr_1fr]">
+    <div aria-labelledby="news-h">
+      <SectionHead id="news-h" title={t(lang, 'nav.news')} moreHref={localize(lang, '/news')} moreLabel={t(lang, 'home.allNews')} />
+      <ul class="border-t-[3px] border-black">
+        {news.map((item) => (
+          <li class="grid gap-1 border-b border-rule py-4 sm:grid-cols-[7rem_1fr] sm:gap-4">
+            <time datetime={item.date} class="pt-0.5 text-[0.95rem] text-grey">{formatDate(item.date, lang)}</time>
+            <a href={localize(lang, `/news/${item.slug}`)} class="text-[1.2rem] leading-snug font-semibold underline-offset-[3px] hover:text-red hover:underline">
+              {pick(item.title, lang)}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div aria-labelledby="pubs-h">
+      <SectionHead id="pubs-h" title={t(lang, 'nav.publications')} moreHref={localize(lang, '/publications')} moreLabel={t(lang, 'home.allPublications')} />
+      <div class="grid grid-cols-2 gap-5 sm:grid-cols-3">
+        {publications.map((pub) => <BookCover pub={pub} lang={lang} />)}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Videos -->
+<section aria-labelledby="videos-h" class="border-t border-rule py-16">
+  <div class="wrap">
+    <SectionHead id="videos-h" title={t(lang, 'nav.videos')} moreHref={localize(lang, '/videos')} moreLabel={t(lang, 'home.allVideos')} />
+    <div class="grid gap-5 lg:grid-cols-[2fr_1fr]">
+      <a href={localize(lang, '/videos')} class="video halftone-dark relative block aspect-video">
+        <span class="play" aria-hidden="true"></span>
+        <span class="absolute bottom-0 left-0 bg-white px-2.5 py-1 text-[0.95rem] font-medium text-black">{pick(mainVideo.title, lang)}</span>
+        <span class="sr-only">{t(lang, 'video.play')}</span>
+      </a>
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
+        {sideVideos.map((v) => (
+          <a href={localize(lang, '/videos')} class="video video-small halftone-dark relative block aspect-video">
+            <span class="play" aria-hidden="true"></span>
+            <span class="absolute bottom-0 left-0 bg-white px-2.5 py-1 text-[0.9rem] font-medium text-black">{pick(v.title, lang)}</span>
+            <span class="sr-only">{t(lang, 'video.play')}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Gallery -->
+<section aria-labelledby="gallery-h" class="border-t border-rule py-16">
+  <div class="wrap">
+    <SectionHead id="gallery-h" title={t(lang, 'nav.gallery')} moreHref={localize(lang, '/gallery')} moreLabel={t(lang, 'home.allAlbums')} />
+    <ul class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      {albums.map((album, i) => (
+        <li>
+          <a href={localize(lang, `/gallery/${album.slug}`)} class:list={['halftone relative block aspect-[4/3]', i % 2 === 1 && 'bg-oxblood']}>
+            <span class="absolute bottom-0 left-0 bg-white px-2.5 py-1 text-[0.9rem] font-medium text-black">{pick(album.title, lang)}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .charter {
+    counter-reset: demand;
+  }
+  .charter li {
+    counter-increment: demand;
+  }
+  .charter li::before {
+    content: counter(demand);
+    display: block;
+    margin-bottom: 0.4rem;
+    font-weight: 800;
+    font-stretch: 75%;
+    font-size: 2.4rem;
+    line-height: 1;
+  }
+  .play {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--color-white);
+    transition: transform 0.15s;
+  }
+  .play::after {
+    content: '';
+    position: absolute;
+    left: 26px;
+    top: 20px;
+    border-left: 18px solid var(--color-red);
+    border-block: 12px solid transparent;
+  }
+  .video:hover .play {
+    transform: scale(1.08);
+  }
+  .video-small .play {
+    width: 44px;
+    height: 44px;
+  }
+  .video-small .play::after {
+    left: 17px;
+    top: 13px;
+    border-left-width: 13px;
+    border-block-width: 9px;
+  }
+</style>

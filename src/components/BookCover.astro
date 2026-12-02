@@ -1,0 +1,37 @@
+---
+import { pick, localize, t, type Lang } from '../i18n';
+import type { Publication } from '../data/sample-home';
+
+interface Props {
+  pub: Publication;
+  lang: Lang;
+}
+
+const { pub, lang } = Astro.props;
+
+const styles = {
+  red: 'bg-red text-white',
+  black: 'bg-black text-white',
+  white: 'bg-white text-red outline-2 -outline-offset-2 outline-red',
+} as const;
+
+const coverTitle = pick(pub.coverTitle, lang);
+const coverTitleLang = /[ऀ-ॿ]/.test(coverTitle) ? 'hi' : 'en';
+---
+
+<a href={localize(lang, `/publications/${pub.slug}`)} class="group block">
+  <div
+    class:list={[
+      'flex aspect-[3/4.2] flex-col justify-between p-4 shadow-[inset_6px_0_0_rgb(0_0_0/0.18)] transition-transform duration-200 group-hover:-translate-y-1',
+      styles[pub.coverStyle],
+    ]}
+    aria-hidden="true"
+  >
+    <strong lang={coverTitleLang} class="type-placard text-[1.55rem] uppercase">{coverTitle}</strong>
+    <small class="text-sm">{pick(pub.coverNote, lang)}</small>
+  </div>
+  <span class="mt-2.5 block leading-snug font-semibold group-hover:text-red" lang={pick(pub.title, lang) === pub.title.en && lang === 'hi' ? 'en' : undefined}>
+    {pick(pub.title, lang)}
+  </span>
+  <span class="text-[0.9rem] text-grey">PDF, {pub.pages} {t(lang, 'pub.pages')}</span>
+</a>

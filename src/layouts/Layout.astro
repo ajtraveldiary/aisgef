@@ -1,14 +1,20 @@
 ---
 import '../styles/global.css';
-import type { Lang } from '../i18n';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { t, basePath, localize, type Lang } from '../i18n';
 
 interface Props {
-  title: string;
+  title?: string;
   lang?: Lang;
   description?: string;
 }
 
-const { title, lang = 'en', description = 'AISGEF' } = Astro.props;
+const { lang = 'en', title, description } = Astro.props;
+const orgName = t(lang, 'org.name');
+const pageTitle = title ? `${title} | AISGEF` : `AISGEF | ${orgName}`;
+const base = basePath(Astro.url);
+const site = Astro.url.origin;
 ---
 
 <!doctype html>
@@ -16,14 +22,26 @@ const { title, lang = 'en', description = 'AISGEF' } = Astro.props;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={description} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
-    <link rel="alternate" hreflang="en" href={new URL('/', Astro.url)} />
-    <link rel="alternate" hreflang="hi" href={new URL('/hi/', Astro.url)} />
-    <title>{title}</title>
+    <title>{pageTitle}</title>
+    <meta name="description" content={description ?? orgName} />
+    <meta name="theme-color" content="#9F121B" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href={new URL(localize(lang, base), site)} />
+    <link rel="alternate" hreflang="en" href={new URL(localize('en', base), site)} />
+    <link rel="alternate" hreflang="hi" href={new URL(localize('hi', base), site)} />
+    <link rel="alternate" hreflang="x-default" href={new URL(localize('en', base), site)} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:image" content={new URL('/brand/aisgef-icon-512.png', site)} />
   </head>
-  <body class="min-h-dvh bg-stone-50 text-stone-900 antialiased">
-    <slot />
+  <body class="min-h-dvh">
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-white focus:px-4 focus:py-2 focus:text-black">
+      {t(lang, 'skip')}
+    </a>
+    <Header lang={lang} />
+    <main id="main" class="relative">
+      <slot />
+    </main>
+    <Footer lang={lang} />
   </body>
 </html>

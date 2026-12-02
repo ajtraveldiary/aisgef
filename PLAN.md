@@ -67,10 +67,10 @@ Large uploads (PDFs and photos) go **directly from the browser to R2** through s
 4. ⏳ GitHub repo `ajtraveldiary/aisgef` is set as the remote. Remaining: first push, then connect Workers Builds in the dashboard.
 5. ✅ Deployed to https://aisgef.workdesk.workers.dev (EN + `/hi/` + `/api/health`).
 
-### Phase 1: Design direction (decided before building the UI)
-1. You share: logo (if any), brand colors, 2–3 websites you like.
-2. I make **2–3 homepage mockups** in different styles. You pick one or mix them.
-3. Lock in fonts (Latin + **Noto Sans Devanagari** for Hindi), colors and spacing as design tokens.
+### Phase 1: Design direction ✅ (2026-12-02)
+1. ✅ Logo received: white heavy wordmark on red `#9F121B`.
+2. ✅ Made three mockups (`design/mockups/`). **Chosen: A, Placard.** The current campaign is the hero, set as a bilingual placard on full red.
+3. ✅ Design tokens locked in `src/styles/global.css`: Anek Latin + Anek Devanagari (self-hosted), red `#9F121B`, oxblood `#5E0A10`, marigold `#F4B41A`, white, black.
 
 ### Phase 2: Public site skeleton
 1. Layout: header with menu, language switcher (EN / हिंदी), footer.

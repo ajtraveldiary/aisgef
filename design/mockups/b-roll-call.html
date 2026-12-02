@@ -1,0 +1,250 @@
+<!doctype html>
+<!-- Mockup B: Roll call. All copy is SAMPLE text for layout only. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AISGEF mockup B: Roll call</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Eczar:wght@500..800&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --white: #FFFFFF;
+    --red: #9F121B;
+    --black: #000000;
+    --slate: #5B6470;
+    --mist: #E6E8EB;
+    --display: "Eczar", Georgia, serif;
+    --body: "Hind", system-ui, sans-serif;
+    --wrap: min(1240px, 100% - 2.5rem);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--body); font-size: 1.0625rem; line-height: 1.6; color: var(--black); background: var(--white); }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+  .wrap { width: var(--wrap); margin-inline: auto; }
+
+  .logo { display: block; width: 120px; aspect-ratio: 1660 / 425; background: var(--red) url("assets/aisgef-logo.jpg") 50% 46% / 120.5% auto no-repeat; }
+  .logo-tile { display: block; padding: 10px 12px; background: var(--red); }
+
+  /* Header */
+  .site-header .wrap { display: flex; align-items: center; gap: 2rem; padding-block: 1rem; border-bottom: 1px solid var(--mist); }
+  .nav { display: flex; gap: 1.5rem; margin-left: auto; font-weight: 500; }
+  .nav a { text-decoration: none; }
+  .nav a:hover { color: var(--red); }
+  .lang { font-weight: 600; color: var(--red); text-decoration: none; }
+  .menu-btn { display: none; }
+
+  /* Statement */
+  .statement { padding-block: 4rem 2.5rem; }
+  .statement .wrap { display: grid; grid-template-columns: 1.5fr 1fr; gap: 3rem; align-items: end; }
+  h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(2.5rem, 5.6vw, 4.9rem); line-height: 1.02; letter-spacing: -0.015em; }
+  .h1-hi { display: block; margin-top: 0.6rem; font-weight: 600; font-size: 0.62em; line-height: 1.25; color: var(--red); }
+  .statement p { margin: 0; max-width: 32rem; font-size: 1.15rem; color: #2c2f33; }
+  .statement .links { display: flex; gap: 1.5rem; margin-top: 1.2rem; font-weight: 600; }
+  .statement .links a { color: var(--red); text-underline-offset: 4px; }
+
+  /* Roll call grid of states */
+  .roll { padding-bottom: 4rem; }
+  .roll-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-bottom: 0.8rem; border-bottom: 3px solid var(--black); }
+  .roll-head h2 { margin: 0; font-family: var(--display); font-size: 1.5rem; font-weight: 600; }
+  .roll-head span { color: var(--slate); font-size: 0.95rem; }
+  .states { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); }
+  .states li { border-bottom: 1px solid var(--mist); border-right: 1px solid var(--mist); }
+  .states li:nth-child(6n) { border-right: 0; }
+  .states a { display: block; height: 100%; padding: 0.85rem 0.9rem 0.7rem; text-decoration: none; color: var(--slate); transition: background-color 0.15s, color 0.15s; }
+  .states .en { display: block; font-weight: 600; font-size: 0.98rem; line-height: 1.25; color: var(--black); }
+  .states .hi { display: block; font-size: 0.95rem; line-height: 1.4; margin-top: 0.15rem; }
+  .states a:hover, .states a:focus-visible { background: var(--red); color: rgb(255 255 255 / 0.85); outline: none; }
+  .states a:hover .en, .states a:focus-visible .en { color: var(--white); }
+
+  /* Sections */
+  section.block { padding-block: 4rem; border-top: 1px solid var(--mist); }
+  .block h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 2.3rem; line-height: 1.1; }
+  .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1.8rem; }
+  .more { font-weight: 600; color: var(--red); text-underline-offset: 4px; }
+
+  .news { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
+  .news li { border-top: 3px solid var(--red); padding-top: 0.9rem; }
+  .news .state { font-weight: 600; color: var(--red); font-size: 0.95rem; }
+  .news a { display: block; margin: 0.3rem 0 0.5rem; font-family: var(--display); font-weight: 600; font-size: 1.4rem; line-height: 1.2; text-decoration: none; }
+  .news a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .news time { color: var(--slate); font-size: 0.95rem; }
+  .news p { margin: 0.3rem 0 0; color: #33373c; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; }
+  .shelf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+  .book { text-decoration: none; }
+  .cover { aspect-ratio: 3 / 4.2; padding: 0.9rem; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--black); background: var(--white); }
+  .cover strong { font-family: var(--display); font-weight: 700; font-size: 1.3rem; line-height: 1.05; }
+  .cover .bar { height: 10px; background: var(--red); }
+  .book:nth-child(2) .cover { background: var(--red); color: var(--white); border-color: var(--red); }
+  .book:nth-child(2) .cover .bar { background: var(--white); }
+  .book:hover .cover { box-shadow: 6px 6px 0 var(--black); }
+  .book-title { display: block; margin-top: 0.6rem; font-weight: 600; line-height: 1.3; }
+  .book-meta { color: var(--slate); font-size: 0.9rem; }
+
+  .ph { position: relative; background: var(--mist) repeating-linear-gradient(135deg, transparent 0 14px, rgb(91 100 112 / 0.12) 14px 15px); }
+  .ph.dark { background: #22262b repeating-linear-gradient(135deg, transparent 0 14px, rgb(255 255 255 / 0.06) 14px 15px); }
+  .cap { position: absolute; left: 0; bottom: 0; padding: 0.3rem 0.6rem; background: var(--white); font-size: 0.9rem; font-weight: 500; }
+  .vid { display: block; aspect-ratio: 16 / 9; }
+  .play { position: absolute; left: 1rem; top: 1rem; padding: 0.35rem 0.8rem 0.2rem; background: var(--red); color: var(--white); font-weight: 600; font-size: 0.9rem; }
+  .vids { display: grid; gap: 1rem; }
+  .vids .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  .gallery { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 220px 220px; gap: 0.5rem; }
+  .gallery figure { margin: 0; }
+  .gallery figure:first-child { grid-row: span 2; }
+
+  .site-footer { border-top: 3px solid var(--black); padding-block: 2.5rem; margin-top: 2rem; }
+  .site-footer .wrap { display: grid; grid-template-columns: auto 1fr auto; gap: 2rem; align-items: start; }
+  .site-footer p { margin: 0; color: #33373c; }
+  .site-footer nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; justify-content: end; font-weight: 500; }
+
+  @media (max-width: 1000px) {
+    .nav { display: none; }
+    .menu-btn { display: inline-block; margin-left: auto; background: none; border: 1px solid var(--black); font: inherit; font-weight: 600; padding: 0.15rem 0.8rem; }
+    .statement .wrap, .split { grid-template-columns: 1fr; }
+    .states { grid-template-columns: repeat(3, 1fr); }
+    .states li:nth-child(6n) { border-right: 1px solid var(--mist); }
+    .states li:nth-child(3n) { border-right: 0; }
+    .news { grid-template-columns: 1fr; gap: 1.8rem; }
+    .site-footer .wrap { grid-template-columns: 1fr; }
+    .site-footer nav { justify-content: start; }
+  }
+  @media (max-width: 560px) {
+    .states { grid-template-columns: repeat(2, 1fr); }
+    .states li:nth-child(3n) { border-right: 1px solid var(--mist); }
+    .states li:nth-child(2n) { border-right: 0; }
+    .gallery { grid-template-columns: 1fr 1fr; grid-template-rows: 200px 120px 120px; }
+    .gallery figure:first-child { grid-column: span 2; grid-row: auto; }
+    .vids .row { grid-template-columns: 1fr; }
+    .roll-head { flex-direction: column; gap: 0.2rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a href="#" class="logo-tile" aria-label="AISGEF home"><span class="logo"></span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#">About</a><a href="#">History</a><a href="#">News</a><a href="#">Gallery</a><a href="#">Videos</a><a href="#">Publications</a><a href="#">Contact</a>
+    </nav>
+    <button class="menu-btn" type="button">Menu</button>
+    <a href="#" class="lang" lang="hi">हिंदी</a>
+  </div>
+</header>
+
+<main>
+  <section class="statement">
+    <div class="wrap">
+      <h1>State government employees of India, organised as one federation.
+        <span class="h1-hi" lang="hi">भारत के राज्य सरकारी कर्मचारी, एक महासंघ में संगठित।</span>
+      </h1>
+      <div>
+        <p>AISGEF brings together the employees' organisations of every state to defend pensions, jobs and public services.</p>
+        <div class="links"><a href="#">About the federation</a><a href="#">Read the latest news</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="roll" aria-labelledby="roll-h">
+    <div class="wrap">
+      <div class="roll-head"><h2 id="roll-h">Our organisations in the states</h2><span>Choose a state to see its affiliated organisation</span></div>
+      <ul class="states">
+        <li><a href="#"><span class="en">Andhra Pradesh</span><span class="hi" lang="hi">आंध्र प्रदेश</span></a></li>
+        <li><a href="#"><span class="en">Arunachal Pradesh</span><span class="hi" lang="hi">अरुणाचल प्रदेश</span></a></li>
+        <li><a href="#"><span class="en">Assam</span><span class="hi" lang="hi">असम</span></a></li>
+        <li><a href="#"><span class="en">Bihar</span><span class="hi" lang="hi">बिहार</span></a></li>
+        <li><a href="#"><span class="en">Chhattisgarh</span><span class="hi" lang="hi">छत्तीसगढ़</span></a></li>
+        <li><a href="#"><span class="en">Delhi</span><span class="hi" lang="hi">दिल्ली</span></a></li>
+        <li><a href="#"><span class="en">Goa</span><span class="hi" lang="hi">गोवा</span></a></li>
+        <li><a href="#"><span class="en">Gujarat</span><span class="hi" lang="hi">गुजरात</span></a></li>
+        <li><a href="#"><span class="en">Haryana</span><span class="hi" lang="hi">हरियाणा</span></a></li>
+        <li><a href="#"><span class="en">Himachal Pradesh</span><span class="hi" lang="hi">हिमाचल प्रदेश</span></a></li>
+        <li><a href="#"><span class="en">Jammu and Kashmir</span><span class="hi" lang="hi">जम्मू और कश्मीर</span></a></li>
+        <li><a href="#"><span class="en">Jharkhand</span><span class="hi" lang="hi">झारखंड</span></a></li>
+        <li><a href="#"><span class="en">Karnataka</span><span class="hi" lang="hi">कर्नाटक</span></a></li>
+        <li><a href="#"><span class="en">Kerala</span><span class="hi" lang="hi">केरल</span></a></li>
+        <li><a href="#"><span class="en">Madhya Pradesh</span><span class="hi" lang="hi">मध्य प्रदेश</span></a></li>
+        <li><a href="#"><span class="en">Maharashtra</span><span class="hi" lang="hi">महाराष्ट्र</span></a></li>
+        <li><a href="#"><span class="en">Manipur</span><span class="hi" lang="hi">मणिपुर</span></a></li>
+        <li><a href="#"><span class="en">Meghalaya</span><span class="hi" lang="hi">मेघालय</span></a></li>
+        <li><a href="#"><span class="en">Mizoram</span><span class="hi" lang="hi">मिज़ोरम</span></a></li>
+        <li><a href="#"><span class="en">Nagaland</span><span class="hi" lang="hi">नागालैंड</span></a></li>
+        <li><a href="#"><span class="en">Odisha</span><span class="hi" lang="hi">ओडिशा</span></a></li>
+        <li><a href="#"><span class="en">Puducherry</span><span class="hi" lang="hi">पुडुचेरी</span></a></li>
+        <li><a href="#"><span class="en">Punjab</span><span class="hi" lang="hi">पंजाब</span></a></li>
+        <li><a href="#"><span class="en">Rajasthan</span><span class="hi" lang="hi">राजस्थान</span></a></li>
+        <li><a href="#"><span class="en">Sikkim</span><span class="hi" lang="hi">सिक्किम</span></a></li>
+        <li><a href="#"><span class="en">Tamil Nadu</span><span class="hi" lang="hi">तमिलनाडु</span></a></li>
+        <li><a href="#"><span class="en">Telangana</span><span class="hi" lang="hi">तेलंगाना</span></a></li>
+        <li><a href="#"><span class="en">Tripura</span><span class="hi" lang="hi">त्रिपुरा</span></a></li>
+        <li><a href="#"><span class="en">Uttar Pradesh</span><span class="hi" lang="hi">उत्तर प्रदेश</span></a></li>
+        <li><a href="#"><span class="en">Uttarakhand</span><span class="hi" lang="hi">उत्तराखंड</span></a></li>
+        <li><a href="#"><span class="en">West Bengal</span><span class="hi" lang="hi">पश्चिम बंगाल</span></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="block-head"><h2>News from the states</h2><a href="#" class="more">All news</a></div>
+      <ul class="news">
+        <li><span class="state">National</span><a href="#">National executive sets 16 December as protest day</a><time datetime="2026-11-28">28 November 2026</time><p>Decisions on the pension campaign and the next national conference.</p></li>
+        <li><span class="state">Kerala</span><a href="#">State convention on filling vacant posts</a><time datetime="2026-11-21">21 November 2026</time><p>Delegates from every district adopt a resolution on recruitment.</p></li>
+        <li><span class="state">Rajasthan</span><a href="#">Contract workers' regularisation: memorandum submitted</a><time datetime="2026-11-12">12 November 2026</time><p>The state organisation met the chief secretary with the federation's demands.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap split">
+      <div>
+        <div class="block-head"><h2>Publications</h2><a href="#" class="more">All</a></div>
+        <div class="shelf">
+          <a href="#" class="book"><div class="cover"><strong>Charter of demands 2026</strong><span class="bar"></span></div><span class="book-title">Charter of demands</span><span class="book-meta">PDF, 24 pages</span></a>
+          <a href="#" class="book"><div class="cover"><strong>Federation bulletin</strong><span class="bar"></span></div><span class="book-title">Bulletin, November 2026</span><span class="book-meta">PDF, 16 pages</span></a>
+          <a href="#" class="book"><div class="cover"><strong lang="hi">पेंशन मार्गदर्शिका</strong><span class="bar"></span></div><span class="book-title" lang="hi">पेंशन मार्गदर्शिका</span><span class="book-meta">PDF, 32 pages</span></a>
+        </div>
+      </div>
+      <div>
+        <div class="block-head"><h2>Videos</h2><a href="#" class="more">All</a></div>
+        <div class="vids">
+          <a href="#" class="vid ph dark"><span class="play">Play</span><span class="cap">Address to the national convention</span></a>
+          <div class="row">
+            <a href="#" class="vid ph dark"><span class="play">Play</span><span class="cap">Protest day in the states</span></a>
+            <a href="#" class="vid ph dark"><span class="play">Play</span><span class="cap">Why pensions matter</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <div class="block-head"><h2>Gallery</h2><a href="#" class="more">All albums</a></div>
+      <div class="gallery">
+        <figure class="ph"><figcaption class="cap">National convention</figcaption></figure>
+        <figure class="ph"><figcaption class="cap">March to the secretariat</figcaption></figure>
+        <figure class="ph"><figcaption class="cap">Women employees' convention</figcaption></figure>
+        <figure class="ph"><figcaption class="cap">Delegates from the states</figcaption></figure>
+        <figure class="ph"><figcaption class="cap">Protest day</figcaption></figure>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span class="logo-tile"><span class="logo" role="img" aria-label="AISGEF"></span></span>
+    <p>All India State Government Employees' Federation<br><span lang="hi">अखिल भारतीय राज्य सरकारी कर्मचारी महासंघ</span><br><small>Sample content for design review.</small></p>
+    <nav aria-label="Footer"><a href="#">About</a><a href="#">History</a><a href="#">News</a><a href="#">Gallery</a><a href="#">Videos</a><a href="#">Publications</a><a href="#">Contact</a></nav>
+  </div>
+</footer>
+
+</body>
+</html>
