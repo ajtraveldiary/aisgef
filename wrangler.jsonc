@@ -1,0 +1,32 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "aisgef",
+	"main": "@astrojs/cloudflare/entrypoints/server",
+	"compatibility_date": "2026-11-23",
+	"compatibility_flags": ["global_fetch_strictly_public"],
+	"workers_dev": true,
+	"preview_urls": true,
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS"
+	},
+	"observability": {
+		"enabled": true
+	},
+	// Content database: news, albums, videos, publications, pages
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "aisgef-db",
+			"database_id": "7e323829-8325-4afb-b88f-fc039525ccec",
+			"migrations_dir": "migrations"
+		}
+	],
+	// File storage: images, PDFs, covers
+	"r2_buckets": [
+		{
+			"binding": "MEDIA",
+			"bucket_name": "aisgef-media"
+		}
+	]
+}

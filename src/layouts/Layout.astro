@@ -1,0 +1,29 @@
+---
+import '../styles/global.css';
+import type { Lang } from '../i18n';
+
+interface Props {
+  title: string;
+  lang?: Lang;
+  description?: string;
+}
+
+const { title, lang = 'en', description = 'AISGEF' } = Astro.props;
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="alternate" hreflang="en" href={new URL('/', Astro.url)} />
+    <link rel="alternate" hreflang="hi" href={new URL('/hi/', Astro.url)} />
+    <title>{title}</title>
+  </head>
+  <body class="min-h-dvh bg-stone-50 text-stone-900 antialiased">
+    <slot />
+  </body>
+</html>
