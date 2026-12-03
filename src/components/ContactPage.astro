@@ -18,7 +18,7 @@ const p = page ? localizePage(page, lang) : null;
 const c = localizeContact(contact, lang);
 const groups = groupByState(orgs);
 const stateName = (s: { en: string; hi: string }) => (lang === 'hi' ? s.hi : s.en);
-const icon = 'mt-1 h-6 w-6 shrink-0 text-red';
+const icon = 'absolute top-[1.45rem] left-0 h-6 w-6 text-red';
 const link = 'font-semibold underline decoration-rule decoration-2 underline-offset-4 hover:text-red hover:decoration-red';
 ---
 
@@ -34,59 +34,41 @@ const link = 'font-semibold underline decoration-rule decoration-2 underline-off
       ) : (
         <dl class="mt-2 divide-y divide-rule text-[1.15rem]">
           {c.address && (
-            <div class="flex gap-4 py-5">
-              <svg aria-hidden="true" class={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
-              <div>
-                <dt class="text-[0.95rem] font-semibold text-grey">{t(lang, 'aff.address')}</dt>
+            <div class="relative py-5 pl-10">
+              <dt class="text-[0.95rem] font-semibold text-grey"><svg aria-hidden="true" class={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>{t(lang, 'aff.address')}</dt>
                 <dd lang={c.addressLang !== lang ? c.addressLang : undefined} class="whitespace-pre-line">{c.address}</dd>
                 {c.map && <dd class="mt-2"><a href={c.map} rel="noopener" target="_blank" class={link}>{t(lang, 'contact.map')}</a></dd>}
-              </div>
             </div>
           )}
           {c.phones.length > 0 && (
-            <div class="flex gap-4 py-5">
-              <svg aria-hidden="true" class={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" /></svg>
-              <div>
-                <dt class="text-[0.95rem] font-semibold text-grey">{t(lang, 'aff.phone')}</dt>
+            <div class="relative py-5 pl-10">
+              <dt class="text-[0.95rem] font-semibold text-grey"><svg aria-hidden="true" class={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" /></svg>{t(lang, 'aff.phone')}</dt>
                 {c.phones.map((ph) => <dd><a href={ph.href} class={link}>{ph.label}</a></dd>)}
-              </div>
             </div>
           )}
           {c.whatsapp && (
-            <div class="flex gap-4 py-5">
-              <svg aria-hidden="true" class={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20l1.3-4A8 8 0 1 1 8.4 19L4 20z" /><path d="M9 9.5c.3 2 2.5 4.2 4.5 4.5l1-1.2 1.8.8c-.2 1-1 1.6-2 1.6A6 6 0 0 1 8.3 9.2c0-1 .6-1.8 1.6-2l.8 1.8z" /></svg>
-              <div>
-                <dt class="text-[0.95rem] font-semibold text-grey">{t(lang, 'contact.whatsapp')}</dt>
+            <div class="relative py-5 pl-10">
+              <dt class="text-[0.95rem] font-semibold text-grey"><svg aria-hidden="true" class={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20l1.3-4A8 8 0 1 1 8.4 19L4 20z" /><path d="M9 9.5c.3 2 2.5 4.2 4.5 4.5l1-1.2 1.8.8c-.2 1-1 1.6-2 1.6A6 6 0 0 1 8.3 9.2c0-1 .6-1.8 1.6-2l.8 1.8z" /></svg>{t(lang, 'contact.whatsapp')}</dt>
                 <dd><a href={c.whatsapp.href} rel="noopener" target="_blank" class={link}>{c.whatsapp.label}</a></dd>
                 <dd class="text-[0.95rem] text-grey">{t(lang, 'contact.whatsappChat')}</dd>
-              </div>
             </div>
           )}
           {c.emails.length > 0 && (
-            <div class="flex gap-4 py-5">
-              <svg aria-hidden="true" class={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="1" /><path d="m3.5 6 8.5 7 8.5-7" /></svg>
-              <div>
-                <dt class="text-[0.95rem] font-semibold text-grey">{t(lang, 'aff.email')}</dt>
+            <div class="relative py-5 pl-10">
+              <dt class="text-[0.95rem] font-semibold text-grey"><svg aria-hidden="true" class={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="1" /><path d="m3.5 6 8.5 7 8.5-7" /></svg>{t(lang, 'aff.email')}</dt>
                 {c.emails.map((e) => <dd><a href={`mailto:${e}`} class={link + ' break-all'}>{e}</a></dd>)}
-              </div>
             </div>
           )}
           {c.hours && (
-            <div class="flex gap-4 py-5">
-              <svg aria-hidden="true" class={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-              <div>
-                <dt class="text-[0.95rem] font-semibold text-grey">{t(lang, 'contact.hours')}</dt>
+            <div class="relative py-5 pl-10">
+              <dt class="text-[0.95rem] font-semibold text-grey"><svg aria-hidden="true" class={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>{t(lang, 'contact.hours')}</dt>
                 <dd lang={c.hoursLang !== lang ? c.hoursLang : undefined}>{c.hours}</dd>
-              </div>
             </div>
           )}
           {c.links.length > 0 && (
-            <div class="flex gap-4 py-5">
-              <svg aria-hidden="true" class={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="18" cy="18" r="2.5" /><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6" /></svg>
-              <div>
-                <dt class="text-[0.95rem] font-semibold text-grey">{t(lang, 'contact.follow')}</dt>
+            <div class="relative py-5 pl-10">
+              <dt class="text-[0.95rem] font-semibold text-grey"><svg aria-hidden="true" class={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="18" cy="18" r="2.5" /><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6" /></svg>{t(lang, 'contact.follow')}</dt>
                 <dd class="flex flex-wrap gap-x-5 gap-y-1">{c.links.map((l) => <a href={l.href} rel="noopener" target="_blank" class={link}>{l.label}</a>)}</dd>
-              </div>
             </div>
           )}
         </dl>

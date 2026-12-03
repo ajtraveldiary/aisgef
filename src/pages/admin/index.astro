@@ -7,9 +7,11 @@ import { countVideos } from '../../lib/admin-videos';
 import { countPublications } from '../../lib/admin-publications';
 import { countNationalExecutive } from '../../lib/admin-office-bearers';
 import { countOrgs } from '../../lib/admin-organisations';
+import { getCampaign, actionHasPassed } from '../../lib/campaign';
+import { formatDate } from '../../i18n';
 
-const [pages, news, gallery, videos, pubs, exec, orgs] = await Promise.all([
-  listAllPages(), countNews(), countAlbums(), countVideos(), countPublications(), countNationalExecutive(), countOrgs(),
+const [pages, news, gallery, videos, pubs, exec, orgs, campaign] = await Promise.all([
+  listAllPages(), countNews(), countAlbums(), countVideos(), countPublications(), countNationalExecutive(), countOrgs(), getCampaign(),
 ]);
 const drafts = pages.filter((p) => !p.published).length;
 const withPlaceholders = pages.filter((p) => p.body_en.includes('class="placeholder"') || p.body_hi.includes('class="placeholder"'));
@@ -45,6 +47,14 @@ const missingHindi = pages.filter((p) => !p.body_hi.trim() || !p.title_hi.trim()
   <section aria-labelledby="sections-h" class="mt-8 max-w-[52rem]">
     <h2 id="sections-h" class="text-[1.3rem] font-bold">Sections</h2>
     <dl class="mt-3 grid gap-px overflow-hidden rounded border border-rule bg-rule sm:grid-cols-2">
+      <div class="bg-white p-5">
+        <dt class="font-bold"><a href="/admin/campaign" class="text-red hover:underline">Homepage campaign</a></dt>
+        <dd class="mt-1 text-grey">
+          {campaign.headline_en ? <>“{campaign.headline_en}”.</> : 'No campaign yet.'}
+          {campaign.action_date && !actionHasPassed(campaign) && <> Next action {formatDate(campaign.action_date, 'en')}.</>}
+          {actionHasPassed(campaign) && <strong class="font-semibold text-red"> The next action date has passed.</strong>}
+        </dd>
+      </div>
       <div class="bg-white p-5">
         <dt class="font-bold"><a href="/admin/pages" class="text-red hover:underline">Pages</a></dt>
         <dd class="mt-1 text-grey">{pages.length} pages{drafts ? `, ${drafts} hidden` : ''}. About, History, Contact and any others.</dd>

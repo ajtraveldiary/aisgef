@@ -38,7 +38,7 @@ const labels = {
 </TitleBand>
 
 <div class="wrap py-12">
-  <ul id="album-photos" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" data-labels={JSON.stringify(labels)}>
+  <ul id="album-photos" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" data-labels={JSON.stringify(labels)} data-title={a.title}>
     {items.map((p, i) => {
       const label = p.caption || t(lang, 'gallery.photoN').replace('{n}', String(i + 1));
       return (
@@ -54,7 +54,7 @@ const labels = {
             <img src={p.thumb} alt={label} lang={p.caption && p.captionLang !== lang ? p.captionLang : undefined}
               width={p.width ?? undefined} height={p.height ?? undefined}
               class="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]"
-              loading={i < 8 ? 'eager' : 'lazy'} decoding="async" />
+              loading={i < 8 ? 'eager' : 'lazy'} fetchpriority={i < 2 ? 'high' : undefined} decoding="async" />
           </a>
         </li>
       );
@@ -107,6 +107,10 @@ const labels = {
           });
         },
       });
+    });
+    // Name the full-screen view for screen readers ("dialog: <album title>").
+    lightbox.on('afterInit', () => {
+      lightbox.pswp?.element?.setAttribute('aria-label', gallery.dataset.title ?? '');
     });
     lightbox.init();
   }

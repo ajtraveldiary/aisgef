@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import latinFont from '../assets/fonts/anek-latin.woff2?url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { t, basePath, localize, type Lang } from '../i18n';
@@ -20,6 +21,21 @@ const pageTitle = title ? `${title} | AISGEF` : `AISGEF | ${orgName}`;
 const base = basePath(Astro.url);
 const site = Astro.url.origin;
 const href = (l: Lang) => new URL(localize(l, base) + search, site);
+// "Not found" pages must not be indexed or point search engines at a translation.
+const notFound = Astro.response.status === 404;
+const isHome = base === '/';
+const imageUrl = new URL(image, site);
+// Tells search engines what AISGEF is; shown on the home page only.
+const orgJson = isHome
+  ? JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: t('en', 'org.name'),
+      alternateName: ['AISGEF', t('hi', 'org.name')],
+      url: site,
+      logo: new URL('/brand/aisgef-icon-512.png', site).href,
+    })
+  : '';
 ---
 
 <!doctype html>
@@ -30,15 +46,28 @@ const href = (l: Lang) => new URL(localize(l, base) + search, site);
     <title>{pageTitle}</title>
     <meta name="description" content={description ?? orgName} />
     <meta name="theme-color" content="#9F121B" />
+    <link rel="preload" href={latinFont} as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="canonical" href={href(lang)} />
-    <link rel="alternate" hreflang="en" href={href('en')} />
-    <link rel="alternate" hreflang="hi" href={href('hi')} />
-    <link rel="alternate" hreflang="x-default" href={href('en')} />
+    {notFound ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <>
+        <link rel="canonical" href={href(lang)} />
+        <link rel="alternate" hreflang="en" href={href('en')} />
+        <link rel="alternate" hreflang="hi" href={href('hi')} />
+        <link rel="alternate" hreflang="x-default" href={href('en')} />
+      </>
+    )}
+    <meta property="og:type" content={isHome ? 'website' : 'article'} />
+    <meta property="og:site_name" content="AISGEF" />
+    <meta property="og:locale" content={lang === 'hi' ? 'hi_IN' : 'en_IN'} />
+    <meta property="og:url" content={href(lang)} />
     <meta property="og:title" content={pageTitle} />
     {description && <meta property="og:description" content={description} />}
-    <meta property="og:image" content={new URL(image, site)} />
+    <meta property="og:image" content={imageUrl} />
+    <meta name="twitter:card" content={image === '/brand/aisgef-icon-512.png' ? 'summary' : 'summary_large_image'} />
+    {orgJson && <script type="application/ld+json" set:html={orgJson} />}
     <slot name="head" />
   </head>
   <body class="min-h-dvh">

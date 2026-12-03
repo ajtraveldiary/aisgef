@@ -42,7 +42,7 @@ const button = 'inline-flex items-center gap-2 rounded-[2px] px-6 pt-3 pb-2.5 fo
     <a href={localize(lang, latest.href)} class="group block max-w-[11rem] sm:max-w-[15rem] md:max-w-[18rem]" aria-hidden="true" tabindex="-1">
       {latest.cover ? (
         <img src={latest.cover.src} alt="" width={latest.cover.width ?? undefined} height={latest.cover.height ?? undefined}
-          class="w-full shadow-[inset_6px_0_0_rgb(0_0_0/0.18),6px_6px_0_rgb(0_0_0/0.14)] transition-transform duration-200 group-hover:-translate-y-1" />
+          class="w-full shadow-[inset_6px_0_0_rgb(0_0_0/0.18),6px_6px_0_rgb(0_0_0/0.14)] transition-transform duration-200 group-hover:-translate-y-1" fetchpriority="high" />
       ) : (
         <span class="flex aspect-[3/4.2] flex-col justify-between bg-red p-5 text-white">
           <strong class="type-placard text-[1.3rem] uppercase md:text-[1.6rem]">{m.title}</strong>
