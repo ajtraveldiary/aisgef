@@ -1,10 +1,11 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { listAllVideos } from '../../../lib/admin-videos';
+import { listChannels } from '../../../lib/youtube-channels';
 import { youtubeThumb } from '../../../lib/videos';
 import { formatDate } from '../../../i18n';
 
-const videos = await listAllVideos();
+const [videos, channels] = await Promise.all([listAllVideos(), listChannels()]);
 const params = Astro.url.searchParams;
 const createdId = Number(params.get('created') ?? 0);
 const created = videos.find((v) => v.id === createdId);
@@ -17,9 +18,23 @@ const created = videos.find((v) => v.id === createdId);
       <p class="mt-2 max-w-[44rem] text-grey">YouTube videos shown on the website. Newest first.</p>
     </div>
     <div class="flex flex-wrap items-center gap-4">
+      <a href="/admin/videos/channels" class="font-semibold text-red underline-offset-4 hover:underline">YouTube channel</a>
       <a href="/admin/videos/categories" class="font-semibold text-red underline-offset-4 hover:underline">Categories</a>
       <a href="/admin/videos/new" class="rounded-[2px] bg-red px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Add a video</a>
     </div>
+  </div>
+
+  <div class="mt-6 max-w-[64rem] rounded border border-rule bg-white px-5 py-4">
+    {channels.length === 0 ? (
+      <p><strong>Add new uploads automatically:</strong> connect your YouTube channel and every new video appears here by itself.
+        <a href="/admin/videos/channels" class="ml-1 font-semibold text-red underline">Connect a channel</a></p>
+    ) : (
+      <p>
+        <strong>Connected:</strong> {channels.map((c) => c.title || c.channel_id).join(', ')}. New uploads are added every 15 minutes.
+        {channels.some((c) => c.last_error) && <span class="font-semibold text-red"> The last check failed.</span>}
+        <a href="/admin/videos/channels" class="ml-1 font-semibold text-red underline">Manage</a>
+      </p>
+    )}
   </div>
 
   {created && (
@@ -64,7 +79,10 @@ const created = videos.find((v) => v.id === createdId);
               </td>
               <td class="px-4 py-3 text-[0.95rem]">{v.category_en ?? <span class="text-grey">None</span>}</td>
               <td class="px-4 py-3 whitespace-nowrap text-[0.95rem]"><time datetime={v.video_date}>{formatDate(v.video_date, 'en')}</time></td>
-              <td class="px-4 py-3">{v.published ? 'Published' : <span class="font-semibold text-[#8A5A00]">Draft</span>}</td>
+              <td class="px-4 py-3">
+                {v.published ? 'Published' : <span class="font-semibold text-[#8A5A00]">Draft</span>}
+                {v.channel_id && <span class="block text-[0.9rem] text-grey">From YouTube channel</span>}
+              </td>
             </tr>
           ))}
         </tbody>

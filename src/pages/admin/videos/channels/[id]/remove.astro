@@ -1,0 +1,41 @@
+---
+import AdminLayout from '../../../../../layouts/AdminLayout.astro';
+import { getChannel, removeChannel } from '../../../../../lib/youtube-channels';
+
+const ch = await getChannel(Number(Astro.params.id));
+if (!ch) return new Response('Channel not found', { status: 404 });
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  await removeChannel(ch.id, form.get('videos') === 'remove');
+  return Astro.redirect('/admin/videos/channels?removed=1', 303);
+}
+const n = ch.video_count;
+---
+
+<AdminLayout title={`Disconnect ${ch.title}`}>
+  <p><a href="/admin/videos/channels" class="font-semibold text-red hover:underline">Back to the YouTube channel</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Disconnect this channel?</h1>
+
+  <form method="post" class="mt-6 max-w-[44rem] rounded border border-rule bg-white p-6">
+    <p class="text-[1.2rem] font-semibold">{ch.title || ch.channel_id}</p>
+    <p class="mt-2">New uploads on this channel will no longer appear on the website. Nothing changes on YouTube.</p>
+    {n > 0 && (
+      <fieldset class="mt-5">
+        <legend class="font-semibold">The {n} {n === 1 ? 'video' : 'videos'} already added from it:</legend>
+        <label class="mt-2 flex items-start gap-3">
+          <input type="radio" name="videos" value="keep" checked class="mt-1 h-5 w-5 accent-red" />
+          <span>Keep {n === 1 ? 'it' : 'them'} on the website</span>
+        </label>
+        <label class="mt-2 flex items-start gap-3">
+          <input type="radio" name="videos" value="remove" class="mt-1 h-5 w-5 accent-red" />
+          <span>Remove {n === 1 ? 'it' : 'them'} from the website</span>
+        </label>
+      </fieldset>
+    )}
+    <div class="mt-6 flex flex-wrap items-center gap-4">
+      <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Disconnect</button>
+      <a href="/admin/videos/channels" class="font-semibold underline-offset-4 hover:underline">Keep it connected</a>
+    </div>
+  </form>
+</AdminLayout>

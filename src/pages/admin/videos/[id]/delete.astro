@@ -28,7 +28,7 @@ if (Astro.request.method === 'POST') {
         </p>
       </div>
     </div>
-    <p class="mt-4">The video will no longer appear on the website, and its English and Hindi titles and descriptions will be lost. The video itself stays on YouTube.</p>
+    <p class="mt-4">The video will no longer appear on the website, and its English and Hindi titles and descriptions will be lost. The video itself stays on YouTube.{video.channel_id && ' The YouTube channel check won’t add it back.'}</p>
     {video.published === 1 && (
       <p class="mt-2 text-grey">To hide it for now instead, untick "Published" and save.</p>
     )}

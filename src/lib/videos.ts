@@ -120,7 +120,8 @@ export function localizeVideo(v: VideoRow, lang: Lang): LocalizedVideo {
     id: v.youtube_id,
     date: v.video_date,
     title: titleHi ? v.title_hi : v.title_en,
-    titleLang: titleHi || !hi ? lang : 'en',
+    // Titles from a YouTube channel may be in Hindi even in the English field.
+    titleLang: titleHi ? lang : /[\u0900-\u097F]/.test(v.title_en) ? 'hi' : hi ? 'en' : lang,
     description: descHi ? v.description_hi : v.description_en,
     descriptionLang: descHi || !hi ? lang : 'en',
     category: v.category_slug

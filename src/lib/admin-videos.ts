@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { VIDEO_SELECT, YOUTUBE_ID, type VideoRow, type CategoryRow } from './videos';
 import { SLUG_MAX, slugify, isRealDate } from './form-utils';
 
-export type AdminVideoRow = VideoRow & { published: number; updated_by: string };
+export type AdminVideoRow = VideoRow & { published: number; updated_by: string; channel_id: number | null; channel_title: string | null };
 
 export type VideoInput = {
   youtube_id: string;
@@ -19,7 +19,10 @@ export type VideoFieldErrors = Partial<Record<keyof VideoInput | 'link', string>
 
 const LIMITS = { title: 200, description: 1000, category: 60 };
 
-const ADMIN_SELECT = VIDEO_SELECT.replace('v.updated_at,', 'v.updated_at, v.published, v.updated_by,');
+const ADMIN_SELECT = VIDEO_SELECT.replace(
+  'v.updated_at,',
+  'v.updated_at, v.published, v.updated_by, v.channel_id, (SELECT y.title FROM youtube_channels y WHERE y.id = v.channel_id) AS channel_title,',
+);
 
 /* ---------- Reading a YouTube link ---------- */
 
@@ -176,6 +179,8 @@ export async function createVideo(input: VideoInput, email: string): Promise<num
     .bind(input.youtube_id, input.video_date, input.title_en, input.title_hi, input.description_en, input.description_hi,
       input.category_id, maxres ? 1 : 0, input.published, email)
     .first<{ id: number }>();
+  // Added again by hand: forget that it was once removed.
+  await env.DB.prepare(`DELETE FROM video_skips WHERE youtube_id = ?1`).bind(input.youtube_id).run();
   return row!.id;
 }
 
@@ -190,8 +195,12 @@ export async function updateVideo(video: AdminVideoRow, input: VideoInput, email
     .run();
 }
 
+/** Remove a video from the website; a connected YouTube channel won't add it back. */
 export async function deleteVideo(video: AdminVideoRow): Promise<void> {
-  await env.DB.prepare(`DELETE FROM videos WHERE id = ?1`).bind(video.id).run();
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM videos WHERE id = ?1`).bind(video.id),
+    env.DB.prepare(`INSERT OR IGNORE INTO video_skips (youtube_id) VALUES (?1)`).bind(video.youtube_id),
+  ]);
 }
 
 /* ---------- Categories ---------- */

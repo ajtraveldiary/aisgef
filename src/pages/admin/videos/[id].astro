@@ -38,6 +38,12 @@ const updatedIso = video.updated_at.replace(' ', 'T') + 'Z';
     {video.published ? <>Visible to visitors on <a href="/videos" class="font-semibold text-red underline">/videos</a>.</> : 'Draft: visitors can’t see this video yet.'}
     {' '}Last changed {formatDate(updatedIso, 'en', 'long')}{video.updated_by ? ` by ${video.updated_by}` : ''}.
   </p>
+  {video.channel_id && (
+    <p class="mt-2 max-w-[48rem] text-grey">
+      Added automatically from the YouTube channel{video.channel_title ? ` "${video.channel_title}"` : ''}.
+      {video.updated_by === 'YouTube' ? ' Until you save changes here, its title follows the title on YouTube.' : ''}
+    </p>
+  )}
 
   <VideoForm mode="edit" values={values} errors={errors} categories={categories} />
 

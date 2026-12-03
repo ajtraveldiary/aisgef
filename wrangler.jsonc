@@ -1,7 +1,9 @@
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "aisgef",
-	"main": "@astrojs/cloudflare/entrypoints/server",
+	"main": "./src/worker.ts",
+	// Every 15 minutes: add new videos from the connected YouTube channels (src/lib/youtube-channels.ts).
+	"triggers": { "crons": ["*/15 * * * *"] },
 	"compatibility_date": "2026-11-23",
 	"compatibility_flags": ["global_fetch_strictly_public"],
 	"workers_dev": true,
