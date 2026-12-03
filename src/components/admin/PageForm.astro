@@ -1,0 +1,138 @@
+---
+import RichTextEditor from './RichTextEditor';
+import type { PageInput, FieldErrors } from '../../lib/admin-pages';
+
+interface Props {
+  mode: 'create' | 'edit';
+  values: PageInput;
+  errors?: FieldErrors;
+}
+
+const { mode, values, errors = {} } = Astro.props;
+
+const labels: Record<string, string> = {
+  slug: 'Web address',
+  title_en: 'English title',
+  title_hi: 'Hindi title',
+  intro_en: 'English introduction',
+  intro_hi: 'Hindi introduction',
+  body_en: 'English text',
+  body_hi: 'Hindi text',
+  menu_order: 'Position in the menu',
+};
+const errorList = Object.entries(errors).filter(([, msg]) => msg) as [string, string][];
+const inputClass = 'mt-1.5 block w-full rounded border border-[#BDB8B8] bg-white px-3 py-2 focus:border-black aria-[invalid=true]:border-red';
+---
+
+<form method="post" class="admin-form mt-6 max-w-[56rem]" novalidate>
+  {errorList.length > 0 && (
+    <div role="alert" tabindex="-1" class="error-summary mb-8 border-l-4 border-red bg-white p-5">
+      <h2 class="text-[1.2rem] font-bold">The page was not saved. Fix {errorList.length === 1 ? 'this' : 'these'} first:</h2>
+      <ul class="mt-2 list-disc pl-5">
+        {errorList.map(([field, msg]) => <li><a href={`#${field}`} class="text-red underline">{labels[field]}: {msg}</a></li>)}
+      </ul>
+    </div>
+  )}
+
+  <fieldset class="rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">Page</legend>
+    {mode === 'create' ? (
+      <div>
+        <label for="slug" class="font-semibold">{labels.slug}</label>
+        <p id="slug-hint" class="text-[0.95rem] text-grey">The end of the page's address, in lowercase English with hyphens. It can't be changed later. Example: <code>office-bearers</code> makes /office-bearers and /hi/office-bearers.</p>
+        <div class="mt-1.5 flex items-center gap-1">
+          <span class="text-grey">/</span>
+          <input id="slug" name="slug" value={values.slug} required pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off" spellcheck="false"
+            aria-describedby={errors.slug ? 'slug-hint slug-error' : 'slug-hint'} aria-invalid={errors.slug ? 'true' : undefined} class={inputClass + ' mt-0 max-w-[24rem]'} />
+        </div>
+        {errors.slug && <p id="slug-error" class="mt-1 font-semibold text-red">{errors.slug}</p>}
+      </div>
+    ) : (
+      <p><span class="font-semibold">{labels.slug}:</span> <a href={`/${values.slug}`} class="text-red underline">/{values.slug}</a> and <a href={`/hi/${values.slug}`} class="text-red underline">/hi/{values.slug}</a></p>
+    )}
+  </fieldset>
+
+  <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">English</legend>
+    <div>
+      <label for="title_en" class="font-semibold">{labels.title_en}</label>
+      <input id="title_en" name="title_en" value={values.title_en} required maxlength="160"
+        aria-invalid={errors.title_en ? 'true' : undefined} aria-describedby={errors.title_en ? 'title_en-error' : undefined} class={inputClass} />
+      {errors.title_en && <p id="title_en-error" class="mt-1 font-semibold text-red">{errors.title_en}</p>}
+    </div>
+    <div class="mt-5">
+      <label for="intro_en" class="font-semibold">{labels.intro_en}</label>
+      <p id="intro_en-hint" class="text-[0.95rem] text-grey">One or two sentences shown under the title. Optional.</p>
+      <textarea id="intro_en" name="intro_en" rows="2" maxlength="400" aria-describedby="intro_en-hint" class={inputClass}>{values.intro_en}</textarea>
+      {errors.intro_en && <p class="mt-1 font-semibold text-red">{errors.intro_en}</p>}
+    </div>
+    <div class="mt-5" id="body_en">
+      <p id="body_en-label" class="mb-1.5 font-semibold">{labels.body_en}</p>
+      <RichTextEditor client:only="react" name="body_en" initialHtml={values.body_en} lang="en" labelledBy="body_en-label">
+        <p slot="fallback" class="rounded border border-rule p-4 text-grey">Loading the editor…</p>
+      </RichTextEditor>
+      {errors.body_en && <p class="mt-1 font-semibold text-red">{errors.body_en}</p>}
+    </div>
+  </fieldset>
+
+  <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">Hindi <span lang="hi" class="font-semibold">(हिंदी)</span></legend>
+    <p class="text-[0.95rem] text-grey">Leave these empty to show the English text on the Hindi page until a translation is ready.</p>
+    <div class="mt-4">
+      <label for="title_hi" class="font-semibold">{labels.title_hi}</label>
+      <input id="title_hi" name="title_hi" value={values.title_hi} lang="hi" maxlength="160"
+        aria-invalid={errors.title_hi ? 'true' : undefined} class={inputClass} />
+      {errors.title_hi && <p class="mt-1 font-semibold text-red">{errors.title_hi}</p>}
+    </div>
+    <div class="mt-5">
+      <label for="intro_hi" class="font-semibold">{labels.intro_hi}</label>
+      <textarea id="intro_hi" name="intro_hi" rows="2" lang="hi" maxlength="400" class={inputClass}>{values.intro_hi}</textarea>
+      {errors.intro_hi && <p class="mt-1 font-semibold text-red">{errors.intro_hi}</p>}
+    </div>
+    <div class="mt-5" id="body_hi">
+      <p id="body_hi-label" class="mb-1.5 font-semibold">{labels.body_hi}</p>
+      <RichTextEditor client:only="react" name="body_hi" initialHtml={values.body_hi} lang="hi" labelledBy="body_hi-label">
+        <p slot="fallback" class="rounded border border-rule p-4 text-grey">Loading the editor…</p>
+      </RichTextEditor>
+      {errors.body_hi && <p class="mt-1 font-semibold text-red">{errors.body_hi}</p>}
+    </div>
+  </fieldset>
+
+  <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">Settings</legend>
+    <div>
+      <label for="menu_order" class="font-semibold">{labels.menu_order}</label>
+      <p id="menu_order-hint" class="text-[0.95rem] text-grey">Lower numbers come first in the "Federation" list on each page.</p>
+      <input id="menu_order" name="menu_order" type="number" min="0" max="999" value={values.menu_order} aria-describedby="menu_order-hint" class={inputClass + ' max-w-[8rem]'} />
+      {errors.menu_order && <p class="mt-1 font-semibold text-red">{errors.menu_order}</p>}
+    </div>
+    <div class="mt-5 flex items-start gap-3">
+      <input id="published" name="published" type="checkbox" checked={values.published === 1} class="mt-1 h-5 w-5 accent-red" aria-describedby="published-hint" />
+      <div>
+        <label for="published" class="font-semibold">Published</label>
+        <p id="published-hint" class="text-[0.95rem] text-grey">Untick to hide the page from visitors. You can still edit it here.</p>
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="sticky bottom-0 mt-6 flex flex-wrap items-center gap-4 border-t border-rule bg-[#F6F5F4]/95 py-4 backdrop-blur">
+    <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">
+      {mode === 'create' ? 'Create page' : 'Save changes'}
+    </button>
+    <a href="/admin/pages" class="font-semibold underline-offset-4 hover:underline">Cancel</a>
+  </div>
+</form>
+
+<script>
+  // Warn before leaving with unsaved changes; move focus to the error summary after a failed save.
+  const form = document.querySelector<HTMLFormElement>('.admin-form');
+  let dirty = false;
+  const markDirty = () => (dirty = true);
+  form?.addEventListener('input', markDirty);
+  window.addEventListener('admin-form-dirty', markDirty);
+  form?.addEventListener('submit', () => (dirty = false));
+  window.addEventListener('beforeunload', (e) => {
+    if (dirty) e.preventDefault();
+  });
+  document.querySelector<HTMLElement>('.error-summary')?.focus();
+</script>

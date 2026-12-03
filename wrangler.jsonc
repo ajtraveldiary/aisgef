@@ -13,6 +13,13 @@
 	"observability": {
 		"enabled": true
 	},
+	// Admin login (Cloudflare Access). Not secret: both values appear in every login.
+	// Fill these in from Zero Trust after creating the Access application (docs/ADMIN-SETUP.md).
+	// While either is empty, /admin refuses everyone.
+	"vars": {
+		"ACCESS_TEAM_DOMAIN": "",
+		"ACCESS_AUD": ""
+	},
 	// Content database: news, albums, videos, publications, pages
 	"d1_databases": [
 		{

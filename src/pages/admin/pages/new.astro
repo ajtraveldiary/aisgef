@@ -1,0 +1,28 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import PageForm from '../../../components/admin/PageForm.astro';
+import { parsePageForm, createPage, type PageInput, type FieldErrors } from '../../../lib/admin-pages';
+
+let values: PageInput = {
+  slug: '', title_en: '', title_hi: '', intro_en: '', intro_hi: '', body_en: '', body_hi: '', menu_order: 10, published: 0,
+};
+let errors: FieldErrors = {};
+
+if (Astro.request.method === 'POST') {
+  const parsed = await parsePageForm(await Astro.request.formData(), 'create');
+  values = parsed.input;
+  errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    await createPage(values, Astro.locals.admin!.email);
+    return Astro.redirect(`/admin/pages?created=${encodeURIComponent(values.slug)}`, 303);
+  }
+  Astro.response.status = 422;
+}
+---
+
+<AdminLayout title="New page">
+  <p><a href="/admin/pages" class="font-semibold text-red hover:underline">Pages</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">New page</h1>
+  <p class="mt-2 max-w-[44rem] text-grey">New pages start hidden. Tick "Published" when the page is ready for visitors.</p>
+  <PageForm mode="create" values={values} errors={errors} />
+</AdminLayout>

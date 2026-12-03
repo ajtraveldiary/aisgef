@@ -1,0 +1,58 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { listAllPages } from '../../lib/admin-pages';
+
+const pages = await listAllPages();
+const drafts = pages.filter((p) => !p.published).length;
+const withPlaceholders = pages.filter((p) => p.body_en.includes('class="placeholder"') || p.body_hi.includes('class="placeholder"'));
+const missingHindi = pages.filter((p) => !p.body_hi.trim() || !p.title_hi.trim());
+---
+
+<AdminLayout title="Dashboard">
+  <h1 class="type-heading text-[2.6rem]">Dashboard</h1>
+  <p class="mt-2 max-w-[44rem] text-grey">Manage the content of the AISGEF website. Changes you save appear on the public site straight away.</p>
+
+  <section aria-labelledby="todo-h" class="mt-8 max-w-[52rem] rounded border border-rule bg-white p-6">
+    <h2 id="todo-h" class="text-[1.3rem] font-bold">Content still to write</h2>
+    {withPlaceholders.length === 0 && missingHindi.length === 0 ? (
+      <p class="mt-2">Every page has real content in both languages.</p>
+    ) : (
+      <ul class="mt-3 divide-y divide-rule">
+        {withPlaceholders.map((p) => (
+          <li class="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+            <span><strong>{p.title_en}</strong> still has placeholder text</span>
+            <a href={`/admin/pages/${p.slug}`} class="font-semibold text-red hover:underline">Edit {p.title_en}</a>
+          </li>
+        ))}
+        {missingHindi.filter((p) => !withPlaceholders.includes(p)).map((p) => (
+          <li class="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+            <span><strong>{p.title_en}</strong> has no Hindi version</span>
+            <a href={`/admin/pages/${p.slug}`} class="font-semibold text-red hover:underline">Edit {p.title_en}</a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+
+  <section aria-labelledby="sections-h" class="mt-8 max-w-[52rem]">
+    <h2 id="sections-h" class="text-[1.3rem] font-bold">Sections</h2>
+    <dl class="mt-3 grid gap-px overflow-hidden rounded border border-rule bg-rule sm:grid-cols-2">
+      <div class="bg-white p-5">
+        <dt class="font-bold"><a href="/admin/pages" class="text-red hover:underline">Pages</a></dt>
+        <dd class="mt-1 text-grey">{pages.length} pages{drafts ? `, ${drafts} hidden` : ''}. About, History, Contact and any others.</dd>
+      </div>
+      <div class="bg-white p-5">
+        <dt class="font-bold text-grey">News</dt>
+        <dd class="mt-1 text-grey">Coming in the next phase.</dd>
+      </div>
+      <div class="bg-white p-5">
+        <dt class="font-bold text-grey">Photo gallery and videos</dt>
+        <dd class="mt-1 text-grey">Coming in the next phase.</dd>
+      </div>
+      <div class="bg-white p-5">
+        <dt class="font-bold text-grey">Publications</dt>
+        <dd class="mt-1 text-grey">Coming in the next phase.</dd>
+      </div>
+    </dl>
+  </section>
+</AdminLayout>

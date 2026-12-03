@@ -1,0 +1,58 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { listAllPages } from '../../../lib/admin-pages';
+import { formatDate } from '../../../i18n';
+
+const pages = await listAllPages();
+const created = Astro.url.searchParams.get('created');
+const toIso = (d: string) => d.replace(' ', 'T') + 'Z';
+---
+
+<AdminLayout title="Pages">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="type-heading text-[2.6rem]">Pages</h1>
+      <p class="mt-2 max-w-[44rem] text-grey">Pages like About, History and Contact. Each page has an English and a Hindi version.</p>
+    </div>
+    <a href="/admin/pages/new" class="rounded-[2px] bg-red px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">New page</a>
+  </div>
+
+  {created && (
+    <p role="status" class="mt-6 max-w-[60rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">
+      Page created. It is at <a href={`/${created}`} class="font-semibold underline">/{created}</a>.
+    </p>
+  )}
+
+  <div class="mt-6 max-w-[60rem] overflow-x-auto rounded border border-rule bg-white">
+    <table class="w-full text-left">
+      <thead class="border-b-2 border-black text-[0.95rem]">
+        <tr>
+          <th scope="col" class="px-4 py-3">Page</th>
+          <th scope="col" class="px-4 py-3">Hindi</th>
+          <th scope="col" class="px-4 py-3">Status</th>
+          <th scope="col" class="px-4 py-3">Last saved</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-rule">
+        {pages.map((p) => (
+          <tr>
+            <td class="px-4 py-3">
+              <a href={`/admin/pages/${p.slug}`} class="font-semibold text-red hover:underline">{p.title_en}</a>
+              <span class="block text-[0.9rem] text-grey">/{p.slug}</span>
+            </td>
+            <td class="px-4 py-3">
+              {p.body_hi.trim() && p.title_hi.trim() ? <span lang="hi">{p.title_hi}</span> : <span class="text-grey">Not translated</span>}
+            </td>
+            <td class="px-4 py-3">
+              {p.published ? 'Published' : <span class="font-semibold text-[#8A5A00]">Hidden</span>}
+            </td>
+            <td class="px-4 py-3 text-[0.95rem]">
+              <time datetime={toIso(p.updated_at)}>{formatDate(toIso(p.updated_at), 'en')}</time>
+              {p.updated_by && <span class="block text-grey">{p.updated_by}</span>}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</AdminLayout>

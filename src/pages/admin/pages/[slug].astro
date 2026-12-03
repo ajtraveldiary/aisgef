@@ -1,0 +1,53 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import PageForm from '../../../components/admin/PageForm.astro';
+import { getPageForEdit, parsePageForm, updatePage, type PageInput, type FieldErrors } from '../../../lib/admin-pages';
+import { formatDate } from '../../../i18n';
+
+const slug = Astro.params.slug ?? '';
+const page = await getPageForEdit(slug);
+if (!page) return new Response('Page not found', { status: 404 });
+
+let values: PageInput = {
+  slug: page.slug,
+  title_en: page.title_en,
+  title_hi: page.title_hi,
+  intro_en: page.intro_en,
+  intro_hi: page.intro_hi,
+  body_en: page.body_en,
+  body_hi: page.body_hi,
+  menu_order: page.menu_order,
+  published: page.published,
+};
+let errors: FieldErrors = {};
+
+if (Astro.request.method === 'POST') {
+  const parsed = await parsePageForm(await Astro.request.formData(), 'edit', page);
+  values = { ...parsed.input, slug: page.slug };
+  errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    await updatePage(page.slug, values, Astro.locals.admin!.email);
+    return Astro.redirect(`/admin/pages/${page.slug}?saved=1`, 303);
+  }
+  Astro.response.status = 422;
+}
+
+const saved = Astro.url.searchParams.get('saved') === '1';
+const updatedIso = page.updated_at.replace(' ', 'T') + 'Z';
+---
+
+<AdminLayout title={`Edit ${page.title_en}`}>
+  <p><a href="/admin/pages" class="font-semibold text-red hover:underline">Pages</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Edit {page.title_en}</h1>
+  <p class="mt-2 text-grey">
+    Last saved {formatDate(updatedIso, 'en', 'long')}{page.updated_by ? ` by ${page.updated_by}` : ''}.
+  </p>
+
+  {saved && (
+    <p role="status" class="mt-6 max-w-[56rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">
+      Changes saved. <a href={`/${page.slug}`} class="font-semibold underline">View the English page</a> or <a href={`/hi/${page.slug}`} class="font-semibold underline">the Hindi page</a>.
+    </p>
+  )}
+
+  <PageForm mode="edit" values={values} errors={errors} />
+</AdminLayout>

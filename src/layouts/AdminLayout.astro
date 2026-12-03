@@ -1,0 +1,75 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+const email = Astro.locals.admin?.email ?? '';
+const path = Astro.url.pathname;
+
+const sections = [
+  { label: 'Dashboard', href: '/admin', ready: true, match: (p: string) => p === '/admin' || p === '/admin/' },
+  { label: 'Pages', href: '/admin/pages', ready: true, match: (p: string) => p.startsWith('/admin/pages') },
+  { label: 'News', href: '/admin/news', ready: false },
+  { label: 'Photo gallery', href: '/admin/gallery', ready: false },
+  { label: 'Videos', href: '/admin/videos', ready: false },
+  { label: 'Publications', href: '/admin/publications', ready: false },
+  { label: 'Messages', href: '/admin/messages', ready: false },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} | AISGEF admin</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  </head>
+  <body class="min-h-dvh bg-[#F6F5F4]">
+    <header class="bg-red text-white">
+      <div class="flex min-h-14 flex-wrap items-center gap-x-5 gap-y-2 px-5 py-2">
+        <a href="/admin" class="flex items-center gap-3" aria-label="AISGEF admin dashboard">
+          <img src="/brand/aisgef-wordmark.webp" alt="" width="110" height="28" class="h-7 w-auto" />
+          <span class="border-l border-white/40 pl-3 font-semibold">Admin</span>
+        </a>
+        <div class="ml-auto flex flex-wrap items-center gap-x-5 gap-y-1 text-[0.95rem]">
+          {email && <span class="text-white/85">Signed in as <strong class="font-semibold text-white">{email}</strong></span>}
+          <a href="/" class="underline-offset-4 hover:underline">View website</a>
+          <a href="/cdn-cgi/access/logout" class="underline-offset-4 hover:underline">Sign out</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="lg:grid lg:grid-cols-[14rem_1fr]">
+      <nav aria-label="Admin sections" class="border-b border-rule bg-white lg:min-h-[calc(100dvh-3.5rem)] lg:border-r lg:border-b-0">
+        <ul class="flex gap-1 overflow-x-auto p-3 lg:flex-col">
+          {sections.map((s) => (
+            <li class="shrink-0">
+              {s.ready ? (
+                <a
+                  href={s.href}
+                  aria-current={s.match?.(path) ? 'page' : undefined}
+                  class="block rounded px-3 py-2 font-semibold hover:bg-[#F6F5F4] aria-[current=page]:bg-red aria-[current=page]:text-white"
+                >
+                  {s.label}
+                </a>
+              ) : (
+                <span class="block px-3 py-2 text-grey" title="Coming in the next phase">
+                  {s.label} <span class="text-[0.8rem]">(soon)</span>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <main id="main" class="min-w-0 px-5 py-8 lg:px-10">
+        <slot />
+      </main>
+    </div>
+  </body>
+</html>

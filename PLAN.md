@@ -78,11 +78,12 @@ Large uploads (PDFs and photos) go **directly from the browser to R2** through s
 3. ✅ English/Hindi routing (`/slug`, `/hi/slug`), translated labels, and a notice when a page has no Hindi text yet.
 4. ✅ Bilingual "page not found" page with a real 404 status.
 
-### Phase 3: Admin panel + Google login
-1. Set up Cloudflare Access with Google as the login provider, protecting `/admin/*` on workers.dev.
-2. Add the admin email allowlist in the Access policy.
-3. The Worker also verifies the Access token on every admin API call, as a second layer of protection.
-4. Admin dashboard: sidebar with News, Gallery, Videos, Publications, Pages, Messages.
+### Phase 3: Admin panel + Google login (code done 2026-12-03; waiting on Access setup)
+1. ⏳ Set up Cloudflare Access with Google as the login provider, protecting `/admin` and `/admin/*` on workers.dev. Steps: `docs/ADMIN-SETUP.md`.
+2. ⏳ Add the admin email allowlist in the Access policy (emails still needed).
+3. ✅ The Worker verifies the Access token on every `/admin` request (`src/lib/auth.ts`, `src/middleware.ts`) and refuses everyone until `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are set.
+4. ✅ Admin dashboard with sidebar (News, Gallery, Videos, Publications, Messages marked "soon" until Phase 4).
+5. ✅ Page editor: create and edit pages in English and Hindi with a rich-text editor (Tiptap); HTML is cleaned on save (`src/lib/sanitize.ts`); pages can be hidden; each save records who made it (`migrations/0003_page_editor.sql`).
 
 ### Phase 4: Content modules (one at a time, each with public page + admin screen)
 1. **News**: list with pagination, detail page, rich-text editor, draft/publish, cover image.
