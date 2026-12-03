@@ -1,0 +1,33 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import VideoList from '../../../components/VideoList.astro';
+import NotFound from '../../../components/NotFound.astro';
+import { t } from '../../../i18n';
+import { listPublishedVideos, listVisibleCategories, categoryFromUrl, categoryName } from '../../../lib/videos';
+import { pageFromUrl } from '../../../lib/news';
+
+const lang = 'hi';
+const page = pageFromUrl(Astro.url);
+const categories = await listVisibleCategories();
+const category = categoryFromUrl(Astro.url, categories);
+const result = page && category !== null ? await listPublishedVideos(page, category?.id ?? null) : null;
+const found = result !== null && (page === 1 || page! <= result.pages);
+if (!found) Astro.response.status = 404;
+
+const params = new URLSearchParams();
+if (category) params.set('category', category.slug);
+if (page && page > 1) params.set('page', String(page));
+const search = params.size > 0 ? `?${params}` : '';
+const name = category ? categoryName(category, lang).name : '';
+const title = [t(lang, 'nav.videos'), name].filter(Boolean).join(': ') + (page && page > 1 ? ` (${page})` : '');
+---
+
+{found ? (
+  <Layout lang={lang} title={title} description={t(lang, 'videos.intro')} search={search}>
+    <VideoList lang={lang} items={result!.items} categories={categories} current={category ?? null} page={page!} pages={result!.pages} />
+  </Layout>
+) : (
+  <Layout lang={lang} title={t(lang, 'nf.title')}>
+    <NotFound lang={lang} />
+  </Layout>
+)}

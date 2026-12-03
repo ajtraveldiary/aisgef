@@ -1,0 +1,74 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { listAllVideos } from '../../../lib/admin-videos';
+import { youtubeThumb } from '../../../lib/videos';
+import { formatDate } from '../../../i18n';
+
+const videos = await listAllVideos();
+const params = Astro.url.searchParams;
+const createdId = Number(params.get('created') ?? 0);
+const created = videos.find((v) => v.id === createdId);
+---
+
+<AdminLayout title="Videos">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="type-heading text-[2.6rem]">Videos</h1>
+      <p class="mt-2 max-w-[44rem] text-grey">YouTube videos shown on the website. Newest first.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-4">
+      <a href="/admin/videos/categories" class="font-semibold text-red underline-offset-4 hover:underline">Categories</a>
+      <a href="/admin/videos/new" class="rounded-[2px] bg-red px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Add a video</a>
+    </div>
+  </div>
+
+  {created && (
+    <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">
+      Video added{created.published ? '' : ' as a draft'}: <strong>{created.title_en}</strong>.
+      <a href="/admin/videos/new" class="ml-1 font-semibold underline">Add another</a>
+    </p>
+  )}
+  {params.get('saved') && (
+    <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">Video saved.</p>
+  )}
+  {params.get('deleted') && (
+    <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">Video removed from the website. It is still on YouTube.</p>
+  )}
+
+  {videos.length === 0 ? (
+    <div class="mt-6 max-w-[64rem] rounded border border-rule bg-white p-6">
+      <p class="font-semibold">No videos yet.</p>
+      <p class="mt-1 text-grey">Add a video by pasting its YouTube link.</p>
+    </div>
+  ) : (
+    <div class="mt-6 max-w-[64rem] overflow-x-auto rounded border border-rule bg-white">
+      <table class="w-full text-left">
+        <thead class="border-b-2 border-black text-[0.95rem]">
+          <tr>
+            <th scope="col" class="px-4 py-3"><span class="sr-only">Thumbnail</span></th>
+            <th scope="col" class="px-4 py-3">Video</th>
+            <th scope="col" class="px-4 py-3">Category</th>
+            <th scope="col" class="px-4 py-3">Date</th>
+            <th scope="col" class="px-4 py-3">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-rule">
+          {videos.map((v) => (
+            <tr>
+              <td class="w-28 px-4 py-3">
+                <img src={youtubeThumb(v.youtube_id, false).src} alt="" width="480" height="360" class="aspect-video w-24 rounded bg-[#222] object-cover" loading="lazy" />
+              </td>
+              <td class="px-4 py-3">
+                <a href={`/admin/videos/${v.id}`} class="font-semibold text-red hover:underline">{v.title_en}</a>
+                {v.title_hi ? <span lang="hi" class="block text-[0.95rem]">{v.title_hi}</span> : <span class="block text-[0.9rem] text-grey">No Hindi title</span>}
+              </td>
+              <td class="px-4 py-3 text-[0.95rem]">{v.category_en ?? <span class="text-grey">None</span>}</td>
+              <td class="px-4 py-3 whitespace-nowrap text-[0.95rem]"><time datetime={v.video_date}>{formatDate(v.video_date, 'en')}</time></td>
+              <td class="px-4 py-3">{v.published ? 'Published' : <span class="font-semibold text-[#8A5A00]">Draft</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</AdminLayout>

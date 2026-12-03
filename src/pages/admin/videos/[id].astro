@@ -1,0 +1,49 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import VideoForm from '../../../components/admin/VideoForm.astro';
+import {
+  getVideoForEdit, parseVideoForm, updateVideo, listCategories, type VideoInput, type VideoFieldErrors,
+} from '../../../lib/admin-videos';
+import { formatDate } from '../../../i18n';
+
+const video = await getVideoForEdit(Number(Astro.params.id));
+if (!video) return new Response('Video not found', { status: 404 });
+
+const categories = await listCategories();
+let values: VideoInput = {
+  youtube_id: video.youtube_id, video_date: video.video_date, title_en: video.title_en, title_hi: video.title_hi,
+  description_en: video.description_en, description_hi: video.description_hi, category_id: video.category_id,
+  published: video.published,
+};
+let errors: VideoFieldErrors = {};
+
+if (Astro.request.method === 'POST') {
+  const parsed = await parseVideoForm(await Astro.request.formData(), categories, video);
+  values = parsed.input;
+  errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    await updateVideo(video, values, Astro.locals.admin!.email);
+    return Astro.redirect('/admin/videos?saved=1', 303);
+  }
+  Astro.response.status = 422;
+}
+
+const updatedIso = video.updated_at.replace(' ', 'T') + 'Z';
+---
+
+<AdminLayout title={`Edit ${video.title_en}`}>
+  <p><a href="/admin/videos" class="font-semibold text-red hover:underline">Videos</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">{video.title_en}</h1>
+  <p class="mt-2 text-grey">
+    {video.published ? <>Visible to visitors on <a href="/videos" class="font-semibold text-red underline">/videos</a>.</> : 'Draft: visitors can’t see this video yet.'}
+    {' '}Last changed {formatDate(updatedIso, 'en', 'long')}{video.updated_by ? ` by ${video.updated_by}` : ''}.
+  </p>
+
+  <VideoForm mode="edit" values={values} errors={errors} categories={categories} />
+
+  <section aria-labelledby="delete-h" class="mt-10 max-w-[56rem] border-t border-rule pt-6">
+    <h2 id="delete-h" class="text-[1.2rem] font-bold">Remove this video</h2>
+    <p class="mt-1 text-grey">Takes the video off the website. It stays on YouTube.</p>
+    <a href={`/admin/videos/${video.id}/delete`} class="mt-3 inline-block rounded-[2px] border-2 border-red px-5 pt-2 pb-1.5 font-bold text-red hover:bg-red hover:text-white">Remove video…</a>
+  </section>
+</AdminLayout>

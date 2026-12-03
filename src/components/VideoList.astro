@@ -1,0 +1,103 @@
+---
+import TitleBand from './TitleBand.astro';
+import VideoPlayer from './VideoPlayer.astro';
+import { t, localize, formatDate, type Lang } from '../i18n';
+import { localizeVideo, categoryName, type VideoRow, type CategoryRow } from '../lib/videos';
+
+interface Props {
+  lang: Lang;
+  items: VideoRow[];
+  categories: CategoryRow[];
+  /** The category being shown, if any. */
+  current: CategoryRow | null;
+  page: number;
+  pages: number;
+}
+
+const { lang, items, categories, current, page, pages } = Astro.props;
+const videos = items.map((v) => localizeVideo(v, lang));
+const base = localize(lang, '/videos');
+const listHref = (n: number, category = current?.slug) => {
+  const params = new URLSearchParams();
+  if (category) params.set('category', category);
+  if (n > 1) params.set('page', String(n));
+  const query = params.toString();
+  return query ? `${base}?${query}` : base;
+};
+const currentName = current ? categoryName(current, lang) : null;
+const chip = 'inline-block rounded-full border-[1.5px] border-black px-4 pt-1.5 pb-1 font-semibold hover:bg-black hover:text-white aria-[current=page]:border-red aria-[current=page]:bg-red aria-[current=page]:text-white';
+---
+
+<TitleBand lang={lang} title={t(lang, 'nav.videos')} otherTitle={t(lang === 'en' ? 'hi' : 'en', 'nav.videos')} intro={t(lang, 'videos.intro')} />
+
+<div class="wrap py-12">
+  {categories.length > 0 && (
+    <nav aria-label={t(lang, 'videos.categories')} class="mb-10">
+      <ul class="flex flex-wrap gap-2">
+        <li><a href={listHref(1, '')} aria-current={!current ? 'page' : undefined} class={chip}>{t(lang, 'videos.all')}</a></li>
+        {categories.map((c) => {
+          const { name, nameLang } = categoryName(c, lang);
+          return (
+            <li>
+              <a href={listHref(1, c.slug)} aria-current={current?.id === c.id ? 'page' : undefined}
+                lang={nameLang !== lang ? nameLang : undefined} class={chip}>{name}</a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  )}
+
+  {currentName && (
+    <h2 class="type-heading mb-6 text-[2rem]" lang={currentName.nameLang !== lang ? currentName.nameLang : undefined}>{currentName.name}</h2>
+  )}
+
+  {videos.length === 0 ? (
+    <p class="text-[1.2rem]">{t(lang, 'videos.empty')}</p>
+  ) : (
+    <ul class="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+      {videos.map((v, i) => {
+        const Heading = current ? 'h3' : 'h2';
+        return (
+          <li>
+            <article>
+              <VideoPlayer lang={lang} video={v} size="small" eager={i < 3}
+                sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" />
+              <Heading lang={v.titleLang !== lang ? v.titleLang : undefined} class="mt-3 text-[1.25rem] leading-snug font-bold">{v.title}</Heading>
+              <p class="mt-1 text-[0.95rem] text-grey">
+                <time datetime={v.date}>{formatDate(v.date, lang, 'long')}</time>
+                {v.category && !current && (
+                  <>
+                    {' · '}
+                    <a href={listHref(1, v.category.slug)} lang={v.category.nameLang !== lang ? v.category.nameLang : undefined}
+                      class="underline underline-offset-2 hover:text-red">{v.category.name}</a>
+                  </>
+                )}
+              </p>
+              {v.description && (
+                <p lang={v.descriptionLang !== lang ? v.descriptionLang : undefined} class="mt-2 leading-normal">{v.description}</p>
+              )}
+              <p class="mt-2 text-[0.95rem]">
+                <a href={v.watch} target="_blank" rel="noopener" class="font-semibold text-red underline-offset-4 hover:underline">
+                  {t(lang, 'videos.onYouTube')}<span class="sr-only">: {v.title} ({t(lang, 'videos.newTab')})</span>
+                </a>
+              </p>
+            </article>
+          </li>
+        );
+      })}
+    </ul>
+  )}
+
+  {pages > 1 && (
+    <nav aria-label={t(lang, 'videos.pagination')} class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-6">
+      <div class="min-w-[10rem]">
+        {page > 1 && <a href={listHref(page - 1)} rel="prev" class="font-bold text-red underline-offset-4 hover:underline">← {t(lang, 'videos.newer')}</a>}
+      </div>
+      <p class="text-grey">{t(lang, 'news.pageOf').replace('{n}', String(page)).replace('{total}', String(pages))}</p>
+      <div class="min-w-[10rem] text-right">
+        {page < pages && <a href={listHref(page + 1)} rel="next" class="font-bold text-red underline-offset-4 hover:underline">{t(lang, 'videos.older')} →</a>}
+      </div>
+    </nav>
+  )}
+</div>

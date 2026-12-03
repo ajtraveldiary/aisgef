@@ -1,0 +1,106 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import VideoForm from '../../../components/admin/VideoForm.astro';
+import {
+  parseYouTubeId, lookupYouTube, findVideoByYouTubeId, duplicateMessage, parseVideoForm, createVideo, listCategories,
+  LOOKUP_MESSAGES, type VideoInput, type VideoFieldErrors,
+} from '../../../lib/admin-videos';
+import { todayInIndia } from '../../../lib/form-utils';
+
+// Step 1: paste a link; the server checks it with YouTube. Step 2: review the details and save.
+let step: 'link' | 'details' = 'link';
+let link = '';
+let linkError = '';
+let duplicateId: number | null = null;
+let channel = '';
+let notice = '';
+let values: VideoInput = {
+  youtube_id: '', video_date: todayInIndia(), title_en: '', title_hi: '', description_en: '', description_hi: '',
+  category_id: null, published: 1,
+};
+let errors: VideoFieldErrors = {};
+const categories = await listCategories();
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const email = Astro.locals.admin!.email;
+
+  if (form.get('_step') === 'save') {
+    const parsed = await parseVideoForm(form, categories);
+    values = parsed.input;
+    errors = parsed.errors;
+    if (errors.link) {
+      linkError = errors.link;
+      const dup = values.youtube_id ? await findVideoByYouTubeId(values.youtube_id) : null;
+      duplicateId = dup?.id ?? null;
+    } else if (Object.keys(errors).length === 0) {
+      const id = await createVideo(values, email);
+      return Astro.redirect(`/admin/videos?created=${id}`, 303);
+    } else {
+      step = 'details';
+    }
+  } else {
+    link = String(form.get('link') ?? '').trim();
+    const id = parseYouTubeId(link);
+    if (!link) linkError = 'Paste the link of a YouTube video.';
+    else if (!id) linkError = 'This isn’t a YouTube video link. Open the video on YouTube, choose Share, then Copy, and paste it here.';
+    else {
+      const dup = await findVideoByYouTubeId(id);
+      if (dup) {
+        linkError = duplicateMessage(dup);
+        duplicateId = dup.id;
+      } else {
+        const found = await lookupYouTube(id);
+        if (found.status === 'missing' || found.status === 'blocked') linkError = LOOKUP_MESSAGES[found.status];
+        else {
+          step = 'details';
+          values.youtube_id = id;
+          if (found.status === 'found') {
+            values.title_en = found.title;
+            channel = found.channel;
+          } else {
+            notice = LOOKUP_MESSAGES.unreachable;
+          }
+        }
+      }
+    }
+  }
+  if (linkError || Object.keys(errors).length > 0) Astro.response.status = 422;
+}
+
+const inputClass = 'mt-1.5 block w-full rounded border border-[#BDB8B8] bg-white px-3 py-2 focus:border-black aria-[invalid=true]:border-red';
+---
+
+<AdminLayout title="Add a video">
+  <p><a href="/admin/videos" class="font-semibold text-red hover:underline">Videos</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Add a video</h1>
+
+  {step === 'link' ? (
+    <>
+      <p class="mt-2 max-w-[44rem] text-grey">
+        Videos stay on YouTube and play inside the website. Paste the video’s link and the title is fetched for you.
+      </p>
+      <form method="post" class="mt-6 max-w-[44rem] rounded border border-rule bg-white p-6" novalidate>
+        <input type="hidden" name="_step" value="lookup" />
+        <label for="link" class="font-semibold">YouTube link</label>
+        <p id="link-hint" class="text-[0.95rem] text-grey">
+          For example https://www.youtube.com/watch?v=… or https://youtu.be/…. Shorts and live-stream links work too.
+        </p>
+        <input id="link" name="link" type="url" value={link} required autocomplete="off" spellcheck="false" autofocus
+          aria-describedby={linkError ? 'link-hint link-error' : 'link-hint'} aria-invalid={linkError ? 'true' : undefined} class={inputClass} />
+        {linkError && (
+          <p id="link-error" role="alert" class="mt-1 font-semibold text-red">
+            {linkError}
+            {duplicateId && <> <a href={`/admin/videos/${duplicateId}`} class="underline">Open it</a></>}
+          </p>
+        )}
+        <button type="submit" class="mt-5 rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Fetch video details</button>
+      </form>
+    </>
+  ) : (
+    <>
+      <p class="mt-2 max-w-[44rem] text-grey">Check the title, add a Hindi title if you have one, and choose a category.</p>
+      <VideoForm mode="create" values={values} errors={errors} categories={categories} channel={channel} notice={notice} />
+    </>
+  )}
+</AdminLayout>

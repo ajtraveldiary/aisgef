@@ -1,0 +1,113 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { listCategories, addCategory, saveCategories } from '../../../lib/admin-videos';
+
+let addError = '';
+let addValues = { name_en: '', name_hi: '' };
+let rowErrors: Record<number, string> = {};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (form.get('_form') === 'add') {
+    const result = await addCategory(form);
+    if (!result.error) return Astro.redirect('/admin/videos/categories?added=1', 303);
+    addError = result.error;
+    addValues = { name_en: result.name_en, name_hi: result.name_hi };
+  } else {
+    const result = await saveCategories(form);
+    if (Object.keys(result.errors).length === 0) {
+      return Astro.redirect(`/admin/videos/categories?saved=1&deleted=${result.deleted}`, 303);
+    }
+    rowErrors = result.errors;
+  }
+  Astro.response.status = 422;
+}
+
+const categories = await listCategories();
+const params = Astro.url.searchParams;
+const deletedCount = Number(params.get('deleted') ?? 0);
+const inputClass = 'block w-full rounded border border-[#BDB8B8] bg-white px-3 py-2 focus:border-black aria-[invalid=true]:border-red';
+---
+
+<AdminLayout title="Video categories">
+  <p><a href="/admin/videos" class="font-semibold text-red hover:underline">Videos</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Video categories</h1>
+  <p class="mt-2 max-w-[44rem] text-grey">
+    Visitors can pick a category to see only those videos. A category appears on the website once it has a published video.
+  </p>
+
+  {params.get('added') && (
+    <p role="status" class="mt-6 max-w-[56rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">Category added.</p>
+  )}
+  {params.get('saved') && (
+    <p role="status" class="mt-6 max-w-[56rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">
+      Categories saved.{deletedCount === 1 && ' 1 category was deleted; its videos now have no category.'}
+      {deletedCount > 1 && ` ${deletedCount} categories were deleted; their videos now have no category.`}
+    </p>
+  )}
+
+  {categories.length > 0 && (
+    <form method="post" class="mt-6 max-w-[56rem]">
+      <input type="hidden" name="_form" value="save" />
+      {Object.keys(rowErrors).length > 0 && (
+        <p role="alert" class="mb-4 border-l-4 border-red bg-white px-4 py-3 font-semibold">Nothing was saved. Fix the marked rows first.</p>
+      )}
+      <div class="overflow-x-auto rounded border border-rule bg-white">
+        <table class="w-full text-left">
+          <thead class="border-b-2 border-black text-[0.95rem]">
+            <tr>
+              <th scope="col" class="px-4 py-3">English name</th>
+              <th scope="col" class="px-4 py-3">Hindi name</th>
+              <th scope="col" class="w-24 px-4 py-3">Order</th>
+              <th scope="col" class="px-4 py-3">Videos</th>
+              <th scope="col" class="px-4 py-3">Delete</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-rule">
+            {categories.map((c) => (
+              <tr class="align-top">
+                <td class="px-4 py-3">
+                  <input name={`name_en_${c.id}`} value={c.name_en} maxlength="60" required aria-label={`English name of ${c.name_en}`}
+                    aria-invalid={rowErrors[c.id] ? 'true' : undefined} class={inputClass} />
+                  <span class="mt-1 block text-[0.85rem] text-grey">/videos?category={c.slug}</span>
+                  {rowErrors[c.id] && <span class="mt-1 block font-semibold text-red">{rowErrors[c.id]}</span>}
+                </td>
+                <td class="px-4 py-3">
+                  <input name={`name_hi_${c.id}`} value={c.name_hi} maxlength="60" lang="hi" aria-label={`Hindi name of ${c.name_en}`} class={inputClass} />
+                </td>
+                <td class="px-4 py-3">
+                  <input name={`sort_${c.id}`} type="number" min="0" max="999" value={c.sort_order} aria-label={`Order of ${c.name_en}`} class={inputClass} />
+                </td>
+                <td class="px-4 py-3 pt-5">{c.video_count}</td>
+                <td class="px-4 py-3 pt-5">
+                  <input type="checkbox" name={`delete_${c.id}`} class="h-5 w-5 accent-red" aria-label={`Delete ${c.name_en}`} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-2 text-[0.95rem] text-grey">Lower numbers come first. Deleting a category keeps its videos; they just lose the category.</p>
+      <button type="submit" class="mt-4 rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Save categories</button>
+    </form>
+  )}
+
+  <form method="post" class="mt-10 max-w-[56rem] rounded border border-rule bg-white p-6" novalidate>
+    <input type="hidden" name="_form" value="add" />
+    <h2 class="text-[1.3rem] font-bold">Add a category</h2>
+    <p class="text-grey">For example "Speeches", "Protests and rallies" or "Conventions".</p>
+    <div class="mt-4 grid gap-5 sm:grid-cols-2">
+      <div>
+        <label for="name_en" class="font-semibold">English name</label>
+        <input id="name_en" name="name_en" value={addValues.name_en} maxlength="60" required
+          aria-invalid={addError ? 'true' : undefined} aria-describedby={addError ? 'add-error' : undefined} class={inputClass + ' mt-1.5'} />
+      </div>
+      <div>
+        <label for="name_hi" class="font-semibold">Hindi name <span class="font-normal text-grey">(optional)</span></label>
+        <input id="name_hi" name="name_hi" value={addValues.name_hi} maxlength="60" lang="hi" class={inputClass + ' mt-1.5'} />
+      </div>
+    </div>
+    {addError && <p id="add-error" role="alert" class="mt-2 font-semibold text-red">{addError}</p>}
+    <button type="submit" class="mt-5 rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Add category</button>
+  </form>
+</AdminLayout>

@@ -3,8 +3,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 import { listAllPages } from '../../lib/admin-pages';
 import { countNews } from '../../lib/admin-news';
 import { countAlbums } from '../../lib/admin-gallery';
+import { countVideos } from '../../lib/admin-videos';
 
-const [pages, news, gallery] = await Promise.all([listAllPages(), countNews(), countAlbums()]);
+const [pages, news, gallery, videos] = await Promise.all([listAllPages(), countNews(), countAlbums(), countVideos()]);
 const drafts = pages.filter((p) => !p.published).length;
 const withPlaceholders = pages.filter((p) => p.body_en.includes('class="placeholder"') || p.body_hi.includes('class="placeholder"'));
 const missingHindi = pages.filter((p) => !p.body_hi.trim() || !p.title_hi.trim());
@@ -58,8 +59,11 @@ const missingHindi = pages.filter((p) => !p.body_hi.trim() || !p.title_hi.trim()
         </dd>
       </div>
       <div class="bg-white p-5">
-        <dt class="font-bold text-grey">Videos</dt>
-        <dd class="mt-1 text-grey">Coming in the next phase.</dd>
+        <dt class="font-bold"><a href="/admin/videos" class="text-red hover:underline">Videos</a></dt>
+        <dd class="mt-1 text-grey">
+          {videos.total === 0 ? 'No videos yet.' : `${videos.total} ${videos.total === 1 ? 'video' : 'videos'}${videos.drafts ? `, ${videos.drafts} ${videos.drafts === 1 ? 'draft' : 'drafts'}` : ''}, ${videos.categories} ${videos.categories === 1 ? 'category' : 'categories'}.`}
+          <a href="/admin/videos/new" class="ml-1 font-semibold text-red hover:underline">Add a video</a>
+        </dd>
       </div>
       <div class="bg-white p-5">
         <dt class="font-bold text-grey">Publications</dt>

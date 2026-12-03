@@ -1,10 +1,12 @@
 ---
 import SectionHead from './SectionHead.astro';
 import BookCover from './BookCover.astro';
+import VideoPlayer from './VideoPlayer.astro';
 import { t, pick, localize, formatDate, type Lang } from '../i18n';
-import { campaign, demands, publications, videos } from '../data/sample-home';
+import { campaign, demands, publications } from '../data/sample-home';
 import { latestNews, localizeNews } from '../lib/news';
 import { latestAlbums, localizeAlbum } from '../lib/gallery';
+import { latestVideos, localizeVideo } from '../lib/videos';
 
 interface Props {
   lang: Lang;
@@ -15,10 +17,10 @@ const otherLang: Lang = lang === 'en' ? 'hi' : 'en';
 const headline = campaign.headline;
 const primaryHeadline = lang === 'hi' ? headline.hi! : headline.en;
 const secondaryHeadline = lang === 'hi' ? headline.en : headline.hi!;
-const [mainVideo, ...sideVideos] = videos;
-const [latest, latestAlbumRows] = await Promise.all([latestNews(4), latestAlbums(4)]);
+const [latest, latestAlbumRows, latestVideoRows] = await Promise.all([latestNews(4), latestAlbums(4), latestVideos(3)]);
 const news = latest.map((item) => localizeNews(item, lang));
 const albums = latestAlbumRows.map((album) => localizeAlbum(album, lang));
+const [mainVideo, ...sideVideos] = latestVideoRows.map((v) => localizeVideo(v, lang));
 ---
 
 <!-- Hero: the current campaign, set as a bilingual placard -->
@@ -120,22 +122,18 @@ const albums = latestAlbumRows.map((album) => localizeAlbum(album, lang));
 <section aria-labelledby="videos-h" class="border-t border-rule py-16">
   <div class="wrap">
     <SectionHead id="videos-h" title={t(lang, 'nav.videos')} moreHref={localize(lang, '/videos')} moreLabel={t(lang, 'home.allVideos')} />
-    <div class="grid gap-5 lg:grid-cols-[2fr_1fr]">
-      <a href={localize(lang, '/videos')} class="video halftone-dark relative block aspect-video">
-        <span class="play" aria-hidden="true"></span>
-        <span class="absolute bottom-0 left-0 bg-white px-2.5 py-1 text-[0.95rem] font-medium text-black">{pick(mainVideo.title, lang)}</span>
-        <span class="sr-only">{t(lang, 'video.play')}</span>
-      </a>
-      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
-        {sideVideos.map((v) => (
-          <a href={localize(lang, '/videos')} class="video video-small halftone-dark relative block aspect-video">
-            <span class="play" aria-hidden="true"></span>
-            <span class="absolute bottom-0 left-0 bg-white px-2.5 py-1 text-[0.9rem] font-medium text-black">{pick(v.title, lang)}</span>
-            <span class="sr-only">{t(lang, 'video.play')}</span>
-          </a>
-        ))}
+    {!mainVideo ? (
+      <p class="text-grey">{t(lang, 'videos.empty')}</p>
+    ) : (
+      <div class="grid gap-5 lg:grid-cols-[2fr_1fr]">
+        <VideoPlayer lang={lang} video={mainVideo} label sizes="(min-width: 1024px) 800px, 100vw" />
+        {sideVideos.length > 0 && (
+          <div class="grid content-start gap-5 sm:grid-cols-2 lg:grid-cols-1">
+            {sideVideos.map((v) => <VideoPlayer lang={lang} video={v} label size="small" sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" />)}
+          </div>
+        )}
       </div>
-    </div>
+    )}
   </div>
 </section>
 
@@ -200,36 +198,5 @@ const albums = latestAlbumRows.map((album) => localizeAlbum(album, lang));
       margin-bottom: 0.4rem;
       font-size: 2.4rem;
     }
-  }
-  .play {
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: var(--color-white);
-    transition: transform 0.15s;
-  }
-  .play::after {
-    content: '';
-    position: absolute;
-    left: 26px;
-    top: 20px;
-    border-left: 18px solid var(--color-red);
-    border-block: 12px solid transparent;
-  }
-  .video:hover .play {
-    transform: scale(1.08);
-  }
-  .video-small .play {
-    width: 44px;
-    height: 44px;
-  }
-  .video-small .play::after {
-    left: 17px;
-    top: 13px;
-    border-left-width: 13px;
-    border-block-width: 9px;
   }
 </style>

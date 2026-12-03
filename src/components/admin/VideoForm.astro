@@ -1,0 +1,134 @@
+---
+import FieldError from './FieldError.astro';
+import type { VideoInput, VideoFieldErrors } from '../../lib/admin-videos';
+import type { CategoryRow } from '../../lib/videos';
+import { youtubeThumb, watchUrl } from '../../lib/videos';
+
+interface Props {
+  mode: 'create' | 'edit';
+  values: VideoInput;
+  errors?: VideoFieldErrors;
+  categories: CategoryRow[];
+  /** Channel name from YouTube, shown next to the preview when known. */
+  channel?: string;
+  /** A note above the form, e.g. when YouTube couldn't be reached. */
+  notice?: string;
+}
+
+const { mode, values, errors = {}, categories, channel = '', notice } = Astro.props;
+
+const labels: Record<string, string> = {
+  link: 'YouTube link',
+  video_date: 'Date',
+  title_en: 'English title',
+  title_hi: 'Hindi title',
+  description_en: 'English description',
+  description_hi: 'Hindi description',
+  category_id: 'Category',
+};
+const errorList = Object.entries(errors).filter(([, msg]) => msg) as [string, string][];
+const inputClass = 'mt-1.5 block w-full rounded border border-[#BDB8B8] bg-white px-3 py-2 focus:border-black aria-[invalid=true]:border-red';
+const invalid = (field: keyof VideoFieldErrors) => (errors[field] ? 'true' : undefined);
+const thumb = youtubeThumb(values.youtube_id, false);
+---
+
+<form method="post" class="admin-dirty-form mt-6 max-w-[56rem]" novalidate>
+  <input type="hidden" name="_step" value="save" />
+  {mode === 'create' && <input type="hidden" name="youtube_id" value={values.youtube_id} />}
+
+  {errorList.length > 0 && (
+    <div role="alert" tabindex="-1" class="error-summary mb-8 border-l-4 border-red bg-white p-5">
+      <h2 class="text-[1.2rem] font-bold">The video was not saved. Fix {errorList.length === 1 ? 'this' : 'these'} first:</h2>
+      <ul class="mt-2 list-disc pl-5">
+        {errorList.map(([field, msg]) => <li><a href={`#${field === 'link' ? 'preview' : field}`} class="text-red underline">{labels[field]}: {msg}</a></li>)}
+      </ul>
+    </div>
+  )}
+  {notice && <p role="status" class="mb-6 border-l-4 border-marigold bg-[#FFF6DD] px-4 py-3">{notice}</p>}
+
+  <div id="preview" class="flex flex-wrap items-start gap-5 rounded border border-rule bg-white p-5">
+    <img src={thumb.src} alt="" width="480" height="360" class="aspect-video w-60 rounded bg-[#222] object-cover" />
+    <div class="min-w-[14rem] flex-1">
+      <p class="font-semibold">YouTube video <code class="rounded bg-[#F6F5F4] px-1.5 py-0.5 text-[0.95rem]">{values.youtube_id}</code></p>
+      {channel && <p class="mt-1 text-grey">Channel: {channel}</p>}
+      <p class="mt-2"><a href={watchUrl(values.youtube_id)} target="_blank" rel="noopener" class="font-semibold text-red underline">Watch on YouTube</a> (opens a new tab)</p>
+      {mode === 'create'
+        ? <p class="mt-2"><a href="/admin/videos/new" class="font-semibold underline-offset-4 hover:underline">Use a different link</a></p>
+        : <p class="mt-2 text-[0.95rem] text-grey">The link can’t be changed. To show a different video, add it as a new video and delete this one.</p>}
+    </div>
+  </div>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-2">
+    <fieldset class="rounded border border-rule bg-white p-6">
+      <legend class="px-1 text-[1.3rem] font-bold">English</legend>
+      <label for="title_en" class="font-semibold">{labels.title_en}</label>
+      {mode === 'create' && <p id="title_en-hint" class="text-[0.95rem] text-grey">Filled in from YouTube. Shorten or correct it if needed.</p>}
+      <input id="title_en" name="title_en" value={values.title_en} required maxlength="200" aria-describedby={mode === 'create' ? 'title_en-hint' : undefined} aria-invalid={invalid('title_en')} class={inputClass} />
+      <FieldError field="title_en" errors={errors} />
+      <label for="description_en" class="mt-5 block font-semibold">{labels.description_en}</label>
+      <p id="description_en-hint" class="text-[0.95rem] text-grey">One or two sentences about the video. Optional.</p>
+      <textarea id="description_en" name="description_en" rows="3" maxlength="1000" aria-describedby="description_en-hint" aria-invalid={invalid('description_en')} class={inputClass}>{values.description_en}</textarea>
+      <FieldError field="description_en" errors={errors} />
+    </fieldset>
+
+    <fieldset class="rounded border border-rule bg-white p-6">
+      <legend class="px-1 text-[1.3rem] font-bold">Hindi <span lang="hi" class="font-semibold">(हिंदी)</span></legend>
+      <label for="title_hi" class="font-semibold">{labels.title_hi}</label>
+      <input id="title_hi" name="title_hi" value={values.title_hi} lang="hi" maxlength="200" aria-invalid={invalid('title_hi')} class={inputClass} />
+      <FieldError field="title_hi" errors={errors} />
+      <label for="description_hi" class="mt-5 block font-semibold">{labels.description_hi}</label>
+      <p class="text-[0.95rem] text-grey">Leave empty to show the English text on the Hindi site.</p>
+      <textarea id="description_hi" name="description_hi" rows="3" lang="hi" maxlength="1000" aria-invalid={invalid('description_hi')} class={inputClass}>{values.description_hi}</textarea>
+      <FieldError field="description_hi" errors={errors} />
+    </fieldset>
+  </div>
+
+  <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">Settings</legend>
+    <div class="flex flex-wrap gap-x-10 gap-y-5">
+      <div>
+        <label for="video_date" class="font-semibold">{labels.video_date}</label>
+        <p id="video_date-hint" class="text-[0.95rem] text-grey">Of the event, or when the video came out. Newest videos are shown first.</p>
+        <input id="video_date" name="video_date" type="date" value={values.video_date} required aria-describedby="video_date-hint" aria-invalid={invalid('video_date')} class={inputClass + ' max-w-[12rem]'} />
+        <FieldError field="video_date" errors={errors} />
+      </div>
+      <div class="min-w-[16rem]">
+        <label for="category_id" class="font-semibold">{labels.category_id}</label>
+        <p id="category_id-hint" class="text-[0.95rem] text-grey">
+          Visitors can show one category at a time. <a href="/admin/videos/categories" class="text-red underline">Manage categories</a>
+        </p>
+        <select id="category_id" name="category_id" aria-describedby="category_id-hint" class={inputClass + ' max-w-[20rem]'}>
+          <option value="">No category</option>
+          {categories.map((c) => <option value={c.id} selected={values.category_id === c.id}>{c.name_en}{c.name_hi ? ` / ${c.name_hi}` : ''}</option>)}
+        </select>
+      </div>
+    </div>
+    <div class="mt-5 flex items-start gap-3">
+      <input id="published" name="published" type="checkbox" checked={values.published === 1} class="mt-1 h-5 w-5 accent-red" aria-describedby="published-hint" />
+      <div>
+        <label for="published" class="font-semibold">Published</label>
+        <p id="published-hint" class="text-[0.95rem] text-grey">Visitors see the video once it is published.</p>
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="mt-6 flex flex-wrap items-center gap-4">
+    <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">
+      {mode === 'create' ? 'Add video' : 'Save changes'}
+    </button>
+    <a href="/admin/videos" class="font-semibold underline-offset-4 hover:underline">Cancel</a>
+  </div>
+</form>
+
+<script>
+  // Warn before leaving with unsaved changes; focus the error summary after a failed save.
+  let dirty = false;
+  document.querySelectorAll<HTMLFormElement>('.admin-dirty-form').forEach((form) => {
+    form.addEventListener('input', () => (dirty = true));
+    form.addEventListener('submit', () => (dirty = false));
+  });
+  window.addEventListener('beforeunload', (e) => {
+    if (dirty) e.preventDefault();
+  });
+  document.querySelector<HTMLElement>('.error-summary')?.focus();
+</script>

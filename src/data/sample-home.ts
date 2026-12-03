@@ -44,11 +44,3 @@ export const publications: Publication[] = [
   { slug: 'bulletin-2026-11', title: { en: 'Federation bulletin, November 2026', hi: 'महासंघ बुलेटिन, नवंबर 2026' }, coverTitle: { en: 'Federation bulletin', hi: 'महासंघ बुलेटिन' }, coverNote: { en: 'November 2026', hi: 'नवंबर 2026' }, pages: 16, coverStyle: 'black', docLang: 'en' },
   { slug: 'pension-guide', title: { en: 'Pension: a guide for employees', hi: 'पेंशन: कर्मचारियों के लिए मार्गदर्शिका' }, coverTitle: { en: 'पेंशन मार्गदर्शिका' }, coverNote: { en: 'In Hindi', hi: 'हिंदी में' }, pages: 32, coverStyle: 'white', docLang: 'hi' },
 ];
-
-export type Video = { youtubeId: string; title: Bilingual };
-
-export const videos: Video[] = [
-  { youtubeId: 'sample-1', title: { en: "General secretary's address to the national convention", hi: 'राष्ट्रीय सम्मेलन में महासचिव का संबोधन' } },
-  { youtubeId: 'sample-2', title: { en: 'Protest day in the states', hi: 'राज्यों में विरोध दिवस' } },
-  { youtubeId: 'sample-3', title: { en: 'Why the old pension scheme matters', hi: 'पुरानी पेंशन योजना क्यों ज़रूरी है' } },
-];
