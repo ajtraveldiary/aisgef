@@ -5,8 +5,11 @@ import { countNews } from '../../lib/admin-news';
 import { countAlbums } from '../../lib/admin-gallery';
 import { countVideos } from '../../lib/admin-videos';
 import { countPublications } from '../../lib/admin-publications';
+import { countNationalExecutive } from '../../lib/admin-office-bearers';
 
-const [pages, news, gallery, videos, pubs] = await Promise.all([listAllPages(), countNews(), countAlbums(), countVideos(), countPublications()]);
+const [pages, news, gallery, videos, pubs, exec] = await Promise.all([
+  listAllPages(), countNews(), countAlbums(), countVideos(), countPublications(), countNationalExecutive(),
+]);
 const drafts = pages.filter((p) => !p.published).length;
 const withPlaceholders = pages.filter((p) => p.body_en.includes('class="placeholder"') || p.body_hi.includes('class="placeholder"'));
 const missingHindi = pages.filter((p) => !p.body_hi.trim() || !p.title_hi.trim());
@@ -44,6 +47,13 @@ const missingHindi = pages.filter((p) => !p.body_hi.trim() || !p.title_hi.trim()
       <div class="bg-white p-5">
         <dt class="font-bold"><a href="/admin/pages" class="text-red hover:underline">Pages</a></dt>
         <dd class="mt-1 text-grey">{pages.length} pages{drafts ? `, ${drafts} hidden` : ''}. About, History, Contact and any others.</dd>
+      </div>
+      <div class="bg-white p-5">
+        <dt class="font-bold"><a href="/admin/national-executive" class="text-red hover:underline">National Executive</a></dt>
+        <dd class="mt-1 text-grey">
+          {exec.total === 0 ? 'No members yet.' : `${exec.total} ${exec.total === 1 ? 'member' : 'members'}${exec.hidden ? `, ${exec.hidden} hidden` : ''}.`}
+          <a href="/admin/national-executive/new" class="ml-1 font-semibold text-red hover:underline">Add a member</a>
+        </dd>
       </div>
       <div class="bg-white p-5">
         <dt class="font-bold"><a href="/admin/news" class="text-red hover:underline">News</a></dt>

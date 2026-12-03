@@ -12,6 +12,7 @@ const path = Astro.url.pathname;
 const sections = [
   { label: 'Dashboard', href: '/admin', ready: true, match: (p: string) => p === '/admin' || p === '/admin/' },
   { label: 'Pages', href: '/admin/pages', ready: true, match: (p: string) => p.startsWith('/admin/pages') },
+  { label: 'National Executive', href: '/admin/national-executive', ready: true, match: (p: string) => p.startsWith('/admin/national-executive') },
   { label: 'News', href: '/admin/news', ready: true, match: (p: string) => p.startsWith('/admin/news') },
   { label: 'Photo gallery', href: '/admin/gallery', ready: true, match: (p: string) => p.startsWith('/admin/gallery') },
   { label: 'Videos', href: '/admin/videos', ready: true, match: (p: string) => p.startsWith('/admin/videos') },

@@ -3,7 +3,25 @@
 ## What we're building
 A bilingual (English main, Hindi second) organization website, hosted on **Cloudflare Workers**, with a Google-login admin panel for managing all content.
 
-**Public pages:** Home, About, History, Contact (plus any other static pages), News, Image Gallery, Video Gallery, Publications.
+**Public pages:** Home, About, History, National Executive, Affiliate Organisations (by state, one page per organisation), Contact (plus any other static pages), News, Image Gallery, Video Gallery, Publications.
+
+**Site map (menu):**
+```
+Home
+AISGEF
+├── About
+├── History
+└── National Executive
+Affiliate Organisations
+├── Kerala
+│   └── FSETO
+└── Tamil Nadu
+    ├── TNA
+    └── TNG
+    (… every state/UT that has an affiliate)
+News · Gallery · Videos · Publications · Contact
+```
+On a computer, "Affiliate Organisations" is a 3-level dropdown (states, then each state's organisations). On phones it is a link to the Affiliate Organisations page instead of a deep menu.
 **Admin panel (`/admin`):** add, edit and delete News, Image albums, Videos, Publications (PDFs) and the text of static pages.
 
 ---
@@ -38,6 +56,9 @@ Every text field has an English and a Hindi version (`title_en`, `title_hi`, and
 - `photos`: album, R2 key, caption, sort order
 - `videos`: YouTube ID, title, description, category, date
 - `publications`: title, description, year, cover image, PDF R2 key, page count
+- `organisations`: slug, short name (e.g. FSETO), full name EN/HI, state, logo, write-up EN/HI, address, website, social links, sort order, published
+- `office_bearers`: organisation (empty = AISGEF National Executive), name EN/HI, post EN/HI, state, photo, sort order
+- `publications` and `news` get an optional organisation (empty = the federation's own)
 - `contact_messages`: name, email, message, date (viewable in admin)
 
 Large uploads (PDFs and photos) go **directly from the browser to R2** through signed upload URLs, so file size isn't limited by the Worker.
@@ -48,6 +69,10 @@ Large uploads (PDFs and photos) go **directly from the browser to R2** through s
 ```
 /                 English home          /hi/                 Hindi home
 /about            /history              /hi/about ...
+/national-executive
+/affiliates                    all states with their organisations (the phone menu goes here)
+/affiliates/kerala             one state's organisations
+/affiliates/kerala/fseto       one organisation: profile, office bearers, publications, news
 /news             /news/[slug]
 /gallery          /gallery/[album]
 /videos
@@ -91,10 +116,12 @@ Large uploads (PDFs and photos) go **directly from the browser to R2** through s
 3. ✅ **Video gallery** (live 2026-12-03, `migrations/0006_videos.sql`): `/videos` (24 per page) with category filter chips (`?category=slug`), Hindi under `/hi/videos`, homepage shows the latest 3. Each video shows only its thumbnail until a visitor presses play, then the youtube-nocookie player loads in place (one video plays at a time; without JavaScript the link opens YouTube). Written in-house instead of the lite-youtube-embed package. Admin: paste any YouTube link (watch, youtu.be, Shorts, live, embed); the server checks it with YouTube's oEmbed service, fills in the title, refuses private, missing, embedding-disabled or duplicate videos, and records whether a 1280 px thumbnail exists. EN/HI title and description, date, category, draft/publish, remove with a confirm page. Categories screen: add, rename (EN/HI), order, delete (videos keep no category).
 4. ✅ **Publications** (live 2026-12-03, `migrations/0007_publications.sql`): `/publications` (24 per page) and `/publications/[slug]`, Hindi under `/hi/publications`, homepage shows the latest 3. "Read" opens a full-screen **book reader** (PDF.js + page-flip, both loaded only when opened): two-page spreads on wide screens and one page on phones, page-turn by dragging, swiping, buttons or arrow keys, page jump, zoom (150/200/300 %, drag to pan), browser **full screen**, optional download button, and the phone Back button closes it (`#read` also opens it directly). Only visible and nearby pages are drawn, and the PDF is fetched in byte ranges (`/media/…` now answers `Range` requests), so long PDFs open quickly. Admin: create the details (EN/HI title and description, date, document language, download on/off, draft/publish), then upload the PDF (up to 95 MB, streamed straight into R2 with upload progress; checked as a real PDF; pages counted in the browser). The cover is made automatically from page 1; admins can upload their own cover or go back to page 1. Replacing or deleting removes the old files from R2. PDF.js run-time files (Hindi character maps, standard fonts, image decoders) are copied into `public/pdfjs` by `scripts/copy-pdfjs-assets.mjs` before `dev` and `build`, so nothing loads from a third-party CDN. Known limit: pages are drawn as images, so screen-reader users need the download button or the PDF link (review in Phase 5).
    - **Published by state** (`migrations/0008_publication_state.sql`): every publication belongs to the federation (all-India, the default) or one of the 28 states and 8 union territories (list in `src/data/states.ts`; codes are fixed, names can be corrected). `/publications` has a "Published by" filter (`?state=kerala`) showing only states that have publications, with counts; covers and the detail page show the state, the breadcrumb links to that state's list, and "More from Kerala" shows the same state's other publications (falling back to the latest from everyone). Admin: a State field on the form, plus a state filter and a "Published by" column in the list. For now only central admins upload.
-5. **Contact**: form with Turnstile; messages saved to D1 and shown in admin, with optional email notification.
+5. ✅ **New menu and AISGEF section** (built 2026-12-03, `migrations/0009_office_bearers.sql`; not live yet): header menu is now Home · AISGEF ▾ (About, History, National Executive) · News · Gallery · Videos · Publications · Contact. On wide screens the AISGEF item opens a dropdown on hover, click or keyboard (Escape closes it and returns focus); on phones the slide-out menu lists the three pages under an "AISGEF" heading. About, History and National Executive share an AISGEF side menu, and the footer links to National Executive. **National Executive** (`/national-executive`, `/hi/national-executive`): photo cards (4:5, face near the top; red card with initials when there's no photo) with name, post and state, in Hindi where given; a "will be published soon" note while the list is empty. Admin → National Executive: add, edit, hide or remove members (name and post in EN/HI with suggested posts, state, photo resized in the browser to 1000 px), and change the order with top/up/down/bottom arrows. Stored in `office_bearers` with `org_id` empty, ready for each affiliate's office bearers in 4.6. "Affiliate Organisations" joins the menu in 4.6.
+6. **Affiliate organisations**: admin adds organisations under a state (short name, full name EN/HI, logo, write-up, address, website, social links, published). Each has its own page with its profile, its **office bearers** (same editor as the National Executive), its **publications** and its **news**. Publications and news get an optional organisation field; the existing state on a publication is filled in from the organisation. The menu lists only states that have at least one published organisation.
+7. **Contact**: form with Turnstile; messages saved to D1 and shown in admin, with optional email notification.
 
 ### Later (to plan)
-- **State admins**: let each state organisation upload and edit only its own publications (and maybe news). Needs a list of admins with their state in D1, Cloudflare Access emails mapped to a state, and every admin screen limited to that state; central admins keep full rights.
+- **State admins**: let each state organisation upload and edit only its own publications, news, profile and office bearers. Needs a list of admins with their state in D1, Cloudflare Access emails mapped to a state, and every admin screen limited to that state; central admins keep full rights.
 
 ### Phase 5: Polish & checks
 - SEO: titles, descriptions, Open Graph images, `sitemap.xml`, `hreflang` tags for EN/HI.

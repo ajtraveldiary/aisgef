@@ -1,0 +1,13 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import NationalExecutive from '../../components/NationalExecutive.astro';
+import { t } from '../../i18n';
+import { listNationalExecutive } from '../../lib/office-bearers';
+
+const lang = 'hi';
+const people = await listNationalExecutive();
+---
+
+<Layout lang={lang} title={t(lang, 'nav.nationalExecutive')} description={t(lang, 'ne.intro')}>
+  <NationalExecutive lang={lang} people={people} />
+</Layout>

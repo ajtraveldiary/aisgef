@@ -1,0 +1,35 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import OfficeBearerForm from '../../../components/admin/OfficeBearerForm.astro';
+import {
+  parseOfficeBearerForm, applyPhotoUpload, createOfficeBearer,
+  type OfficeBearerInput, type OfficeBearerFieldErrors,
+} from '../../../lib/admin-office-bearers';
+
+let values: OfficeBearerInput = { name_en: '', name_hi: '', post_en: '', post_hi: '', state: '', published: 1 };
+let errors: OfficeBearerFieldErrors = {};
+let photoLost = false;
+
+if (Astro.request.method === 'POST') {
+  const parsed = parseOfficeBearerForm(await Astro.request.formData());
+  values = parsed.input;
+  errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    const upload = await applyPhotoUpload(parsed.photo);
+    if (upload.ok) {
+      const size = parsed.photo.kind === 'replace' ? parsed.photo : { width: null, height: null };
+      await createOfficeBearer(values, upload.key, size, Astro.locals.admin!.email);
+      return Astro.redirect('/admin/national-executive?added=1', 303);
+    }
+    errors.photo = upload.error;
+  }
+  photoLost = parsed.photo.kind === 'replace';
+  Astro.response.status = 422;
+}
+---
+
+<AdminLayout title="Add a member">
+  <p><a href="/admin/national-executive" class="font-semibold text-red hover:underline">National Executive</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Add a member</h1>
+  <OfficeBearerForm mode="create" values={values} errors={errors} photoLost={photoLost} />
+</AdminLayout>

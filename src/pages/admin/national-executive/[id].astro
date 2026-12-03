@@ -1,0 +1,53 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import OfficeBearerForm from '../../../components/admin/OfficeBearerForm.astro';
+import {
+  getOfficeBearer, parseOfficeBearerForm, applyPhotoUpload, updateOfficeBearer,
+  type OfficeBearerInput, type OfficeBearerFieldErrors,
+} from '../../../lib/admin-office-bearers';
+import { formatDate } from '../../../i18n';
+
+const person = await getOfficeBearer(Astro.params.id);
+if (!person) return new Response('Member not found', { status: 404 });
+
+let values: OfficeBearerInput = {
+  name_en: person.name_en, name_hi: person.name_hi, post_en: person.post_en, post_hi: person.post_hi,
+  state: person.state, published: person.published,
+};
+let errors: OfficeBearerFieldErrors = {};
+let photoLost = false;
+
+if (Astro.request.method === 'POST') {
+  const parsed = parseOfficeBearerForm(await Astro.request.formData(), person);
+  values = parsed.input;
+  errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    const upload = await applyPhotoUpload(parsed.photo);
+    if (upload.ok) {
+      await updateOfficeBearer(person, values, parsed.photo, upload.key, Astro.locals.admin!.email);
+      return Astro.redirect(`/admin/national-executive?saved=${person.id}`, 303);
+    }
+    errors.photo = upload.error;
+  }
+  photoLost = parsed.photo.kind === 'replace';
+  Astro.response.status = 422;
+}
+
+const updatedIso = person.updated_at.replace(' ', 'T') + 'Z';
+---
+
+<AdminLayout title={`Edit ${person.name_en}`}>
+  <p><a href="/admin/national-executive" class="font-semibold text-red hover:underline">National Executive</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Edit {person.name_en}</h1>
+  <p class="mt-2 text-grey">
+    {person.published ? 'Shown on the website' : 'Hidden'}. Last saved {formatDate(updatedIso, 'en', 'long')}{person.updated_by ? ` by ${person.updated_by}` : ''}.
+  </p>
+
+  <OfficeBearerForm mode="edit" values={values} errors={errors} photoKey={person.photo_key} photoLost={photoLost} />
+
+  <section aria-labelledby="delete-h" class="mt-10 max-w-[56rem] border-t border-rule pt-6">
+    <h2 id="delete-h" class="text-[1.2rem] font-bold">Remove this member</h2>
+    <p class="mt-1 text-grey">Removes them and their photo from the website for good. To hide them for now, untick "Show on the website" instead.</p>
+    <a href={`/admin/national-executive/${person.id}/delete`} class="mt-3 inline-block rounded-[2px] border-2 border-red px-5 pt-2 pb-1.5 font-bold text-red hover:bg-red hover:text-white">Remove member…</a>
+  </section>
+</AdminLayout>

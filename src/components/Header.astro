@@ -1,5 +1,5 @@
 ---
-import { t, localize, navItems, otherLangPath, basePath, languages, type Lang } from '../i18n';
+import { t, localize, navItems, otherLangPath, basePath, languages, type Lang, type NavItem } from '../i18n';
 
 interface Props {
   lang: Lang;
@@ -8,6 +8,9 @@ interface Props {
 const { lang } = Astro.props;
 const other = otherLangPath(Astro.url);
 const current = basePath(Astro.url);
+const isCurrent = (item: NavItem) =>
+  item.path === '/' ? current === '/' : current === item.path || current.startsWith(`${item.path}/`);
+const topLink = 'block border-b-2 border-transparent py-1.5 font-medium hover:border-white aria-[current=page]:border-white';
 ---
 
 <header class="relative bg-red text-white">
@@ -32,18 +35,48 @@ const current = basePath(Astro.url);
       aria-label={t(lang, 'nav.main')}
       class="site-nav hidden lg:ml-auto lg:block"
     >
-      <ul class="flex flex-col gap-1 lg:flex-row lg:gap-6">
+      <ul class="flex flex-col gap-1 lg:flex-row lg:items-center lg:gap-6">
         {navItems.map((item) => {
-          const isCurrent = current === item.path || current.startsWith(`${item.path}/`);
+          if (!item.children) {
+            return (
+              <li>
+                <a href={localize(lang, item.path)} aria-current={isCurrent(item) ? 'page' : undefined} class={topLink}>
+                  {t(lang, item.key)}
+                </a>
+              </li>
+            );
+          }
+          const id = `sub-${item.key.replace(/\W+/g, '-')}`;
+          const inside = item.children.some(isCurrent);
           return (
-            <li>
-              <a
-                href={localize(lang, item.path)}
-                aria-current={isCurrent ? 'page' : undefined}
-                class="block border-b-2 border-transparent py-1.5 font-medium hover:border-white aria-[current=page]:border-white"
+            <li class="has-sub relative" data-sub>
+              {/* Phones: the section name is a plain heading with its pages listed under it. */}
+              <span id={`${id}-label`} class="block pt-3 pb-0.5 text-[0.95rem] font-semibold tracking-wide text-white/75 uppercase lg:hidden">
+                {t(lang, item.key)}
+              </span>
+              {/* Wide screens: a button that opens the dropdown (also on hover). */}
+              <button
+                type="button"
+                class:list={['sub-toggle hidden items-center gap-1.5 border-b-2 py-1.5 font-medium hover:border-white lg:flex', inside ? 'border-white' : 'border-transparent']}
+                aria-expanded="false"
+                aria-controls={id}
               >
                 {t(lang, item.key)}
-              </a>
+                <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" class="chevron transition-transform"><path d="M2 4.5 6 8.5l4-4" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+              </button>
+              <ul id={id} aria-labelledby={`${id}-label`} class="submenu pl-4 lg:absolute lg:top-[calc(100%+0.6rem)] lg:-left-4 lg:z-30 lg:min-w-[15rem] lg:border-t-4 lg:border-marigold lg:bg-white lg:py-2 lg:pl-0 lg:text-black lg:shadow-[0_14px_30px_rgb(0_0_0/0.28)]">
+                {item.children.map((child) => (
+                  <li>
+                    <a
+                      href={localize(lang, child.path)}
+                      aria-current={isCurrent(child) ? 'page' : undefined}
+                      class="block border-b-2 border-transparent py-1.5 font-medium hover:border-white aria-[current=page]:border-white lg:border-b-0 lg:px-4 lg:py-2 lg:hover:bg-[#F6F5F4] lg:hover:text-red lg:aria-[current=page]:font-bold lg:aria-[current=page]:text-red"
+                    >
+                      {t(lang, child.key)}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </li>
           );
         })}
@@ -69,12 +102,34 @@ const current = basePath(Astro.url);
       inset-inline: 0;
       top: 72px;
       z-index: 20;
+      max-height: calc(100dvh - 72px);
+      overflow-y: auto;
       background: var(--color-red);
       border-top: 1px solid rgb(255 255 255 / 0.25);
       padding: 0.75rem 1.25rem 1.25rem;
       font-size: 1.25rem;
       border-bottom: 4px solid var(--color-marigold);
       box-shadow: 0 18px 30px rgb(0 0 0 / 0.3);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .submenu {
+      display: none;
+    }
+    [data-sub][data-open] > .submenu {
+      display: block;
+    }
+    [data-sub][data-open] .chevron {
+      transform: rotate(180deg);
+    }
+    /* Invisible bridge over the gap between the button and the panel, so moving the mouse down keeps it open. */
+    .submenu::before {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      bottom: 100%;
+      height: 0.9rem;
     }
   }
 </style>
@@ -96,4 +151,57 @@ const current = basePath(Astro.url);
       }
     });
   }
+
+  // Dropdowns on wide screens: open on click or keyboard, and on hover with a mouse.
+  const groups = [...document.querySelectorAll<HTMLLIElement>('[data-sub]')];
+  const buttonOf = (li: HTMLElement) => li.querySelector<HTMLButtonElement>('.sub-toggle')!;
+  const setSub = (li: HTMLElement, open: boolean) => {
+    li.toggleAttribute('data-open', open);
+    buttonOf(li).setAttribute('aria-expanded', String(open));
+  };
+  const closeAll = (except?: HTMLElement) => groups.forEach((g) => g !== except && setSub(g, false));
+
+  for (const li of groups) {
+    const button = buttonOf(li);
+    let closeTimer = 0;
+    // A mouse click right after hovering opened the panel should not close it again.
+    let openedByHover = false;
+    button.addEventListener('click', (e) => {
+      if ((e as PointerEvent).pointerType === 'mouse' && openedByHover) {
+        openedByHover = false;
+        return;
+      }
+      const open = !li.hasAttribute('data-open');
+      closeAll(li);
+      setSub(li, open);
+    });
+    li.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(closeTimer);
+      if (!li.hasAttribute('data-open')) openedByHover = true;
+      closeAll(li);
+      setSub(li, true);
+    });
+    li.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      closeTimer = window.setTimeout(() => {
+        openedByHover = false;
+        setSub(li, false);
+      }, 250);
+    });
+    li.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && li.hasAttribute('data-open')) {
+        e.stopPropagation();
+        setSub(li, false);
+        button.focus();
+      }
+    });
+    // Close when keyboard focus moves on past the last link.
+    li.addEventListener('focusout', (e) => {
+      if (!li.contains(e.relatedTarget as Node | null)) setSub(li, false);
+    });
+  }
+  document.addEventListener('click', (e) => {
+    if (!groups.some((g) => g.contains(e.target as Node))) closeAll();
+  });
 </script>

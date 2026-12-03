@@ -1,0 +1,43 @@
+---
+import TitleBand from './TitleBand.astro';
+import SectionNav from './SectionNav.astro';
+import { t, aisgefSection, type Lang } from '../i18n';
+import { localizeOfficeBearer, type OfficeBearerRow } from '../lib/office-bearers';
+
+interface Props {
+  lang: Lang;
+  people: OfficeBearerRow[];
+}
+
+const { lang, people } = Astro.props;
+const other: Lang = lang === 'en' ? 'hi' : 'en';
+const members = people.map((p) => localizeOfficeBearer(p, lang));
+---
+
+<TitleBand lang={lang} title={t(lang, 'nav.nationalExecutive')} otherTitle={t(other, 'nav.nationalExecutive')} intro={t(lang, 'ne.intro')} />
+
+<div class="wrap grid gap-12 py-14 lg:grid-cols-[1fr_16rem]">
+  <div class="min-w-0">
+    {members.length === 0 ? (
+      <p class="border-l-4 border-marigold bg-[#FFF6DD] px-4 py-3 text-[1.1rem]">{t(lang, 'ne.empty')}</p>
+    ) : (
+      <ul class="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 xl:grid-cols-4">
+        {members.map((m) => (
+          <li>
+            {m.photo ? (
+              <img src={m.photo.src} alt="" width={m.photo.width ?? undefined} height={m.photo.height ?? undefined} loading="lazy" decoding="async"
+                class="aspect-[4/5] w-full bg-[#EEE] object-cover object-[50%_25%]" />
+            ) : (
+              <span aria-hidden="true" class="type-placard grid aspect-[4/5] w-full place-items-center bg-red text-[clamp(2.4rem,6vw,3.6rem)] text-white/90">{m.initials}</span>
+            )}
+            <h2 lang={m.nameLang !== lang ? m.nameLang : undefined} class="mt-3 text-[1.15rem] leading-snug font-bold">{m.name}</h2>
+            {m.post && <p lang={m.postLang !== lang ? m.postLang : undefined} class="mt-0.5 font-semibold text-red">{m.post}</p>}
+            {m.state && <p class="text-[0.95rem] text-grey">{m.state}</p>}
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+
+  <SectionNav lang={lang} title={t(lang, 'nav.aisgef')} items={aisgefSection} current="/national-executive" />
+</div>

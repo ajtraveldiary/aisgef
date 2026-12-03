@@ -16,7 +16,9 @@ export const ui = {
   en: {
     'org.name': "All India State Government Employees' Federation",
     'nav.home': 'Home',
+    'nav.aisgef': 'AISGEF',
     'nav.about': 'About',
+    'nav.nationalExecutive': 'National Executive',
     'nav.history': 'History',
     'nav.news': 'News',
     'nav.gallery': 'Gallery',
@@ -37,6 +39,8 @@ export const ui = {
     'home.allAlbums': 'All albums',
     'pub.pages': 'pages',
     'pub.page1': '1 page',
+    'ne.intro': 'The office bearers and members elected to lead the federation.',
+    'ne.empty': 'The list of National Executive members will be published here soon.',
     'pub.intro': 'Charters of demands, bulletins and booklets of the federation, to read online.',
     'pub.empty': 'No publications have been published yet.',
     'pub.more': 'More publications',
@@ -114,7 +118,9 @@ export const ui = {
   hi: {
     'org.name': 'अखिल भारतीय राज्य सरकारी कर्मचारी महासंघ',
     'nav.home': 'मुख्य पृष्ठ',
+    'nav.aisgef': 'AISGEF',
     'nav.about': 'हमारे बारे में',
+    'nav.nationalExecutive': 'राष्ट्रीय कार्यकारिणी',
     'nav.history': 'इतिहास',
     'nav.news': 'समाचार',
     'nav.gallery': 'फोटो गैलरी',
@@ -135,6 +141,8 @@ export const ui = {
     'home.allAlbums': 'सभी एल्बम',
     'pub.pages': 'पृष्ठ',
     'pub.page1': '1 पृष्ठ',
+    'ne.intro': 'महासंघ का नेतृत्व करने के लिए चुने गए पदाधिकारी और सदस्य।',
+    'ne.empty': 'राष्ट्रीय कार्यकारिणी के सदस्यों की सूची जल्द ही यहाँ प्रकाशित की जाएगी।',
     'pub.intro': 'महासंघ के माँग-पत्र, बुलेटिन और पुस्तिकाएँ, ऑनलाइन पढ़ने के लिए।',
     'pub.empty': 'अभी कोई प्रकाशन प्रकाशित नहीं हुआ है।',
     'pub.more': 'और प्रकाशन',
@@ -252,9 +260,19 @@ export function formatDate(iso: string, lang: Lang, month: 'short' | 'long' = 's
   }).format(new Date(iso));
 }
 
-export const navItems: { key: UiKey; path: string }[] = [
+export type NavItem = { key: UiKey; path: string; children?: NavItem[] };
+
+/** The AISGEF section: its pages share a side menu. */
+export const aisgefSection: NavItem[] = [
   { key: 'nav.about', path: '/about' },
   { key: 'nav.history', path: '/history' },
+  { key: 'nav.nationalExecutive', path: '/national-executive' },
+];
+
+/** Main menu. An item with children opens a dropdown on wide screens; on phones the children are listed under it. */
+export const navItems: NavItem[] = [
+  { key: 'nav.home', path: '/' },
+  { key: 'nav.aisgef', path: '/about', children: aisgefSection },
   { key: 'nav.news', path: '/news' },
   { key: 'nav.gallery', path: '/gallery' },
   { key: 'nav.videos', path: '/videos' },
