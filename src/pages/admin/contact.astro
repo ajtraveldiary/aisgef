@@ -1,0 +1,139 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import FieldError from '../../components/admin/FieldError.astro';
+import { getContact, parseContactForm, saveContact, SOCIAL, type ContactInput, type ContactErrors } from '../../lib/contact';
+import { formatDate } from '../../i18n';
+
+const current = await getContact();
+let values: ContactInput = { ...current };
+let errors: ContactErrors = {};
+
+if (Astro.request.method === 'POST') {
+  const parsed = parseContactForm(await Astro.request.formData());
+  values = parsed.input;
+  errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    await saveContact(values, Astro.locals.admin!.email);
+    return Astro.redirect('/admin/contact?saved=1', 303);
+  }
+  Astro.response.status = 422;
+}
+
+const labels: Record<string, string> = {
+  address_en: 'Address in English', address_hi: 'Address in Hindi', phone: 'Phone', whatsapp: 'WhatsApp', email: 'Email',
+  hours_en: 'Office hours in English', hours_hi: 'Office hours in Hindi', map_url: 'Google Maps link',
+  facebook: 'Facebook', instagram: 'Instagram', x: 'X (Twitter)', youtube: 'YouTube',
+};
+const errorList = Object.entries(errors).filter(([, m]) => m) as [string, string][];
+const inputClass = 'mt-1.5 block w-full rounded border border-[#BDB8B8] bg-white px-3 py-2 focus:border-black aria-[invalid=true]:border-red';
+const invalid = (f: keyof ContactErrors) => (errors[f] ? 'true' : undefined);
+const updatedIso = current.updated_at ? current.updated_at.replace(' ', 'T') + 'Z' : '';
+---
+
+<AdminLayout title="Contact details">
+  <h1 class="type-heading text-[2.6rem]">Contact details</h1>
+  <p class="mt-2 max-w-[48rem] text-grey">
+    The central office's address, phone numbers and links, shown on the <a href="/contact" class="font-semibold text-red underline">Contact</a> page.
+    Leave out anything you don't want to show.
+    The page's title and introduction are edited under <a href="/admin/pages/contact" class="font-semibold text-red underline">Pages → Contact</a>.
+    {current.updated_by && <> Last changed {formatDate(updatedIso, 'en', 'long')} by {current.updated_by}.</>}
+  </p>
+
+  {Astro.url.searchParams.get('saved') && (
+    <p role="status" class="mt-6 max-w-[56rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">Contact details saved.</p>
+  )}
+
+  <form method="post" class="admin-dirty-form mt-6 max-w-[56rem]" novalidate>
+    {errorList.length > 0 && (
+      <div role="alert" tabindex="-1" class="error-summary mb-8 border-l-4 border-red bg-white p-5">
+        <h2 class="text-[1.2rem] font-bold">The contact details were not saved. Fix {errorList.length === 1 ? 'this' : 'these'} first:</h2>
+        <ul class="mt-2 list-disc pl-5">
+          {errorList.map(([f, m]) => <li><a href={`#${f}`} class="text-red underline">{labels[f]}: {m}</a></li>)}
+        </ul>
+      </div>
+    )}
+
+    <fieldset class="rounded border border-rule bg-white p-6">
+      <legend class="px-1 text-[1.3rem] font-bold">Central office</legend>
+      <div class="grid gap-6 lg:grid-cols-2">
+        <div>
+          <label for="address_en" class="font-semibold">{labels.address_en}</label>
+          <textarea id="address_en" name="address_en" rows="4" maxlength="500" aria-invalid={invalid('address_en')} class={inputClass}>{values.address_en}</textarea>
+          <FieldError field="address_en" errors={errors} />
+        </div>
+        <div>
+          <label for="address_hi" class="font-semibold">{labels.address_hi} <span class="font-normal text-grey">(optional)</span></label>
+          <textarea id="address_hi" name="address_hi" rows="4" lang="hi" maxlength="500" aria-describedby="address_hi-hint" aria-invalid={invalid('address_hi')} class={inputClass}>{values.address_hi}</textarea>
+          <p id="address_hi-hint" class="mt-1 text-[0.95rem] text-grey">Leave empty to show the English address on the Hindi site.</p>
+          <FieldError field="address_hi" errors={errors} />
+        </div>
+      </div>
+      <div class="mt-6">
+        <label for="map_url" class="font-semibold">{labels.map_url} <span class="font-normal text-grey">(optional)</span></label>
+        <p id="map_url-hint" class="text-[0.95rem] text-grey">Find the office on Google Maps, choose Share and copy the link. Visitors get an "Open in Google Maps" link for directions.</p>
+        <input id="map_url" name="map_url" value={values.map_url} inputmode="url" spellcheck="false" aria-describedby="map_url-hint" aria-invalid={invalid('map_url')} class={inputClass} />
+        <FieldError field="map_url" errors={errors} />
+      </div>
+      <div class="mt-6 grid gap-6 lg:grid-cols-3">
+        <div>
+          <label for="phone" class="font-semibold">{labels.phone}</label>
+          <p id="phone-hint" class="text-[0.95rem] text-grey">Separate several with commas.</p>
+          <input id="phone" name="phone" value={values.phone} inputmode="tel" aria-describedby="phone-hint" aria-invalid={invalid('phone')} class={inputClass} />
+          <FieldError field="phone" errors={errors} />
+        </div>
+        <div>
+          <label for="whatsapp" class="font-semibold">{labels.whatsapp}</label>
+          <p id="whatsapp-hint" class="text-[0.95rem] text-grey">One number. Visitors can open a chat with it.</p>
+          <input id="whatsapp" name="whatsapp" value={values.whatsapp} inputmode="tel" aria-describedby="whatsapp-hint" aria-invalid={invalid('whatsapp')} class={inputClass} />
+          <FieldError field="whatsapp" errors={errors} />
+        </div>
+        <div>
+          <label for="email" class="font-semibold">{labels.email}</label>
+          <p id="email-hint" class="text-[0.95rem] text-grey">Separate several with commas.</p>
+          <input id="email" name="email" value={values.email} inputmode="email" spellcheck="false" aria-describedby="email-hint" aria-invalid={invalid('email')} class={inputClass} />
+          <FieldError field="email" errors={errors} />
+        </div>
+      </div>
+      <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        <div>
+          <label for="hours_en" class="font-semibold">{labels.hours_en} <span class="font-normal text-grey">(optional)</span></label>
+          <input id="hours_en" name="hours_en" value={values.hours_en} placeholder="Monday to Saturday, 10 am to 5 pm" maxlength="200" aria-invalid={invalid('hours_en')} class={inputClass} />
+          <FieldError field="hours_en" errors={errors} />
+        </div>
+        <div>
+          <label for="hours_hi" class="font-semibold">{labels.hours_hi} <span class="font-normal text-grey">(optional)</span></label>
+          <input id="hours_hi" name="hours_hi" value={values.hours_hi} lang="hi" maxlength="200" aria-invalid={invalid('hours_hi')} class={inputClass} />
+          <FieldError field="hours_hi" errors={errors} />
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+      <legend class="px-1 text-[1.3rem] font-bold">Social media <span class="font-normal text-grey">(optional)</span></legend>
+      <div class="grid gap-6 lg:grid-cols-2">
+        {SOCIAL.map((s) => (
+          <div>
+            <label for={s.key} class="font-semibold">{s.label}</label>
+            <input id={s.key} name={s.key} value={values[s.key]} inputmode="url" spellcheck="false" placeholder={s.example}
+              aria-invalid={invalid(s.key)} class={inputClass} />
+            <FieldError field={s.key} errors={errors} />
+          </div>
+        ))}
+      </div>
+    </fieldset>
+
+    <button type="submit" class="mt-6 rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Save contact details</button>
+  </form>
+</AdminLayout>
+
+<script>
+  let dirty = false;
+  document.querySelectorAll<HTMLFormElement>('.admin-dirty-form').forEach((form) => {
+    form.addEventListener('input', () => (dirty = true));
+    form.addEventListener('submit', () => (dirty = false));
+  });
+  window.addEventListener('beforeunload', (e) => {
+    if (dirty) e.preventDefault();
+  });
+  document.querySelector<HTMLElement>('.error-summary')?.focus();
+</script>

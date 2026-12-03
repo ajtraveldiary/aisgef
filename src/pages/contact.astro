@@ -1,0 +1,16 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ContactPage from '../components/ContactPage.astro';
+import { t } from '../i18n';
+import { getPage, localizePage } from '../lib/pages';
+import { getContact } from '../lib/contact';
+import { listPublishedOrgs } from '../lib/organisations';
+
+const lang = 'en';
+const [page, contact, orgs] = await Promise.all([getPage('contact'), getContact(), listPublishedOrgs()]);
+const title = page ? localizePage(page, lang).title : t(lang, 'nav.contact');
+---
+
+<Layout lang={lang} title={title} description={(page && localizePage(page, lang).intro) || t(lang, 'contact.intro')}>
+  <ContactPage lang={lang} page={page} contact={contact} orgs={orgs} />
+</Layout>

@@ -23,6 +23,7 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // Paths the site already uses; a page with one of these slugs would be unreachable or clash.
 const RESERVED = new Set([
   'admin', 'api', 'hi', 'en', 'news', 'gallery', 'videos', 'publications',
+  'affiliates', 'magazines', 'national-executive', 'contact',
   'media', 'brand', '_astro', 'cdn-cgi', '404', 'favicon-32', 'apple-touch-icon', 'sitemap', 'robots',
 ]);
 

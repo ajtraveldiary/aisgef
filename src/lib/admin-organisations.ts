@@ -93,7 +93,7 @@ export async function readOrgField(form: FormData): Promise<{ orgId: number | nu
 }
 
 /** Accept "www.fseto.org" as well as full addresses; only http(s) links are kept. */
-function normaliseUrl(value: string): { url: string; ok: boolean } {
+export function normaliseUrl(value: string): { url: string; ok: boolean } {
   if (!value) return { url: '', ok: true };
   const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`;
   try {

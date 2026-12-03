@@ -18,7 +18,7 @@ const sections = [
   { label: 'Photo gallery', href: '/admin/gallery', ready: true, match: (p: string) => p.startsWith('/admin/gallery') },
   { label: 'Videos', href: '/admin/videos', ready: true, match: (p: string) => p.startsWith('/admin/videos') },
   { label: 'Publications', href: '/admin/publications', ready: true, match: (p: string) => p.startsWith('/admin/publications') || p.startsWith('/admin/magazines') },
-  { label: 'Messages', href: '/admin/messages', ready: false },
+  { label: 'Contact details', href: '/admin/contact', ready: true, match: (p: string) => p.startsWith('/admin/contact') },
 ];
 ---
 
