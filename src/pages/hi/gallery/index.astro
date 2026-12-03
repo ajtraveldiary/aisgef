@@ -1,0 +1,24 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import GalleryList from '../../../components/GalleryList.astro';
+import NotFound from '../../../components/NotFound.astro';
+import { t } from '../../../i18n';
+import { listPublishedAlbums } from '../../../lib/gallery';
+import { pageFromUrl } from '../../../lib/news';
+
+const lang = 'hi';
+const page = pageFromUrl(Astro.url);
+const result = page ? await listPublishedAlbums(page) : null;
+const found = page !== null && result !== null && (page === 1 || page <= result.pages);
+if (!found) Astro.response.status = 404;
+---
+
+{found ? (
+  <Layout lang={lang} title={page! > 1 ? `${t(lang, 'nav.gallery')} (${page})` : t(lang, 'nav.gallery')} description={t(lang, 'gallery.intro')} search={page! > 1 ? `?page=${page}` : ''}>
+    <GalleryList lang={lang} items={result!.items} page={page!} pages={result!.pages} />
+  </Layout>
+) : (
+  <Layout lang={lang} title={t(lang, 'nf.title')}>
+    <NotFound lang={lang} />
+  </Layout>
+)}

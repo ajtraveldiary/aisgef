@@ -2,6 +2,9 @@ import { env } from 'cloudflare:workers';
 import { sanitizeHtml, isEmptyHtml } from './sanitize';
 import { NEWS_SLUG, type NewsRow } from './news';
 import { storeImage, deleteMedia } from './media';
+import { slugify, isRealDate, readDimension } from './form-utils';
+
+export { todayInIndia, slugify } from './form-utils';
 
 export type AdminNewsRow = NewsRow & { published: number; created_at: string; updated_by: string };
 
@@ -28,29 +31,6 @@ export type CoverChange =
 
 const LIMITS = { title: 200, summary: 320, alt: 250, body: 200_000, slug: 80 };
 
-/** Today's date in India, as YYYY-MM-DD. */
-export function todayInIndia(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
-}
-
-/** "Strike on 16 December!" -> "strike-on-16-december". Returns '' when nothing usable is left. */
-export function slugify(text: string): string {
-  return text
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, LIMITS.slug)
-    .replace(/-+$/, '');
-}
-
-function isRealDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const d = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(value) && d.getUTCFullYear() >= 1950;
-}
-
 export type AdminNewsListRow = Pick<
   AdminNewsRow,
   'id' | 'slug' | 'news_date' | 'title_en' | 'title_hi' | 'cover_key' | 'published' | 'updated_at' | 'updated_by'
@@ -75,11 +55,6 @@ export async function countNews(): Promise<{ total: number; drafts: number }> {
 export async function getNewsForEdit(slug: string): Promise<AdminNewsRow | null> {
   if (!NEWS_SLUG.test(slug)) return null;
   return env.DB.prepare(`SELECT * FROM news WHERE slug = ?1`).bind(slug).first<AdminNewsRow>();
-}
-
-function readDimension(value: FormDataEntryValue | null): number | null {
-  const n = Number.parseInt(String(value ?? ''), 10);
-  return Number.isFinite(n) && n > 0 && n <= 20_000 ? n : null;
 }
 
 /** Read, trim, sanitise and validate the news form. The cover file is checked but not stored here. */

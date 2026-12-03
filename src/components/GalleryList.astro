@@ -1,0 +1,41 @@
+---
+import TitleBand from './TitleBand.astro';
+import AlbumCard from './AlbumCard.astro';
+import { t, localize, type Lang } from '../i18n';
+import { localizeAlbum, type AlbumRow } from '../lib/gallery';
+
+interface Props {
+  lang: Lang;
+  items: AlbumRow[];
+  page: number;
+  pages: number;
+}
+
+const { lang, items, page, pages } = Astro.props;
+const albums = items.map((a) => localizeAlbum(a, lang));
+const listHref = (n: number) => localize(lang, '/gallery') + (n > 1 ? `?page=${n}` : '');
+---
+
+<TitleBand lang={lang} title={t(lang, 'nav.gallery')} otherTitle={t(lang === 'en' ? 'hi' : 'en', 'nav.gallery')} intro={t(lang, 'gallery.intro')} />
+
+<div class="wrap py-14">
+  {albums.length === 0 ? (
+    <p class="text-[1.2rem]">{t(lang, 'gallery.empty')}</p>
+  ) : (
+    <ul class="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+      {albums.map((album) => <li><AlbumCard lang={lang} album={album} /></li>)}
+    </ul>
+  )}
+
+  {pages > 1 && (
+    <nav aria-label={t(lang, 'gallery.pagination')} class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-6">
+      <div class="min-w-[10rem]">
+        {page > 1 && <a href={listHref(page - 1)} rel="prev" class="font-bold text-red underline-offset-4 hover:underline">← {t(lang, 'gallery.newer')}</a>}
+      </div>
+      <p class="text-grey">{t(lang, 'news.pageOf').replace('{n}', String(page)).replace('{total}', String(pages))}</p>
+      <div class="min-w-[10rem] text-right">
+        {page < pages && <a href={listHref(page + 1)} rel="next" class="font-bold text-red underline-offset-4 hover:underline">{t(lang, 'gallery.older')} →</a>}
+      </div>
+    </nav>
+  )}
+</div>

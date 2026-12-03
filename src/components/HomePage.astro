@@ -2,8 +2,9 @@
 import SectionHead from './SectionHead.astro';
 import BookCover from './BookCover.astro';
 import { t, pick, localize, formatDate, type Lang } from '../i18n';
-import { campaign, demands, publications, videos, albums } from '../data/sample-home';
+import { campaign, demands, publications, videos } from '../data/sample-home';
 import { latestNews, localizeNews } from '../lib/news';
+import { latestAlbums, localizeAlbum } from '../lib/gallery';
 
 interface Props {
   lang: Lang;
@@ -15,7 +16,9 @@ const headline = campaign.headline;
 const primaryHeadline = lang === 'hi' ? headline.hi! : headline.en;
 const secondaryHeadline = lang === 'hi' ? headline.en : headline.hi!;
 const [mainVideo, ...sideVideos] = videos;
-const news = (await latestNews(4)).map((item) => localizeNews(item, lang));
+const [latest, latestAlbumRows] = await Promise.all([latestNews(4), latestAlbums(4)]);
+const news = latest.map((item) => localizeNews(item, lang));
+const albums = latestAlbumRows.map((album) => localizeAlbum(album, lang));
 ---
 
 <!-- Hero: the current campaign, set as a bilingual placard -->
@@ -140,15 +143,26 @@ const news = (await latestNews(4)).map((item) => localizeNews(item, lang));
 <section aria-labelledby="gallery-h" class="border-t border-rule py-16">
   <div class="wrap">
     <SectionHead id="gallery-h" title={t(lang, 'nav.gallery')} moreHref={localize(lang, '/gallery')} moreLabel={t(lang, 'home.allAlbums')} />
-    <ul class="grid grid-cols-2 gap-2 lg:grid-cols-4">
-      {albums.map((album, i) => (
-        <li>
-          <a href={localize(lang, `/gallery/${album.slug}`)} class:list={['halftone relative block aspect-[4/3]', i % 2 === 1 && 'bg-oxblood']}>
-            <span class="absolute bottom-0 left-0 bg-white px-2.5 py-1 text-[0.9rem] font-medium text-black">{pick(album.title, lang)}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
+    {albums.length === 0 ? (
+      <p class="text-grey">{t(lang, 'gallery.empty')}</p>
+    ) : (
+      <ul class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {albums.map((album) => (
+          <li>
+            <a href={localize(lang, `/gallery/${album.slug}`)} class="group relative block aspect-[4/3] overflow-hidden bg-oxblood">
+              {album.cover && (
+                <img src={album.cover.src} alt="" width={album.cover.width ?? undefined} height={album.cover.height ?? undefined}
+                  class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" decoding="async" />
+              )}
+              <span lang={album.titleLang !== lang ? album.titleLang : undefined}
+                class="absolute bottom-0 left-0 max-w-[calc(100%-0.5rem)] bg-white px-2.5 py-1 text-[0.9rem] font-medium text-black group-hover:text-red">
+                {album.title}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
   </div>
 </section>
 

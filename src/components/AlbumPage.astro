@@ -1,0 +1,132 @@
+---
+import TitleBand from './TitleBand.astro';
+import AlbumCard from './AlbumCard.astro';
+import { t, localize, formatDate, type Lang } from '../i18n';
+import { localizeAlbum, localizePhoto, type AlbumRow, type PhotoRow } from '../lib/gallery';
+
+interface Props {
+  lang: Lang;
+  album: AlbumRow;
+  photos: PhotoRow[];
+  more: AlbumRow[];
+}
+
+const { lang, album, photos, more } = Astro.props;
+const a = localizeAlbum(album, lang);
+const items = photos.map((p) => localizePhoto(p, lang));
+const moreAlbums = more.map((m) => localizeAlbum(m, lang));
+const count = a.count === 1 ? t(lang, 'gallery.photo1') : t(lang, 'gallery.photos').replace('{n}', String(a.count));
+// Lightbox button labels and messages in the page's language.
+const labels = {
+  closeTitle: t(lang, 'lb.close'),
+  zoomTitle: t(lang, 'lb.zoom'),
+  arrowPrevTitle: t(lang, 'lb.prev'),
+  arrowNextTitle: t(lang, 'lb.next'),
+  errorMsg: t(lang, 'lb.error'),
+  indexIndicatorSep: ' / ',
+};
+---
+
+<TitleBand lang={lang} title={a.title} titleLang={a.titleLang} intro={a.description} introLang={a.descriptionLang} size="medium">
+  <p slot="before" class="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-semibold">
+    <a href={localize(lang, '/gallery')} class="underline underline-offset-4 hover:no-underline">{t(lang, 'nav.gallery')}</a>
+    <span aria-hidden="true">·</span>
+    <time datetime={a.date}>{formatDate(a.date, lang, 'long')}</time>
+    <span aria-hidden="true">·</span>
+    <span>{count}</span>
+  </p>
+</TitleBand>
+
+<div class="wrap py-12">
+  <ul id="album-photos" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" data-labels={JSON.stringify(labels)}>
+    {items.map((p, i) => {
+      const label = p.caption || t(lang, 'gallery.photoN').replace('{n}', String(i + 1));
+      return (
+        <li>
+          <a
+            href={p.src}
+            data-pswp-width={p.width ?? 1600}
+            data-pswp-height={p.height ?? 1200}
+            data-caption={p.caption}
+            data-caption-lang={p.captionLang}
+            class="block aspect-[4/3] overflow-hidden bg-[#EEE] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-red"
+          >
+            <img src={p.thumb} alt={label} lang={p.caption && p.captionLang !== lang ? p.captionLang : undefined}
+              width={p.width ?? undefined} height={p.height ?? undefined}
+              class="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]"
+              loading={i < 8 ? 'eager' : 'lazy'} decoding="async" />
+          </a>
+        </li>
+      );
+    })}
+  </ul>
+
+  <p class="mt-10 border-t border-rule pt-4">
+    <a href={localize(lang, '/gallery')} class="font-semibold text-red underline-offset-4 hover:underline">← {t(lang, 'home.allAlbums')}</a>
+  </p>
+</div>
+
+{moreAlbums.length > 0 && (
+  <section aria-labelledby="more-albums-h" class="border-t border-rule py-14">
+    <div class="wrap">
+      <h2 id="more-albums-h" class="type-heading mb-6 text-[2.2rem]">{t(lang, 'gallery.more')}</h2>
+      <ul class="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+        {moreAlbums.map((m) => <li><AlbumCard lang={lang} album={m} level="h3" /></li>)}
+      </ul>
+    </div>
+  </section>
+)}
+
+<script>
+  import PhotoSwipeLightbox from 'photoswipe/lightbox';
+  import 'photoswipe/style.css';
+
+  const gallery = document.querySelector<HTMLElement>('#album-photos');
+  if (gallery) {
+    const lightbox = new PhotoSwipeLightbox({
+      gallery: '#album-photos',
+      children: 'a',
+      pswpModule: () => import('photoswipe'),
+      bgOpacity: 0.94,
+      ...JSON.parse(gallery.dataset.labels ?? '{}'),
+    });
+
+    // Show each photo's caption under it in the full-screen view.
+    lightbox.on('uiRegister', () => {
+      lightbox.pswp?.ui?.registerElement({
+        name: 'album-caption',
+        order: 9,
+        isButton: false,
+        appendTo: 'root',
+        onInit: (el, pswp) => {
+          pswp.on('change', () => {
+            const link = pswp.currSlide?.data.element as HTMLElement | undefined;
+            el.textContent = link?.dataset.caption ?? '';
+            el.lang = link?.dataset.captionLang ?? '';
+            el.hidden = !el.textContent;
+          });
+        },
+      });
+    });
+    lightbox.init();
+  }
+</script>
+
+<style is:global>
+  .pswp__album-caption {
+    position: absolute;
+    left: 50%;
+    bottom: 1.25rem;
+    transform: translateX(-50%);
+    max-width: min(46rem, calc(100% - 2rem));
+    padding: 0.5rem 0.9rem;
+    background: rgb(0 0 0 / 0.75);
+    color: #fff;
+    font-size: 1rem;
+    line-height: 1.45;
+    text-align: center;
+  }
+  .pswp__album-caption[hidden] {
+    display: none;
+  }
+</style>

@@ -2,8 +2,9 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { listAllPages } from '../../lib/admin-pages';
 import { countNews } from '../../lib/admin-news';
+import { countAlbums } from '../../lib/admin-gallery';
 
-const [pages, news] = await Promise.all([listAllPages(), countNews()]);
+const [pages, news, gallery] = await Promise.all([listAllPages(), countNews(), countAlbums()]);
 const drafts = pages.filter((p) => !p.published).length;
 const withPlaceholders = pages.filter((p) => p.body_en.includes('class="placeholder"') || p.body_hi.includes('class="placeholder"'));
 const missingHindi = pages.filter((p) => !p.body_hi.trim() || !p.title_hi.trim());
@@ -50,7 +51,14 @@ const missingHindi = pages.filter((p) => !p.body_hi.trim() || !p.title_hi.trim()
         </dd>
       </div>
       <div class="bg-white p-5">
-        <dt class="font-bold text-grey">Photo gallery and videos</dt>
+        <dt class="font-bold"><a href="/admin/gallery" class="text-red hover:underline">Photo gallery</a></dt>
+        <dd class="mt-1 text-grey">
+          {gallery.total === 0 ? 'No albums yet.' : `${gallery.total} ${gallery.total === 1 ? 'album' : 'albums'}, ${gallery.photos} ${gallery.photos === 1 ? 'photo' : 'photos'}${gallery.drafts ? `, ${gallery.drafts} ${gallery.drafts === 1 ? 'draft' : 'drafts'}` : ''}.`}
+          <a href="/admin/gallery/new" class="ml-1 font-semibold text-red hover:underline">Create an album</a>
+        </dd>
+      </div>
+      <div class="bg-white p-5">
+        <dt class="font-bold text-grey">Videos</dt>
         <dd class="mt-1 text-grey">Coming in the next phase.</dd>
       </div>
       <div class="bg-white p-5">

@@ -87,7 +87,7 @@ Large uploads (PDFs and photos) go **directly from the browser to R2** through s
 
 ### Phase 4: Content modules (one at a time, each with public page + admin screen)
 1. ✅ **News** (live 2026-12-03): `/news` with 12 per page (`?page=2`), `/news/[slug]` with "More news", Hindi under `/hi/news`, homepage shows the latest 4. Admin: list, create, edit, draft/publish, delete with a confirm page. Cover photo is resized in the browser (max 1600 px, WebP), checked by its bytes on the server, stored in R2 and served from `/media/…` with a one-year cache. Responsive sizes via Image Transformations are left for Phase 5.
-2. **Image gallery**: albums, multi-photo drag-and-drop upload, reorder, captions, lightbox.
+2. ✅ **Image gallery** (live 2026-12-03): `/gallery` (24 albums per page) and `/gallery/[slug]` with a PhotoSwipe lightbox (captions, Hindi button labels), Hindi under `/hi/gallery`, homepage shows the latest 4 albums. Admin: create album, drag-and-drop multi-photo upload (resized in the browser to 2048 px plus a 640 px thumbnail, uploaded one at a time in the chosen order), reorder by drag or arrow buttons, EN/HI captions, choose cover, delete photos, delete album with all its files. Albums appear only when published and holding at least one photo; up to 500 photos per album.
 3. **Video gallery**: paste a YouTube link, and the title and thumbnail are fetched automatically; categories; lazy-loaded embeds.
 4. **Publications**: upload PDF + cover; **book-style reader** with page-turn, **fullscreen**, zoom, page jump and an optional download button.
 5. **Contact**: form with Turnstile; messages saved to D1 and shown in admin, with optional email notification.

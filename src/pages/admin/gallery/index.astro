@@ -1,0 +1,64 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { listAllAlbums } from '../../../lib/admin-gallery';
+import { mediaUrl } from '../../../lib/media';
+import { formatDate } from '../../../i18n';
+
+const albums = await listAllAlbums();
+const deleted = Astro.url.searchParams.get('deleted');
+---
+
+<AdminLayout title="Photo gallery">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="type-heading text-[2.6rem]">Photo gallery</h1>
+      <p class="mt-2 max-w-[44rem] text-grey">Photo albums from conventions, marches and other events. Newest first.</p>
+    </div>
+    <a href="/admin/gallery/new" class="rounded-[2px] bg-red px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">New album</a>
+  </div>
+
+  {deleted && (
+    <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">Album deleted.</p>
+  )}
+
+  {albums.length === 0 ? (
+    <div class="mt-6 max-w-[64rem] rounded border border-rule bg-white p-6">
+      <p class="font-semibold">No albums yet.</p>
+      <p class="mt-1 text-grey">Create an album, then add photos to it. Visitors see an album once it is published and has photos.</p>
+    </div>
+  ) : (
+    <div class="mt-6 max-w-[64rem] overflow-x-auto rounded border border-rule bg-white">
+      <table class="w-full text-left">
+        <thead class="border-b-2 border-black text-[0.95rem]">
+          <tr>
+            <th scope="col" class="px-4 py-3"><span class="sr-only">Cover</span></th>
+            <th scope="col" class="px-4 py-3">Album</th>
+            <th scope="col" class="px-4 py-3">Date</th>
+            <th scope="col" class="px-4 py-3">Photos</th>
+            <th scope="col" class="px-4 py-3">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-rule">
+          {albums.map((a) => (
+            <tr>
+              <td class="w-24 px-4 py-3">
+                {a.cover_thumb ? <img src={mediaUrl(a.cover_thumb)} alt="" class="h-14 w-20 rounded object-cover" loading="lazy" /> : <span class="block h-14 w-20 rounded bg-[#EEE]"></span>}
+              </td>
+              <td class="px-4 py-3">
+                <a href={`/admin/gallery/${a.slug}`} class="font-semibold text-red hover:underline">{a.title_en}</a>
+                {a.title_hi ? <span lang="hi" class="block text-[0.95rem]">{a.title_hi}</span> : <span class="block text-[0.9rem] text-grey">No Hindi title</span>}
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap text-[0.95rem]"><time datetime={a.album_date}>{formatDate(a.album_date, 'en')}</time></td>
+              <td class="px-4 py-3">{a.photo_count}</td>
+              <td class="px-4 py-3">
+                {!a.published ? <span class="font-semibold text-[#8A5A00]">Draft</span>
+                  : a.photo_count === 0 ? <span class="font-semibold text-[#8A5A00]">Published, but hidden until it has photos</span>
+                  : 'Published'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</AdminLayout>

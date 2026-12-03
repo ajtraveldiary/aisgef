@@ -1,0 +1,32 @@
+---
+import { t, localize, formatDate, type Lang } from '../i18n';
+import type { LocalizedAlbum } from '../lib/gallery';
+
+interface Props {
+  lang: Lang;
+  album: LocalizedAlbum;
+  /** Heading level for the album title inside lists. */
+  level?: 'h2' | 'h3';
+}
+
+const { lang, album, level = 'h2' } = Astro.props;
+const Heading = level;
+const count = album.count === 1 ? t(lang, 'gallery.photo1') : t(lang, 'gallery.photos').replace('{n}', String(album.count));
+---
+
+<article class="group relative">
+  <div class="aspect-[4/3] overflow-hidden bg-oxblood">
+    {album.cover && (
+      <img src={album.cover.src} alt="" width={album.cover.width ?? undefined} height={album.cover.height ?? undefined}
+        class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" decoding="async" />
+    )}
+  </div>
+  <Heading lang={album.titleLang !== lang ? album.titleLang : undefined} class="mt-3 text-[1.25rem] leading-snug font-bold">
+    <a href={localize(lang, `/gallery/${album.slug}`)} class="underline-offset-[3px] after:absolute after:inset-0 group-hover:text-red group-hover:underline">
+      {album.title}
+    </a>
+  </Heading>
+  <p class="mt-1 text-[0.95rem] text-grey">
+    <time datetime={album.date}>{formatDate(album.date, lang, 'long')}</time> · {count}
+  </p>
+</article>

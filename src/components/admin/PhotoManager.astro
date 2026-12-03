@@ -1,0 +1,137 @@
+---
+import type { PhotoRow } from '../../lib/gallery';
+import type { PhotoErrors } from '../../lib/admin-gallery';
+import { mediaUrl } from '../../lib/media';
+
+interface Props {
+  photos: PhotoRow[];
+  coverPhotoId: number | null;
+  errors?: PhotoErrors;
+}
+
+const { photos, coverPhotoId, errors = {} } = Astro.props;
+const inputClass = 'mt-1 block w-full rounded border border-[#BDB8B8] bg-white px-2.5 py-1.5 text-[0.95rem] focus:border-black';
+const hasErrors = Object.keys(errors).length > 0;
+---
+
+<section aria-labelledby="photos-h" class="mt-10 max-w-[64rem]">
+  <h2 id="photos-h" class="text-[1.3rem] font-bold">Photos in this album ({photos.length})</h2>
+  {photos.length === 0 ? (
+    <p class="mt-2 text-grey">No photos yet. Add some above.</p>
+  ) : (
+    <form method="post" class="photo-manager admin-dirty-form mt-2">
+      <input type="hidden" name="_form" value="photos" />
+      <p class="text-[0.95rem] text-grey">
+        Drag a photo to change the order, or use the arrow buttons. Visitors see the photos in this order.
+        Captions are optional. Nothing changes until you press "Save photo changes".
+      </p>
+      {hasErrors && (
+        <p role="alert" class="mt-3 border-l-4 border-red bg-white px-4 py-3 font-semibold">Some captions are too long. They are marked below.</p>
+      )}
+
+      <div class="mt-3 flex items-start gap-3 rounded border border-rule bg-white px-4 py-3">
+        <input id="cover-auto" type="radio" name="cover" value="" checked={!coverPhotoId} class="mt-1 h-4 w-4 accent-red" />
+        <label for="cover-auto">Use the first photo as the album cover</label>
+      </div>
+
+      <ol class="photo-grid mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {photos.map((p, i) => (
+          <li class="photo-card rounded border border-rule bg-white p-3" draggable="true" data-id={p.id}>
+            <input type="hidden" name="photo_id" value={p.id} />
+            <div class="relative">
+              <img src={mediaUrl(p.thumb_key)} alt="" width={p.width ?? undefined} height={p.height ?? undefined}
+                class="aspect-[4/3] w-full cursor-grab rounded bg-[#EEE] object-cover" loading="lazy" draggable="false" />
+              <span class="position absolute top-2 left-2 rounded bg-black/80 px-2 py-0.5 text-[0.85rem] font-bold text-white">{i + 1}</span>
+            </div>
+            <div class="mt-2 flex items-center gap-2">
+              <button type="button" class="move-up rounded border border-rule px-2.5 py-1 font-semibold hover:bg-[#F6F5F4]" aria-label={`Move photo ${i + 1} earlier`}>←</button>
+              <button type="button" class="move-down rounded border border-rule px-2.5 py-1 font-semibold hover:bg-[#F6F5F4]" aria-label={`Move photo ${i + 1} later`}>→</button>
+              <label class="ml-auto flex items-center gap-1.5 text-[0.95rem]">
+                <input type="radio" name="cover" value={p.id} checked={coverPhotoId === p.id} class="h-4 w-4 accent-red" />
+                Cover
+              </label>
+            </div>
+            <label class="mt-2 block text-[0.9rem] font-semibold" for={`caption_en_${p.id}`}>English caption</label>
+            <input id={`caption_en_${p.id}`} name={`caption_en_${p.id}`} value={p.caption_en} maxlength="300" class={inputClass} />
+            <label class="mt-2 block text-[0.9rem] font-semibold" for={`caption_hi_${p.id}`}>Hindi caption</label>
+            <input id={`caption_hi_${p.id}`} name={`caption_hi_${p.id}`} value={p.caption_hi} lang="hi" maxlength="300" class={inputClass} />
+            {errors[p.id] && <p class="mt-1 font-semibold text-red">{errors[p.id]}</p>}
+            <label class="mt-3 flex items-center gap-2 text-[0.95rem] text-red">
+              <input type="checkbox" name={`delete_${p.id}`} class="delete-box h-4 w-4 accent-red" />
+              Delete this photo
+            </label>
+          </li>
+        ))}
+      </ol>
+
+      <div class="sticky bottom-0 mt-6 flex flex-wrap items-center gap-4 border-t border-rule bg-[#F6F5F4]/95 py-4 backdrop-blur">
+        <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Save photo changes</button>
+        <p class="delete-note hidden text-[0.95rem] font-semibold text-red" aria-live="polite"></p>
+      </div>
+    </form>
+  )}
+</section>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('.photo-manager');
+  const grid = form?.querySelector<HTMLOListElement>('.photo-grid');
+  if (form && grid) {
+    const changed = () => window.dispatchEvent(new CustomEvent('admin-form-dirty'));
+
+    const renumber = () => {
+      grid.querySelectorAll<HTMLElement>('.photo-card').forEach((card, i) => {
+        card.querySelector('.position')!.textContent = String(i + 1);
+        card.querySelector('.move-up')!.setAttribute('aria-label', `Move photo ${i + 1} earlier`);
+        card.querySelector('.move-down')!.setAttribute('aria-label', `Move photo ${i + 1} later`);
+      });
+    };
+
+    // Arrow buttons: move one place and keep keyboard focus on the same button.
+    grid.addEventListener('click', (e) => {
+      const button = (e.target as HTMLElement).closest('button');
+      const card = button?.closest<HTMLElement>('.photo-card');
+      if (!button || !card) return;
+      if (button.classList.contains('move-up') && card.previousElementSibling) grid.insertBefore(card, card.previousElementSibling);
+      else if (button.classList.contains('move-down') && card.nextElementSibling) grid.insertBefore(card, card.nextElementSibling.nextSibling);
+      else return;
+      button.focus();
+      renumber();
+      changed();
+    });
+
+    // Drag and drop with the mouse.
+    let dragged: HTMLElement | null = null;
+    grid.addEventListener('dragstart', (e) => {
+      dragged = (e.target as HTMLElement).closest('.photo-card');
+      if (!dragged) return;
+      e.dataTransfer!.effectAllowed = 'move';
+      dragged.classList.add('opacity-40');
+    });
+    grid.addEventListener('dragover', (e) => {
+      const over = (e.target as HTMLElement).closest<HTMLElement>('.photo-card');
+      if (!dragged || !over || over === dragged) return;
+      e.preventDefault();
+      const box = over.getBoundingClientRect();
+      const after = e.clientY > box.top + box.height / 2 || (e.clientX > box.left + box.width / 2 && e.clientY > box.top);
+      grid.insertBefore(dragged, after ? over.nextSibling : over);
+    });
+    grid.addEventListener('dragend', () => {
+      if (!dragged) return;
+      dragged.classList.remove('opacity-40');
+      dragged = null;
+      renumber();
+      changed();
+    });
+
+    // Make ticked photos look removed, and say how many will go.
+    const note = form.querySelector<HTMLElement>('.delete-note')!;
+    form.addEventListener('change', (e) => {
+      const box = e.target as HTMLInputElement;
+      if (!box.classList.contains('delete-box')) return;
+      box.closest('.photo-card')!.classList.toggle('opacity-50', box.checked);
+      const count = form.querySelectorAll('.delete-box:checked').length;
+      note.textContent = count ? `${count} ${count === 1 ? 'photo' : 'photos'} will be deleted when you save.` : '';
+      note.classList.toggle('hidden', count === 0);
+    });
+  }
+</script>

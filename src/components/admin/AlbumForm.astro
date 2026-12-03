@@ -1,0 +1,115 @@
+---
+import FieldError from './FieldError.astro';
+import type { AlbumInput, AlbumFieldErrors } from '../../lib/admin-gallery';
+
+interface Props {
+  mode: 'create' | 'edit';
+  values: AlbumInput;
+  errors?: AlbumFieldErrors;
+}
+
+const { mode, values, errors = {} } = Astro.props;
+
+const labels: Record<string, string> = {
+  slug: 'Web address',
+  album_date: 'Date of the event',
+  title_en: 'English title',
+  title_hi: 'Hindi title',
+  description_en: 'English description',
+  description_hi: 'Hindi description',
+};
+const errorList = Object.entries(errors).filter(([, msg]) => msg) as [string, string][];
+const inputClass = 'mt-1.5 block w-full rounded border border-[#BDB8B8] bg-white px-3 py-2 focus:border-black aria-[invalid=true]:border-red';
+const invalid = (field: keyof AlbumFieldErrors) => (errors[field] ? 'true' : undefined);
+---
+
+<form method="post" class="album-form admin-dirty-form mt-6 max-w-[56rem]" novalidate>
+  <input type="hidden" name="_form" value="details" />
+  {errorList.length > 0 && (
+    <div role="alert" tabindex="-1" class="error-summary mb-8 border-l-4 border-red bg-white p-5">
+      <h2 class="text-[1.2rem] font-bold">The album was not saved. Fix {errorList.length === 1 ? 'this' : 'these'} first:</h2>
+      <ul class="mt-2 list-disc pl-5">
+        {errorList.map(([field, msg]) => <li><a href={`#${field}`} class="text-red underline">{labels[field]}: {msg}</a></li>)}
+      </ul>
+    </div>
+  )}
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    <fieldset class="rounded border border-rule bg-white p-6">
+      <legend class="px-1 text-[1.3rem] font-bold">English</legend>
+      <label for="title_en" class="font-semibold">{labels.title_en}</label>
+      <input id="title_en" name="title_en" value={values.title_en} required maxlength="200" aria-invalid={invalid('title_en')} class={inputClass} />
+      <FieldError field="title_en" errors={errors} />
+      <label for="description_en" class="mt-5 block font-semibold">{labels.description_en}</label>
+      <p id="description_en-hint" class="text-[0.95rem] text-grey">A few sentences about the event. Optional.</p>
+      <textarea id="description_en" name="description_en" rows="3" maxlength="1000" aria-describedby="description_en-hint" aria-invalid={invalid('description_en')} class={inputClass}>{values.description_en}</textarea>
+      <FieldError field="description_en" errors={errors} />
+    </fieldset>
+
+    <fieldset class="rounded border border-rule bg-white p-6">
+      <legend class="px-1 text-[1.3rem] font-bold">Hindi <span lang="hi" class="font-semibold">(हिंदी)</span></legend>
+      <label for="title_hi" class="font-semibold">{labels.title_hi}</label>
+      <input id="title_hi" name="title_hi" value={values.title_hi} lang="hi" maxlength="200" aria-invalid={invalid('title_hi')} class={inputClass} />
+      <FieldError field="title_hi" errors={errors} />
+      <label for="description_hi" class="mt-5 block font-semibold">{labels.description_hi}</label>
+      <p class="text-[0.95rem] text-grey">Leave empty to show the English text on the Hindi site.</p>
+      <textarea id="description_hi" name="description_hi" rows="3" lang="hi" maxlength="1000" aria-invalid={invalid('description_hi')} class={inputClass}>{values.description_hi}</textarea>
+      <FieldError field="description_hi" errors={errors} />
+    </fieldset>
+  </div>
+
+  <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">Settings</legend>
+    <div class="flex flex-wrap gap-x-10 gap-y-5">
+      <div>
+        <label for="album_date" class="font-semibold">{labels.album_date}</label>
+        <input id="album_date" name="album_date" type="date" value={values.album_date} required aria-invalid={invalid('album_date')} class={inputClass + ' max-w-[12rem]'} />
+        <FieldError field="album_date" errors={errors} />
+      </div>
+      {mode === 'create' ? (
+        <div class="min-w-[18rem] flex-1">
+          <label for="slug" class="font-semibold">{labels.slug}</label>
+          <div class="mt-1.5 flex items-center gap-1">
+            <span class="text-grey">/gallery/</span>
+            <input id="slug" name="slug" value={values.slug} maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off" spellcheck="false"
+              aria-describedby="slug-hint" aria-invalid={invalid('slug')} class={inputClass + ' mt-0'} />
+          </div>
+          <p id="slug-hint" class="mt-1 text-[0.95rem] text-grey">Filled in from the English title. It can't be changed later.</p>
+          <FieldError field="slug" errors={errors} />
+        </div>
+      ) : (
+        <p class="self-end"><span class="font-semibold">{labels.slug}:</span> /gallery/{values.slug}</p>
+      )}
+    </div>
+    <div class="mt-5 flex items-start gap-3">
+      <input id="published" name="published" type="checkbox" checked={values.published === 1} class="mt-1 h-5 w-5 accent-red" aria-describedby="published-hint" />
+      <div>
+        <label for="published" class="font-semibold">Published</label>
+        <p id="published-hint" class="text-[0.95rem] text-grey">Visitors see the album once it is published and has at least one photo.</p>
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="mt-6 flex flex-wrap items-center gap-4">
+    <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">
+      {mode === 'create' ? 'Create album and add photos' : 'Save album details'}
+    </button>
+    {mode === 'create' && <a href="/admin/gallery" class="font-semibold underline-offset-4 hover:underline">Cancel</a>}
+  </div>
+</form>
+
+<script>
+  // Fill the web address from the English title until the admin edits it themselves.
+  const form = document.querySelector<HTMLFormElement>('.album-form');
+  const title = form?.querySelector<HTMLInputElement>('#title_en');
+  const slug = form?.querySelector<HTMLInputElement>('#slug');
+  if (title && slug) {
+    let touched = slug.value !== '';
+    slug.addEventListener('input', () => (touched = slug.value !== ''));
+    title.addEventListener('input', () => {
+      if (touched) return;
+      slug.value = title.value.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
+    });
+  }
+</script>

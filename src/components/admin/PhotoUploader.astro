@@ -1,0 +1,187 @@
+---
+interface Props {
+  /** Album slug; photos are sent to /admin/gallery/<slug>/upload. */
+  slug: string;
+  remaining: number;
+}
+
+const { slug, remaining } = Astro.props;
+---
+
+<section aria-labelledby="upload-h" class="photo-uploader mt-6 max-w-[64rem] rounded border border-rule bg-white p-6" data-endpoint={`/admin/gallery/${slug}/upload`} data-remaining={remaining}>
+  <h2 id="upload-h" class="text-[1.3rem] font-bold">Add photos</h2>
+  <p class="text-[0.95rem] text-grey">
+    Drop photos here or choose them. Each photo is made smaller in your browser before upload (up to 2048 pixels),
+    which also removes location data from phone photos. JPEG, PNG, WebP or AVIF.
+  </p>
+
+  <div class="drop-zone mt-4 grid place-items-center rounded border-2 border-dashed border-[#BDB8B8] px-4 py-10 text-center transition-colors">
+    <p class="font-semibold">Drag photos into this box</p>
+    <p class="my-2 text-grey">or</p>
+    <label class="cursor-pointer rounded-[2px] bg-black px-5 pt-2.5 pb-2 font-semibold text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-red hover:bg-ink-soft">
+      Choose photos
+      <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" class="sr-only" />
+    </label>
+  </div>
+
+  <p class="upload-summary mt-4 font-semibold" role="status" aria-live="polite"></p>
+  <ul class="upload-list mt-2 divide-y divide-rule text-[0.95rem]"></ul>
+  <button type="button" class="upload-done mt-4 hidden rounded-[2px] bg-red px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">
+    Show the new photos
+  </button>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.photo-uploader');
+  if (root) {
+    const endpoint = root.dataset.endpoint!;
+    let remaining = Number(root.dataset.remaining ?? 0);
+    const zone = root.querySelector<HTMLElement>('.drop-zone')!;
+    const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const list = root.querySelector<HTMLUListElement>('.upload-list')!;
+    const summary = root.querySelector<HTMLElement>('.upload-summary')!;
+    const done = root.querySelector<HTMLButtonElement>('.upload-done')!;
+    const queue: { file: File; row: HTMLLIElement }[] = [];
+    let running = 0;
+    let added = 0;
+    let failed = 0;
+    // One at a time, so photos join the album in the order they were chosen.
+    const PARALLEL = 1;
+
+    // Leaving mid-upload would stop the remaining photos.
+    window.addEventListener('beforeunload', (e) => {
+      if (running > 0 || queue.length > 0) e.preventDefault();
+    });
+
+    const toBlob = (canvas: HTMLCanvasElement, type: string, quality: number) =>
+      new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+
+    async function shrink(bitmap: ImageBitmap, maxSide: number, quality: number) {
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      let blob = await toBlob(canvas, 'image/webp', quality);
+      if (!blob || blob.type !== 'image/webp') blob = await toBlob(canvas, 'image/jpeg', quality);
+      if (!blob) throw new Error('encode');
+      return { blob, width: canvas.width, height: canvas.height };
+    }
+
+    function setRow(row: HTMLLIElement, text: string, state: 'wait' | 'busy' | 'ok' | 'error') {
+      const status = row.querySelector<HTMLElement>('.st')!;
+      status.textContent = text;
+      status.className = 'st ' + { wait: 'text-grey', busy: 'text-grey', ok: 'text-[#1E7A3C] font-semibold', error: 'text-red font-semibold' }[state];
+    }
+
+    function updateSummary() {
+      const left = queue.length + running;
+      if (left > 0) summary.textContent = `Uploading… ${added} added, ${left} to go${failed ? `, ${failed} failed` : ''}.`;
+      else if (added + failed > 0) {
+        summary.textContent = `${added} ${added === 1 ? 'photo' : 'photos'} added${failed ? `, ${failed} could not be added (see below)` : ''}.`;
+        if (added > 0) done.classList.remove('hidden');
+      }
+    }
+
+    async function upload(file: File, row: HTMLLIElement) {
+      setRow(row, 'Preparing…', 'busy');
+      let full: Blob = file;
+      let thumb: Blob | null = null;
+      let width = 0;
+      let height = 0;
+      try {
+        const bitmap = await createImageBitmap(file);
+        const originalWidth = bitmap.width;
+        const big = await shrink(bitmap, 2048, 0.85);
+        const small = await shrink(bitmap, 640, 0.8);
+        bitmap.close();
+        // Keep the original only when it is already small and lighter than the re-encoded copy.
+        full = big.blob.size < file.size || big.width < originalWidth ? big.blob : file;
+        thumb = small.blob;
+        [width, height] = [big.width, big.height];
+      } catch {
+        // Some formats (such as iPhone HEIC on most browsers) can't be read here.
+        setRow(row, 'This browser can’t read this photo. Save it as JPEG and try again.', 'error');
+        failed += 1;
+        return;
+      }
+
+      setRow(row, 'Uploading…', 'busy');
+      const body = new FormData();
+      body.append('photo', full, file.name);
+      if (thumb) body.append('thumb', thumb, 'thumb');
+      body.append('width', String(width));
+      body.append('height', String(height));
+      try {
+        const res = await fetch(endpoint, { method: 'POST', body, credentials: 'same-origin' });
+        const data = (await res.json().catch(() => ({}))) as { error?: string; thumb?: string };
+        if (!res.ok) throw new Error(data.error || (res.status === 401 || res.status === 403 ? 'Your login has expired. Reload the page and sign in again.' : 'The upload failed.'));
+        setRow(row, 'Added', 'ok');
+        const img = row.querySelector('img')!;
+        img.src = data.thumb ?? '';
+        img.classList.remove('invisible');
+        added += 1;
+      } catch (err) {
+        setRow(row, err instanceof Error && err.message !== 'Failed to fetch' ? err.message : 'The connection dropped. Try this photo again.', 'error');
+        failed += 1;
+      }
+    }
+
+    function pump() {
+      while (running < PARALLEL && queue.length > 0) {
+        const { file, row } = queue.shift()!;
+        running += 1;
+        updateSummary();
+        upload(file, row).finally(() => {
+          running -= 1;
+          updateSummary();
+          pump();
+        });
+      }
+    }
+
+    function addFiles(files: FileList | File[]) {
+      for (const file of Array.from(files)) {
+        const row = document.createElement('li');
+        row.className = 'flex items-center gap-3 py-2';
+        row.innerHTML = '<img alt="" class="invisible h-10 w-10 rounded object-cover bg-[#EEE]"><span class="name min-w-0 flex-1 truncate"></span><span class="st"></span>';
+        row.querySelector('.name')!.textContent = file.name;
+        list.appendChild(row);
+        if (!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|avif)$/i.test(file.name)) {
+          setRow(row, 'Not a photo', 'error');
+          failed += 1;
+          continue;
+        }
+        if (remaining <= 0) {
+          setRow(row, 'This album is full (500 photos). Start a new album.', 'error');
+          failed += 1;
+          continue;
+        }
+        remaining -= 1;
+        setRow(row, 'Waiting', 'wait');
+        queue.push({ file, row });
+      }
+      updateSummary();
+      pump();
+    }
+
+    input.addEventListener('change', () => {
+      if (input.files) addFiles(input.files);
+      input.value = '';
+    });
+    for (const type of ['dragenter', 'dragover']) {
+      zone.addEventListener(type, (e) => {
+        e.preventDefault();
+        zone.classList.add('border-red', 'bg-[#FFF5F5]');
+      });
+    }
+    for (const type of ['dragleave', 'drop']) {
+      zone.addEventListener(type, () => zone.classList.remove('border-red', 'bg-[#FFF5F5]'));
+    }
+    zone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer?.files.length) addFiles(e.dataTransfer.files);
+    });
+    done.addEventListener('click', () => window.location.reload());
+  }
+</script>

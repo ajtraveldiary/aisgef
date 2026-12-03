@@ -52,10 +52,3 @@ export const videos: Video[] = [
   { youtubeId: 'sample-2', title: { en: 'Protest day in the states', hi: 'राज्यों में विरोध दिवस' } },
   { youtubeId: 'sample-3', title: { en: 'Why the old pension scheme matters', hi: 'पुरानी पेंशन योजना क्यों ज़रूरी है' } },
 ];
-
-export const albums: { slug: string; title: Bilingual }[] = [
-  { slug: 'national-convention', title: { en: 'National convention', hi: 'राष्ट्रीय सम्मेलन' } },
-  { slug: 'march-to-secretariat', title: { en: 'March to the secretariat', hi: 'सचिवालय मार्च' } },
-  { slug: 'women-employees-convention', title: { en: "Women employees' convention", hi: 'महिला कर्मचारी सम्मेलन' } },
-  { slug: 'delegates-from-the-states', title: { en: 'Delegates from the states', hi: 'राज्यों के प्रतिनिधि' } },
-];

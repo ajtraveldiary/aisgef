@@ -16,8 +16,10 @@ const IMAGE_TYPES = {
 
 type ImageExt = keyof typeof IMAGE_TYPES;
 
+export type MediaFolder = 'news' | 'gallery';
+
 /** Keys this site creates: <folder>/<uuid>.<ext>. Anything else is never served. */
-export const MEDIA_KEY = /^(news)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|avif)$/;
+export const MEDIA_KEY = /^(news|gallery)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|avif)$/;
 
 export function mediaUrl(key: string): string {
   return `/media/${key}`;
@@ -36,7 +38,7 @@ function sniffImage(bytes: Uint8Array): ImageExt | null {
 export type UploadResult = { ok: true; key: string } | { ok: false; error: string };
 
 /** Check an uploaded image and store it in R2 under the given folder. */
-export async function storeImage(file: File, folder: 'news'): Promise<UploadResult> {
+export async function storeImage(file: File, folder: MediaFolder): Promise<UploadResult> {
   if (file.size === 0) return { ok: false, error: 'The chosen file is empty.' };
   if (file.size > MAX_IMAGE_BYTES) {
     return { ok: false, error: 'The image is larger than 10 MB. Choose a smaller photo.' };
@@ -55,4 +57,10 @@ export async function storeImage(file: File, folder: 'news'): Promise<UploadResu
 /** Delete a stored file. Missing files and empty keys are ignored. */
 export async function deleteMedia(key: string): Promise<void> {
   if (key && MEDIA_KEY.test(key)) await env.MEDIA.delete(key);
+}
+
+/** Delete many stored files at once (R2 accepts up to 1000 keys per call). */
+export async function deleteMediaMany(keys: string[]): Promise<void> {
+  const valid = [...new Set(keys.filter((k) => k && MEDIA_KEY.test(k)))];
+  for (let i = 0; i < valid.length; i += 1000) await env.MEDIA.delete(valid.slice(i, i + 1000));
 }
