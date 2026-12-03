@@ -10,7 +10,10 @@ const { lang } = Astro.props;
 const other = otherLangPath(Astro.url);
 const current = basePath(Astro.url);
 const isCurrent = (item: NavItem) =>
-  item.path === '/' ? current === '/' : current === item.path || current.startsWith(`${item.path}/`);
+  item.path === '/' ? current === '/'
+    : current === item.path || current.startsWith(`${item.path}/`)
+      // Magazines live inside Publications.
+      || (item.path === '/publications' && current.startsWith('/magazines/'));
 const topLink = 'block border-b-2 border-transparent py-1.5 font-medium hover:border-white aria-[current=page]:border-white';
 
 // Affiliate Organisations menu: states that have published organisations, each with its organisations.

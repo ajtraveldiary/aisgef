@@ -1,0 +1,40 @@
+---
+import AdminLayout from '../../../../../../layouts/AdminLayout.astro';
+import { getMagazineForEdit, getIssueForEdit } from '../../../../../../lib/admin-magazines';
+import { deletePublication } from '../../../../../../lib/admin-publications';
+import { issueMonthLabel } from '../../../../../../lib/publications';
+import { mediaUrl } from '../../../../../../lib/media';
+
+const mag = await getMagazineForEdit(Astro.params.id);
+if (!mag) return new Response('Magazine not found', { status: 404 });
+const pub = await getIssueForEdit(mag.id, Astro.params.pid);
+if (!pub) return new Response('Issue not found', { status: 404 });
+
+if (Astro.request.method === 'POST') {
+  await deletePublication(pub);
+  return Astro.redirect(`/admin/magazines/${mag.id}?deleted=1`, 303);
+}
+const label = `${mag.title_en}, ${issueMonthLabel(pub.issue_month, 'en')}`;
+const back = `/admin/magazines/${mag.id}/issues/${pub.id}`;
+---
+
+<AdminLayout title={`Delete ${label}`}>
+  <p><a href={back} class="font-semibold text-red hover:underline">Back to the issue</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Delete this issue?</h1>
+
+  <div class="mt-6 max-w-[44rem] rounded border border-rule bg-white p-6">
+    <div class="flex flex-wrap items-start gap-5">
+      {pub.cover_key && <img src={mediaUrl(pub.cover_key)} alt="" class="w-24 border border-rule" />}
+      <div class="min-w-[14rem] flex-1">
+        <p class="text-[1.2rem] font-semibold">{label}</p>
+        {pub.title_en && <p>{pub.title_en}</p>}
+        <p class="mt-1 text-grey">{pub.pdf_key ? `${pub.page_count} pages` : 'No PDF'} · {pub.published ? 'Published' : 'Draft'}</p>
+      </div>
+    </div>
+    <p class="mt-4">This issue, its PDF and its cover will be removed. This can’t be undone.</p>
+    <form method="post" class="mt-6 flex flex-wrap items-center gap-4">
+      <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Delete issue</button>
+      <a href={back} class="font-semibold underline-offset-4 hover:underline">Keep it</a>
+    </form>
+  </div>
+</AdminLayout>

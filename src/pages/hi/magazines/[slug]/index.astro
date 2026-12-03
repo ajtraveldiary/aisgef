@@ -1,0 +1,27 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import MagazinePage from '../../../../components/MagazinePage.astro';
+import NotFound from '../../../../components/NotFound.astro';
+import { t } from '../../../../i18n';
+import { getPublishedMagazine, listIssues, localizeMagazine } from '../../../../lib/magazines';
+import { localizePublication } from '../../../../lib/publications';
+
+const lang = 'hi';
+const mag = await getPublishedMagazine(Astro.params.slug ?? '');
+const issues = mag ? await listIssues(mag.id) : [];
+// A magazine with no visible issue yet is not shown.
+const found = mag !== null && issues.length > 0;
+if (!found) Astro.response.status = 404;
+const local = found ? localizeMagazine(mag!, lang) : null;
+const cover = found ? localizePublication(issues[0], lang).cover : null;
+---
+
+{found && local ? (
+  <Layout lang={lang} title={local.title} description={local.description || t(lang, 'pub.intro')} image={cover?.src}>
+    <MagazinePage lang={lang} mag={mag!} issues={issues} />
+  </Layout>
+) : (
+  <Layout lang={lang} title={t(lang, 'nf.title')}>
+    <NotFound lang={lang} />
+  </Layout>
+)}

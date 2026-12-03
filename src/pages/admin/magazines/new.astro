@@ -1,0 +1,39 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import MagazineForm from '../../../components/admin/MagazineForm.astro';
+import { listOrgOptions } from '../../../lib/admin-organisations';
+import { parseMagazineForm, createMagazine, type MagazineInput, type MagazineFieldErrors } from '../../../lib/admin-magazines';
+import { NATIONAL } from '../../../data/states';
+
+let values: MagazineInput = {
+  slug: '', title_en: '', title_hi: '', description_en: '', description_hi: '',
+  doc_lang: 'en', state: NATIONAL, org_id: null, allow_download: 1, published: 1,
+};
+let errors: MagazineFieldErrors = {};
+
+if (Astro.request.method === 'POST') {
+  const parsed = await parseMagazineForm(await Astro.request.formData(), 'create');
+  values = parsed.input;
+  errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    const id = await createMagazine(values, Astro.locals.admin!.email);
+    return Astro.redirect(`/admin/magazines/${id}?created=1`, 303);
+  }
+  Astro.response.status = 422;
+}
+const orgs = await listOrgOptions();
+---
+
+<AdminLayout title="New magazine">
+  <p><a href="/admin/publications" class="font-semibold text-red hover:underline">Publications</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">New magazine</h1>
+  <p class="mt-2 max-w-[44rem] text-grey">
+    A magazine is one title that comes out again and again. Create it once; then add each monthly issue with its PDF.
+    Visitors see the magazine once it has at least one published issue.
+  </p>
+  <MagazineForm mode="create" values={values} errors={errors} orgs={orgs} />
+</AdminLayout>
+
+<script>
+  document.querySelector<HTMLElement>('.error-summary')?.focus();
+</script>

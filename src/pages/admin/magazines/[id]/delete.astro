@@ -1,0 +1,33 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { getMagazineForEdit, deleteMagazine, listIssuesForAdmin } from '../../../../lib/admin-magazines';
+
+const mag = await getMagazineForEdit(Astro.params.id);
+if (!mag) return new Response('Magazine not found', { status: 404 });
+
+if (Astro.request.method === 'POST') {
+  await deleteMagazine(mag);
+  return Astro.redirect('/admin/publications?deleted=magazine', 303);
+}
+const issues = await listIssuesForAdmin(mag.id);
+---
+
+<AdminLayout title={`Delete ${mag.title_en}`}>
+  <p><a href={`/admin/magazines/${mag.id}`} class="font-semibold text-red hover:underline">Back to the magazine</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Delete this magazine?</h1>
+
+  <div class="mt-6 max-w-[44rem] rounded border border-rule bg-white p-6">
+    <p class="text-[1.2rem] font-semibold">{mag.title_en}</p>
+    <p class="mt-1 text-grey">{issues.length} {issues.length === 1 ? 'issue' : 'issues'} · {mag.published ? 'Published' : 'Draft'}</p>
+    <p class="mt-4">
+      The magazine{issues.length > 0 ? <> and <strong>all {issues.length} {issues.length === 1 ? 'issue' : 'issues'}</strong>, with their PDFs and covers,</> : ''} will be removed. This can’t be undone.
+    </p>
+    {mag.published === 1 && (
+      <p class="mt-2 text-grey">To hide it for now instead, open its settings, untick "Published" and save.</p>
+    )}
+    <form method="post" class="mt-6 flex flex-wrap items-center gap-4">
+      <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Delete magazine</button>
+      <a href={`/admin/magazines/${mag.id}`} class="font-semibold underline-offset-4 hover:underline">Keep it</a>
+    </form>
+  </div>
+</AdminLayout>

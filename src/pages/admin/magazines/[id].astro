@@ -1,0 +1,117 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import MagazineForm from '../../../components/admin/MagazineForm.astro';
+import { listOrgOptions } from '../../../lib/admin-organisations';
+import {
+  getMagazineForEdit, parseMagazineForm, updateMagazine, listIssuesForAdmin, type MagazineInput, type MagazineFieldErrors,
+} from '../../../lib/admin-magazines';
+import { issueMonthLabel } from '../../../lib/publications';
+import { mediaUrl } from '../../../lib/media';
+import { formatDate } from '../../../i18n';
+
+const mag = await getMagazineForEdit(Astro.params.id);
+if (!mag) return new Response('Magazine not found', { status: 404 });
+
+let values: MagazineInput = {
+  slug: mag.slug, title_en: mag.title_en, title_hi: mag.title_hi, description_en: mag.description_en, description_hi: mag.description_hi,
+  doc_lang: mag.doc_lang, state: mag.state, org_id: mag.org_id, allow_download: mag.allow_download, published: mag.published,
+};
+let errors: MagazineFieldErrors = {};
+
+if (Astro.request.method === 'POST') {
+  const parsed = await parseMagazineForm(await Astro.request.formData(), 'edit', mag);
+  values = parsed.input;
+  errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    await updateMagazine(mag, values, Astro.locals.admin!.email);
+    return Astro.redirect(`/admin/magazines/${mag.id}?saved=1`, 303);
+  }
+  Astro.response.status = 422;
+}
+
+const issues = await listIssuesForAdmin(mag.id);
+const visibleIssues = issues.filter((i) => i.published === 1 && i.pdf_key !== '');
+const params = Astro.url.searchParams;
+const updatedIso = mag.updated_at.replace(' ', 'T') + 'Z';
+const orgs = await listOrgOptions();
+const years = [...new Set(issues.map((i) => i.issue_month.slice(0, 4)))];
+const base = `/admin/magazines/${mag.id}`;
+---
+
+<AdminLayout title={`Edit ${mag.title_en}`}>
+  <p><a href="/admin/publications" class="font-semibold text-red hover:underline">Publications</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">{mag.title_en}</h1>
+  <p class="mt-2 max-w-[56rem] text-grey">
+    {!mag.published ? 'Draft: the magazine and all its issues are hidden from visitors.'
+      : visibleIssues.length === 0 ? 'Published, but hidden from visitors until it has a published issue with a PDF.'
+      : <>Visible to visitors at <a href={`/magazines/${mag.slug}`} class="font-semibold text-red underline">/magazines/{mag.slug}</a>.</>}
+    {' '}Last changed {formatDate(updatedIso, 'en', 'long')}{mag.updated_by ? ` by ${mag.updated_by}` : ''}.
+  </p>
+
+  {params.get('created') && (
+    <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">Magazine created. Now add its first issue.</p>
+  )}
+  {params.get('saved') && (
+    <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">Magazine saved.</p>
+  )}
+  {params.get('deleted') && (
+    <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">Issue deleted.</p>
+  )}
+
+  <section aria-labelledby="issues-h" class="mt-8 max-w-[64rem]">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <h2 id="issues-h" class="text-[1.6rem] font-bold">Issues <span class="font-normal text-grey">({issues.length})</span></h2>
+      <a href={`${base}/issues/new`} class="rounded-[2px] bg-red px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Add an issue</a>
+    </div>
+    {issues.length === 0 ? (
+      <div class="mt-4 rounded border border-rule bg-white p-6">
+        <p class="font-semibold">No issues yet.</p>
+        <p class="mt-1 text-grey">Add an issue: choose its month, then upload its PDF.</p>
+      </div>
+    ) : years.map((y) => (
+      <div class="mt-5">
+        <h3 class="border-b-2 border-black pb-1 text-[1.2rem] font-bold">{y}</h3>
+        <ul class="divide-y divide-rule rounded-b border border-t-0 border-rule bg-white">
+          {issues.filter((i) => i.issue_month.startsWith(y)).map((i) => (
+            <li class="flex flex-wrap items-center gap-4 px-4 py-3">
+              {i.cover_key ? <img src={mediaUrl(i.cover_key)} alt="" class="w-12 border border-rule" loading="lazy" /> : <span class="block aspect-[3/4.2] w-12 bg-[#EEE]"></span>}
+              <div class="min-w-[12rem] flex-1">
+                <a href={`${base}/issues/${i.id}`} class="font-semibold text-red hover:underline">{issueMonthLabel(i.issue_month, 'en')}</a>
+                {i.title_en && <span class="block text-[0.95rem]">{i.title_en}</span>}
+                <span class="block text-[0.9rem] text-grey">{i.pdf_key ? `${i.page_count} pages` : ''}</span>
+              </div>
+              <span class="text-[0.95rem]">
+                {!i.published ? <span class="font-semibold text-[#8A5A00]">Draft</span>
+                  : !i.pdf_key ? <span class="font-semibold text-[#8A5A00]">No PDF yet</span>
+                  : 'Published'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </section>
+
+  <details class="mt-10 max-w-[64rem]" open={Object.keys(errors).length > 0 || undefined}>
+    <summary class="cursor-pointer text-[1.3rem] font-bold">Magazine name, description and settings</summary>
+    <MagazineForm mode="edit" values={values} errors={errors} orgs={orgs} />
+  </details>
+
+  <section aria-labelledby="delete-h" class="mt-10 max-w-[64rem] border-t border-rule pt-6">
+    <h2 id="delete-h" class="text-[1.2rem] font-bold">Delete this magazine</h2>
+    <p class="mt-1 text-grey">Removes the magazine and every issue, with their PDFs and covers, for good.</p>
+    <a href={`${base}/delete`} class="mt-3 inline-block rounded-[2px] border-2 border-red px-5 pt-2 pb-1.5 font-bold text-red hover:bg-red hover:text-white">Delete magazine…</a>
+  </section>
+</AdminLayout>
+
+<script>
+  let dirty = false;
+  document.querySelectorAll<HTMLFormElement>('.admin-dirty-form').forEach((form) => {
+    form.addEventListener('input', () => (dirty = true));
+    form.addEventListener('submit', () => (dirty = false));
+  });
+  window.addEventListener('beforeunload', (e) => {
+    if (dirty) e.preventDefault();
+  });
+  document.querySelector<HTMLElement>('.error-summary')?.focus();
+</script>

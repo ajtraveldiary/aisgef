@@ -9,6 +9,7 @@ import { localizePublication, type PublicationRow } from '../lib/publications';
 interface Props {
   lang: Lang;
   pub: PublicationRow;
+  /** Other publications; for a magazine issue, the magazine's other issues. */
   more: PublicationRow[];
   /** The "more" list is from the same state. */
   moreFromState?: boolean;
@@ -19,7 +20,10 @@ const p = localizePublication(pub, lang);
 const others = more.map((m) => localizePublication(m, lang));
 const pages = p.pages === 1 ? t(lang, 'pub.page1') : `${p.pages} ${t(lang, 'pub.pages')}`;
 const stateHref = `${localize(lang, '/publications')}?state=${p.state.code}`;
-const moreTitle = moreFromState ? t(lang, 'pub.moreFrom').replace('{state}', p.state.name) : t(lang, 'pub.more');
+const issue = p.issue;
+const moreTitle = issue ? t(lang, 'mag.moreIssues') : moreFromState ? t(lang, 'pub.moreFrom').replace('{state}', p.state.name) : t(lang, 'pub.more');
+const moreHref = issue ? localize(lang, issue.magazineHref) : moreFromState ? stateHref : localize(lang, '/publications');
+const moreLabel = issue ? t(lang, 'mag.allIssues') : t(lang, 'home.allPublications');
 const button = 'inline-flex items-center gap-2 rounded-[2px] px-6 pt-3 pb-2.5 font-bold';
 ---
 
@@ -27,7 +31,11 @@ const button = 'inline-flex items-center gap-2 rounded-[2px] px-6 pt-3 pb-2.5 fo
   <p slot="before" class="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-semibold">
     <a href={localize(lang, '/publications')} class="underline underline-offset-4 hover:no-underline">{t(lang, 'nav.publications')}</a>
     <span aria-hidden="true">·</span>
-    <a href={stateHref} class="underline underline-offset-4 hover:no-underline">{p.state.name}</a>
+    {issue ? (
+      <a href={localize(lang, issue.magazineHref)} lang={issue.magazineLang !== lang ? issue.magazineLang : undefined} class="underline underline-offset-4 hover:no-underline">{issue.magazine}</a>
+    ) : (
+      <a href={stateHref} class="underline underline-offset-4 hover:no-underline">{p.state.name}</a>
+    )}
     <span aria-hidden="true">·</span>
     {p.org && (
       <>
@@ -35,7 +43,7 @@ const button = 'inline-flex items-center gap-2 rounded-[2px] px-6 pt-3 pb-2.5 fo
         <span aria-hidden="true">·</span>
       </>
     )}
-    <time datetime={p.date}>{formatDate(p.date, lang, 'long')}</time>
+    {issue ? <time datetime={p.date.slice(0, 7)}>{issue.month}</time> : <time datetime={p.date}>{formatDate(p.date, lang, 'long')}</time>}
     <span aria-hidden="true">·</span>
     <span>{t(lang, `pub.in.${p.docLang}` as const)}</span>
   </p>
@@ -78,9 +86,9 @@ const button = 'inline-flex items-center gap-2 rounded-[2px] px-6 pt-3 pb-2.5 fo
 
   {others.length > 0 && (
     <section aria-labelledby="more-h" class="mt-16 border-t border-rule pt-10">
-      <SectionHead id="more-h" title={moreTitle} moreHref={moreFromState ? stateHref : localize(lang, '/publications')} moreLabel={t(lang, 'home.allPublications')} />
+      <SectionHead id="more-h" title={moreTitle} moreHref={moreHref} moreLabel={moreLabel} />
       <ul class="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
-        {others.map((o) => <li><BookCover lang={lang} pub={o} level="h3" showState={!moreFromState} /></li>)}
+        {others.map((o) => <li><BookCover lang={lang} pub={o} level="h3" showState={!moreFromState && !issue} short={!!issue} /></li>)}
       </ul>
     </section>
   )}

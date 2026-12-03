@@ -1,0 +1,43 @@
+---
+import AdminLayout from '../../../../../layouts/AdminLayout.astro';
+import IssueForm from '../../../../../components/admin/IssueForm.astro';
+import { getMagazineForEdit, parseIssueForm, createIssue, type IssueInput, type IssueFieldErrors } from '../../../../../lib/admin-magazines';
+import { todayInIndia } from '../../../../../lib/form-utils';
+
+const mag = await getMagazineForEdit(Astro.params.id);
+if (!mag) return new Response('Magazine not found', { status: 404 });
+
+const today = todayInIndia();
+let month = today.slice(5, 7);
+let year = today.slice(0, 4);
+let values: IssueInput = {
+  issue_month: `${year}-${month}`, title_en: '', title_hi: '', description_en: '', description_hi: '',
+  doc_lang: mag.doc_lang, allow_download: mag.allow_download, published: 1,
+};
+let errors: IssueFieldErrors = {};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  month = String(form.get('issue_m') ?? '');
+  year = String(form.get('issue_y') ?? '').trim();
+  const parsed = parseIssueForm(form);
+  values = parsed.input;
+  errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    const { id, second } = await createIssue(mag, values, Astro.locals.admin!.email);
+    return Astro.redirect(`/admin/magazines/${mag.id}/issues/${id}?created=1${second ? '&second=1' : ''}`, 303);
+  }
+  Astro.response.status = 422;
+}
+---
+
+<AdminLayout title={`New issue of ${mag.title_en}`}>
+  <p><a href={`/admin/magazines/${mag.id}`} class="font-semibold text-red hover:underline">{mag.title_en}</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">New issue</h1>
+  <p class="mt-2 max-w-[44rem] text-grey">Choose the month of the issue. On the next screen you can upload its PDF; the cover is made from its first page.</p>
+  <IssueForm mode="create" values={values} month={month} year={year} errors={errors} magazineTitle={mag.title_en} cancelHref={`/admin/magazines/${mag.id}`} />
+</AdminLayout>
+
+<script>
+  document.querySelector<HTMLElement>('.error-summary')?.focus();
+</script>

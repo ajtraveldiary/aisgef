@@ -1,0 +1,43 @@
+---
+import { localize, t, type Lang } from '../i18n';
+import { localizeMagazine, type MagazineWithLatest } from '../lib/magazines';
+import { localizePublication } from '../lib/publications';
+
+interface Props {
+  mag: MagazineWithLatest;
+  lang: Lang;
+  level: 'h2' | 'h3' | 'h4';
+  showState?: boolean;
+}
+
+const { mag, lang, level, showState = true } = Astro.props;
+const Title = level;
+const m = localizeMagazine(mag, lang);
+const latest = localizePublication(mag.latest, lang);
+const count = mag.issues === 1 ? t(lang, 'mag.issue1') : t(lang, 'mag.issues').replace('{n}', String(mag.issues));
+const by = [m.org?.name, showState && !m.state.national ? m.state.name : ''].filter(Boolean).join(' · ');
+---
+
+<article class="group relative">
+  {/* Two sheets behind the cover: a magazine is a stack of issues. */}
+  <div class="relative mr-2 mb-2">
+    <span aria-hidden="true" class="absolute inset-0 translate-x-2 translate-y-2 bg-[#D9D4CF]"></span>
+    <span aria-hidden="true" class="absolute inset-0 translate-x-1 translate-y-1 bg-[#EAE6E2] shadow-[1px_1px_0_rgb(0_0_0/0.15)]"></span>
+    <div class="relative aspect-[3/4.2] overflow-hidden bg-oxblood shadow-[inset_6px_0_0_rgb(0_0_0/0.18)] transition-transform duration-200 group-hover:-translate-y-1">
+      {latest.cover ? (
+        <img src={latest.cover.src} alt="" width={latest.cover.width ?? undefined} height={latest.cover.height ?? undefined}
+          class="h-full w-full object-cover object-top" loading="lazy" decoding="async" />
+      ) : (
+        <div class="flex h-full flex-col justify-between bg-red p-4 text-white" aria-hidden="true">
+          <strong lang={m.titleLang !== lang ? m.titleLang : undefined} class="type-placard line-clamp-5 text-[1.4rem] uppercase">{m.title}</strong>
+          <small class="text-sm">{latest.issue?.month}</small>
+        </div>
+      )}
+    </div>
+  </div>
+  <Title lang={m.titleLang !== lang ? m.titleLang : undefined} class="mt-2.5 block text-[1.1rem] leading-snug font-bold group-hover:text-red">
+    <a href={localize(lang, m.href)} class="after:absolute after:inset-0">{m.title}</a>
+  </Title>
+  {by && <span class="block text-[0.9rem] font-semibold text-red">{by}</span>}
+  <span class="block text-[0.9rem] text-grey">{t(lang, 'mag.latestShort').replace('{month}', latest.issue?.month ?? '')} · {count}</span>
+</article>

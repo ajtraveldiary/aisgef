@@ -6,6 +6,8 @@ import { formatDate } from '../../../../i18n';
 
 const pub = await getPublicationForEdit(Astro.params.slug ?? '');
 if (!pub) return new Response('Publication not found', { status: 404 });
+// Magazine issues are edited from their magazine.
+if (pub.magazine_id) return Astro.redirect(`/admin/magazines/${pub.magazine_id}/issues/${pub.id}/delete`, 302);
 
 if (Astro.request.method === 'POST') {
   await deletePublication(pub);

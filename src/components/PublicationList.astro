@@ -1,6 +1,8 @@
 ---
 import TitleBand from './TitleBand.astro';
 import BookCover from './BookCover.astro';
+import MagazineCard from './MagazineCard.astro';
+import type { MagazineWithLatest } from '../lib/magazines';
 import { t, localize, type Lang } from '../i18n';
 import { localizePublication, type PublicationRow, type StateCount } from '../lib/publications';
 import type { StateInfo } from '../data/states';
@@ -8,6 +10,8 @@ import type { StateInfo } from '../data/states';
 interface Props {
   lang: Lang;
   items: PublicationRow[];
+  /** Magazines, shown above the other publications on the first page. */
+  magazines: MagazineWithLatest[];
   page: number;
   pages: number;
   states: StateCount[];
@@ -15,7 +19,13 @@ interface Props {
   current: StateInfo | null;
 }
 
-const { lang, items, page, pages, states, current } = Astro.props;
+const { lang, items, magazines, page, pages, states, current } = Astro.props;
+const mags = page === 1 ? magazines : [];
+// Headings: the state's heading (when filtered), then "Magazines" / "Other publications" when there are magazines.
+const sectionLevel = current ? 'h3' : 'h2';
+const SectionHeading = sectionLevel;
+const sectionClass = 'type-heading mb-6 border-b-[3px] border-black pb-2 text-[clamp(1.6rem,3vw,2.1rem)]';
+const itemLevel = mags.length > 0 ? (current ? 'h4' : 'h3') : sectionLevel;
 const pubs = items.map((p) => localizePublication(p, lang));
 const base = localize(lang, '/publications');
 const listHref = (n: number) => {
@@ -47,11 +57,22 @@ const total = states.reduce((sum, s) => sum + s.count, 0);
     <h2 class="mb-8 text-[1.8rem] leading-tight font-extrabold [font-stretch:85%]">{t(lang, 'pub.statePubs').replace('{state}', name(current))}</h2>
   )}
 
-  {pubs.length === 0 ? (
+  {mags.length > 0 && (
+    <section aria-labelledby="mags-h" class="mb-14">
+      <SectionHeading id="mags-h" class={sectionClass}>{t(lang, 'mag.heading')}</SectionHeading>
+      <ul class="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
+        {mags.map((m) => <li><MagazineCard lang={lang} mag={m} level={itemLevel} showState={!current} /></li>)}
+      </ul>
+    </section>
+  )}
+
+  {mags.length > 0 && pubs.length > 0 && <SectionHeading class={sectionClass}>{t(lang, 'mag.others')}</SectionHeading>}
+
+  {pubs.length === 0 && mags.length === 0 ? (
     <p class="text-[1.2rem]">{t(lang, 'pub.empty')}</p>
-  ) : (
+  ) : pubs.length > 0 && (
     <ul class="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
-      {pubs.map((pub) => <li><BookCover lang={lang} pub={pub} level={current ? 'h3' : 'h2'} showState={!current} /></li>)}
+      {pubs.map((pub) => <li><BookCover lang={lang} pub={pub} level={itemLevel} showState={!current} /></li>)}
     </ul>
   )}
 

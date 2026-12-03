@@ -4,15 +4,20 @@ import PublicationList from '../../components/PublicationList.astro';
 import NotFound from '../../components/NotFound.astro';
 import { t } from '../../i18n';
 import { listPublishedPublications, listPublicationStates, stateFromUrl } from '../../lib/publications';
+import { listMagazines } from '../../lib/magazines';
 import { pageFromUrl } from '../../lib/news';
 import { stateName } from '../../data/states';
 
 const lang = 'en';
 const page = pageFromUrl(Astro.url);
 const state = stateFromUrl(Astro.url);
-const [result, states] = page && state !== null
-  ? await Promise.all([listPublishedPublications(page, state?.code ?? null), listPublicationStates()])
-  : [null, []];
+const [result, states, magazines] = page && state !== null
+  ? await Promise.all([
+      listPublishedPublications(page, state?.code ?? null),
+      listPublicationStates(),
+      page === 1 ? listMagazines(state?.code ?? null) : [],
+    ])
+  : [null, [], []];
 const found = page !== null && result !== null && (page === 1 || page <= result.pages);
 if (!found) Astro.response.status = 404;
 
@@ -26,7 +31,7 @@ const title = [t(lang, 'nav.publications'), stateLabel].filter(Boolean).join(': 
 
 {found ? (
   <Layout lang={lang} title={title} description={t(lang, 'pub.intro')} search={search}>
-    <PublicationList lang={lang} items={result!.items} page={page!} pages={result!.pages} states={states} current={state ?? null} />
+    <PublicationList lang={lang} items={result!.items} magazines={magazines} page={page!} pages={result!.pages} states={states} current={state ?? null} />
   </Layout>
 ) : (
   <Layout lang={lang} title={t(lang, 'nf.title')}>

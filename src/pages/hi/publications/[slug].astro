@@ -2,11 +2,13 @@
 import Layout from '../../../layouts/Layout.astro';
 import PublicationPage from '../../../components/PublicationPage.astro';
 import NotFound from '../../../components/NotFound.astro';
-import { t } from '../../../i18n';
+import { t, localize } from '../../../i18n';
 import { getPublishedPublication, latestPublications, localizePublication } from '../../../lib/publications';
 
 const lang = 'hi';
 const pub = await getPublishedPublication(Astro.params.slug ?? '');
+// A magazine issue lives at /magazines/<magazine>/<month>.
+if (pub?.magazine_id) return Astro.redirect(localize(lang, localizePublication(pub, lang).href), 301);
 // Prefer more publications from the same state; fall back to the latest from anyone.
 const sameState = pub ? await latestPublications(5, pub.slug, pub.state) : [];
 const more = pub && sameState.length === 0 ? await latestPublications(5, pub.slug) : sameState;

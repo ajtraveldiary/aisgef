@@ -1,0 +1,29 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import PublicationPage from '../../../components/PublicationPage.astro';
+import NotFound from '../../../components/NotFound.astro';
+import { t } from '../../../i18n';
+import { getPublishedMagazine, getPublishedIssue, listIssues } from '../../../lib/magazines';
+import { localizePublication } from '../../../lib/publications';
+
+const lang = 'en';
+const mag = await getPublishedMagazine(Astro.params.slug ?? '');
+const pub = mag ? await getPublishedIssue(mag.id, Astro.params.key ?? '') : null;
+// The other issues of the same magazine, nearest in time first.
+const more = pub ? (await listIssues(mag!.id)).filter((i) => i.id !== pub.id)
+  .sort((a, b) => Math.abs(Date.parse(a.pub_date) - Date.parse(pub.pub_date)) - Math.abs(Date.parse(b.pub_date) - Date.parse(pub.pub_date)) || b.issue_month.localeCompare(a.issue_month))
+  .slice(0, 5)
+  .sort((a, b) => b.issue_month.localeCompare(a.issue_month)) : [];
+if (!pub) Astro.response.status = 404;
+const local = pub ? localizePublication(pub, lang) : null;
+---
+
+{pub && local ? (
+  <Layout lang={lang} title={local.title} description={local.description || t(lang, 'pub.intro')} image={local.cover?.src}>
+    <PublicationPage lang={lang} pub={pub} more={more} />
+  </Layout>
+) : (
+  <Layout lang={lang} title={t(lang, 'nf.title')}>
+    <NotFound lang={lang} />
+  </Layout>
+)}

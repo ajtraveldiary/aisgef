@@ -1,11 +1,13 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { listAllPublications, DOC_LANGS } from '../../../lib/admin-publications';
+import { listAllMagazines } from '../../../lib/admin-magazines';
+import { issueMonthLabel } from '../../../lib/publications';
 import { mediaUrl } from '../../../lib/media';
 import { formatDate } from '../../../i18n';
 import { STATES, getState, stateName } from '../../../data/states';
 
-const all = await listAllPublications();
+const [all, magazines] = await Promise.all([listAllPublications(), listAllMagazines()]);
 const stateFilter = getState(Astro.url.searchParams.get('state') ?? '')?.code ?? '';
 const items = stateFilter ? all.filter((p) => p.state === stateFilter) : all;
 const usedStates = STATES.filter((s) => all.some((p) => p.state === s.code));
@@ -16,14 +18,54 @@ const deleted = Astro.url.searchParams.get('deleted');
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
       <h1 class="type-heading text-[2.6rem]">Publications</h1>
-      <p class="mt-2 max-w-[44rem] text-grey">Charters, bulletins and booklets as PDFs, read on the website in a book reader. Newest first.</p>
+      <p class="mt-2 max-w-[44rem] text-grey">PDFs read on the website in a book reader: magazines with their monthly issues, and one-off charters, bulletins and booklets.</p>
     </div>
-    <a href="/admin/publications/new" class="rounded-[2px] bg-red px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">New publication</a>
   </div>
 
   {deleted && (
-    <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">Publication deleted.</p>
+    <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">{deleted === 'magazine' ? 'Magazine deleted.' : 'Publication deleted.'}</p>
   )}
+
+  <section aria-labelledby="mags-h" class="mt-8 max-w-[64rem]">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h2 id="mags-h" class="text-[1.6rem] font-bold">Magazines</h2>
+        <p class="text-grey">A magazine comes out again and again. Open one to add its next issue.</p>
+      </div>
+      <a href="/admin/magazines/new" class="rounded-[2px] border-2 border-black px-5 pt-2 pb-1.5 font-bold hover:bg-black hover:text-white">New magazine</a>
+    </div>
+    {magazines.length === 0 ? (
+      <p class="mt-4 rounded border border-rule bg-white p-6 text-grey">No magazines yet.</p>
+    ) : (
+      <ul class="mt-4 divide-y divide-rule rounded border border-rule bg-white">
+        {magazines.map((m) => (
+          <li class="flex flex-wrap items-center gap-4 px-4 py-3">
+            {m.latest_cover ? <img src={mediaUrl(m.latest_cover)} alt="" class="w-12 border border-rule" loading="lazy" /> : <span class="block aspect-[3/4.2] w-12 bg-[#EEE]"></span>}
+            <div class="min-w-[14rem] flex-1">
+              <a href={`/admin/magazines/${m.id}`} class="font-semibold text-red hover:underline">{m.title_en}</a>
+              {m.title_hi && <span lang="hi" class="block text-[0.95rem]">{m.title_hi}</span>}
+              <span class="block text-[0.9rem] text-grey">
+                {stateName(m.state, 'en')}{m.org_short && ` · ${m.org_short}`} ·
+                {m.issues === 0 ? ' No issues yet' : ` ${m.issues} ${m.issues === 1 ? 'issue' : 'issues'}, latest ${issueMonthLabel(m.latest_month!, 'en')}`}
+                {m.drafts > 0 && ` · ${m.drafts} ${m.drafts === 1 ? 'draft' : 'drafts'}`}
+                {m.missing > 0 && ` · ${m.missing} without a PDF`}
+              </span>
+            </div>
+            <span class="text-[0.95rem]">{m.published ? 'Published' : <span class="font-semibold text-[#8A5A00]">Draft</span>}</span>
+            <a href={`/admin/magazines/${m.id}/issues/new`} class="font-semibold text-red hover:underline">Add an issue<span class="sr-only"> to {m.title_en}</span></a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+
+  <div class="mt-12 flex max-w-[64rem] flex-wrap items-end justify-between gap-4">
+    <div>
+      <h2 class="text-[1.6rem] font-bold">Other publications</h2>
+      <p class="text-grey">One-off charters, bulletins and booklets. Newest first.</p>
+    </div>
+    <a href="/admin/publications/new" class="rounded-[2px] bg-red px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">New publication</a>
+  </div>
 
   {usedStates.length > 1 && (
     <form method="get" class="mt-6 flex max-w-[64rem] flex-wrap items-center gap-3">

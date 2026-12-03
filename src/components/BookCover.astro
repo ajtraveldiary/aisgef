@@ -6,12 +6,15 @@ interface Props {
   pub: LocalizedPublication;
   lang: Lang;
   /** Heading level for the title inside lists; omit for a plain link label. */
-  level?: 'h2' | 'h3';
+  level?: 'h2' | 'h3' | 'h4';
   /** Show which state published it (off in a list already filtered to one state). */
   showState?: boolean;
+  /** For an issue inside its magazine's list: name it by its month only. */
+  short?: boolean;
 }
 
-const { pub, lang, level, showState = true } = Astro.props;
+const { pub, lang, level, showState = true, short = false } = Astro.props;
+const shortIssue = short && pub.issue ? pub.issue : null;
 const Title = level ?? 'span';
 const pages = pub.pages === 1 ? t(lang, 'pub.page1') : `${pub.pages} ${t(lang, 'pub.pages')}`;
 const docNote = pub.docLang === lang ? '' : t(lang, `pub.in.${pub.docLang}` as const);
@@ -31,9 +34,16 @@ const by = [pub.org?.name, showState && !pub.state.national ? pub.state.name : '
       </div>
     )}
   </div>
-  <Title lang={pub.titleLang !== lang ? pub.titleLang : undefined} class="mt-2.5 block leading-snug font-semibold group-hover:text-red">
-    <a href={localize(lang, `/publications/${pub.slug}`)} class="after:absolute after:inset-0">{pub.title}</a>
-  </Title>
+  {shortIssue ? (
+    <Title class="mt-2.5 block leading-snug font-semibold group-hover:text-red">
+      <a href={localize(lang, pub.href)} class="after:absolute after:inset-0">{shortIssue.month}</a>
+      {shortIssue.extra && <span lang={shortIssue.extraLang !== lang ? shortIssue.extraLang : undefined} class="block font-normal">{shortIssue.extra}</span>}
+    </Title>
+  ) : (
+    <Title lang={pub.titleLang !== lang ? pub.titleLang : undefined} class="mt-2.5 block leading-snug font-semibold group-hover:text-red">
+      <a href={localize(lang, pub.href)} class="after:absolute after:inset-0">{pub.title}</a>
+    </Title>
+  )}
   {by && <span class="block text-[0.9rem] font-semibold text-red">{by}</span>}
   <span class="block text-[0.9rem] text-grey">PDF, {pages}{docNote && ` · ${docNote}`}</span>
 </article>

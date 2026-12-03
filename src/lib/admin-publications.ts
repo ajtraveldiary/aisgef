@@ -36,7 +36,7 @@ const ADMIN_COLUMNS = `${PUBLICATION_COLUMNS}, published, updated_by`;
 
 export async function listAllPublications(): Promise<AdminPublicationRow[]> {
   const { results } = await env.DB.prepare(
-    `SELECT ${ADMIN_COLUMNS} FROM publications ORDER BY pub_date DESC, id DESC LIMIT 1000`,
+    `SELECT ${ADMIN_COLUMNS} FROM publications WHERE magazine_id IS NULL ORDER BY pub_date DESC, id DESC LIMIT 1000`,
   ).all<AdminPublicationRow>();
   return results;
 }
