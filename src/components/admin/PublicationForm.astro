@@ -1,0 +1,148 @@
+---
+import FieldError from './FieldError.astro';
+import { STATES } from '../../data/states';
+import { DOC_LANGS, type PublicationInput, type PublicationFieldErrors } from '../../lib/admin-publications';
+
+interface Props {
+  mode: 'create' | 'edit';
+  values: PublicationInput;
+  errors?: PublicationFieldErrors;
+}
+
+const { mode, values, errors = {} } = Astro.props;
+
+const labels: Record<string, string> = {
+  slug: 'Web address',
+  pub_date: 'Date of publication',
+  doc_lang: 'Language of the document',
+  state: 'Published by',
+  title_en: 'English title',
+  title_hi: 'Hindi title',
+  description_en: 'English description',
+  description_hi: 'Hindi description',
+};
+const errorList = Object.entries(errors).filter(([, msg]) => msg) as [string, string][];
+const inputClass = 'mt-1.5 block w-full rounded border border-[#BDB8B8] bg-white px-3 py-2 focus:border-black aria-[invalid=true]:border-red';
+const invalid = (field: keyof PublicationFieldErrors) => (errors[field] ? 'true' : undefined);
+---
+
+<form method="post" class="pub-form admin-dirty-form mt-6 max-w-[56rem]" novalidate>
+  <input type="hidden" name="_form" value="details" />
+  {errorList.length > 0 && (
+    <div role="alert" tabindex="-1" class="error-summary mb-8 border-l-4 border-red bg-white p-5">
+      <h2 class="text-[1.2rem] font-bold">The publication was not saved. Fix {errorList.length === 1 ? 'this' : 'these'} first:</h2>
+      <ul class="mt-2 list-disc pl-5">
+        {errorList.map(([field, msg]) => <li><a href={`#${field}`} class="text-red underline">{labels[field]}: {msg}</a></li>)}
+      </ul>
+    </div>
+  )}
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    <fieldset class="rounded border border-rule bg-white p-6">
+      <legend class="px-1 text-[1.3rem] font-bold">English</legend>
+      <label for="title_en" class="font-semibold">{labels.title_en}</label>
+      <input id="title_en" name="title_en" value={values.title_en} required maxlength="200" aria-invalid={invalid('title_en')} class={inputClass} />
+      <FieldError field="title_en" errors={errors} />
+      <label for="description_en" class="mt-5 block font-semibold">{labels.description_en}</label>
+      <p id="description_en-hint" class="text-[0.95rem] text-grey">A few sentences about what is inside. Optional.</p>
+      <textarea id="description_en" name="description_en" rows="3" maxlength="1500" aria-describedby="description_en-hint" aria-invalid={invalid('description_en')} class={inputClass}>{values.description_en}</textarea>
+      <FieldError field="description_en" errors={errors} />
+    </fieldset>
+
+    <fieldset class="rounded border border-rule bg-white p-6">
+      <legend class="px-1 text-[1.3rem] font-bold">Hindi <span lang="hi" class="font-semibold">(हिंदी)</span></legend>
+      <label for="title_hi" class="font-semibold">{labels.title_hi}</label>
+      <input id="title_hi" name="title_hi" value={values.title_hi} lang="hi" maxlength="200" aria-invalid={invalid('title_hi')} class={inputClass} />
+      <FieldError field="title_hi" errors={errors} />
+      <label for="description_hi" class="mt-5 block font-semibold">{labels.description_hi}</label>
+      <p class="text-[0.95rem] text-grey">Leave empty to show the English text on the Hindi site.</p>
+      <textarea id="description_hi" name="description_hi" rows="3" lang="hi" maxlength="1500" aria-invalid={invalid('description_hi')} class={inputClass}>{values.description_hi}</textarea>
+      <FieldError field="description_hi" errors={errors} />
+    </fieldset>
+  </div>
+
+  <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">Settings</legend>
+    <div class="flex flex-wrap gap-x-10 gap-y-5">
+      <div>
+        <label for="pub_date" class="font-semibold">{labels.pub_date}</label>
+        <p id="pub_date-hint" class="text-[0.95rem] text-grey">Newest publications are shown first.</p>
+        <input id="pub_date" name="pub_date" type="date" value={values.pub_date} required aria-describedby="pub_date-hint" aria-invalid={invalid('pub_date')} class={inputClass + ' max-w-[12rem]'} />
+        <FieldError field="pub_date" errors={errors} />
+      </div>
+      <div>
+        <label for="state" class="font-semibold">{labels.state}</label>
+        <p id="state-hint" class="text-[0.95rem] text-grey">The federation itself, or a state organisation. Visitors can show one state at a time.</p>
+        <select id="state" name="state" aria-describedby="state-hint" class={inputClass + ' max-w-[20rem]'}>
+          <option value="national" selected={values.state === 'national'}>{STATES[0].en}</option>
+          <optgroup label="States">
+            {STATES.filter((s) => s.kind === 'state').map((s) => <option value={s.code} selected={values.state === s.code}>{s.en}</option>)}
+          </optgroup>
+          <optgroup label="Union territories">
+            {STATES.filter((s) => s.kind === 'ut').map((s) => <option value={s.code} selected={values.state === s.code}>{s.en}</option>)}
+          </optgroup>
+        </select>
+      </div>
+      <div>
+        <label for="doc_lang" class="font-semibold">{labels.doc_lang}</label>
+        <p id="doc_lang-hint" class="text-[0.95rem] text-grey">Shown to visitors next to the title.</p>
+        <select id="doc_lang" name="doc_lang" aria-describedby="doc_lang-hint" class={inputClass + ' max-w-[14rem]'}>
+          {DOC_LANGS.map((l) => <option value={l.value} selected={values.doc_lang === l.value}>{l.label}</option>)}
+        </select>
+      </div>
+      {mode === 'create' ? (
+        <div class="min-w-[18rem] flex-1">
+          <label for="slug" class="font-semibold">{labels.slug}</label>
+          <div class="mt-1.5 flex items-center gap-1">
+            <span class="text-grey">/publications/</span>
+            <input id="slug" name="slug" value={values.slug} maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off" spellcheck="false"
+              aria-describedby="slug-hint" aria-invalid={invalid('slug')} class={inputClass + ' mt-0'} />
+          </div>
+          <p id="slug-hint" class="mt-1 text-[0.95rem] text-grey">Filled in from the English title. It can't be changed later.</p>
+          <FieldError field="slug" errors={errors} />
+        </div>
+      ) : (
+        <p class="self-end"><span class="font-semibold">{labels.slug}:</span> /publications/{values.slug}</p>
+      )}
+    </div>
+    <div class="mt-5 flex items-start gap-3">
+      <input id="allow_download" name="allow_download" type="checkbox" checked={values.allow_download === 1} class="mt-1 h-5 w-5 accent-red" aria-describedby="allow_download-hint" />
+      <div>
+        <label for="allow_download" class="font-semibold">Show a "Download PDF" button</label>
+        <p id="allow_download-hint" class="max-w-[40rem] text-[0.95rem] text-grey">
+          Untick to offer reading on the website only. The reader still has to load the file, so this hides the button but can’t stop a determined person from saving it.
+        </p>
+      </div>
+    </div>
+    <div class="mt-5 flex items-start gap-3">
+      <input id="published" name="published" type="checkbox" checked={values.published === 1} class="mt-1 h-5 w-5 accent-red" aria-describedby="published-hint" />
+      <div>
+        <label for="published" class="font-semibold">Published</label>
+        <p id="published-hint" class="text-[0.95rem] text-grey">Visitors see the publication once it is published and has a PDF.</p>
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="mt-6 flex flex-wrap items-center gap-4">
+    <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">
+      {mode === 'create' ? 'Create and add the PDF' : 'Save details'}
+    </button>
+    {mode === 'create' && <a href="/admin/publications" class="font-semibold underline-offset-4 hover:underline">Cancel</a>}
+  </div>
+</form>
+
+<script>
+  // Fill the web address from the English title until the admin edits it themselves.
+  const form = document.querySelector<HTMLFormElement>('.pub-form');
+  const title = form?.querySelector<HTMLInputElement>('#title_en');
+  const slug = form?.querySelector<HTMLInputElement>('#slug');
+  if (title && slug) {
+    let touched = slug.value !== '';
+    slug.addEventListener('input', () => (touched = slug.value !== ''));
+    title.addEventListener('input', () => {
+      if (touched) return;
+      slug.value = title.value.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
+    });
+  }
+</script>

@@ -1,0 +1,40 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { getPublicationForEdit, deletePublication } from '../../../../lib/admin-publications';
+import { mediaUrl } from '../../../../lib/media';
+import { formatDate } from '../../../../i18n';
+
+const pub = await getPublicationForEdit(Astro.params.slug ?? '');
+if (!pub) return new Response('Publication not found', { status: 404 });
+
+if (Astro.request.method === 'POST') {
+  await deletePublication(pub);
+  return Astro.redirect('/admin/publications?deleted=1', 303);
+}
+---
+
+<AdminLayout title={`Delete ${pub.title_en}`}>
+  <p><a href={`/admin/publications/${pub.slug}`} class="font-semibold text-red hover:underline">Back to the publication</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Delete this publication?</h1>
+
+  <div class="mt-6 max-w-[44rem] rounded border border-rule bg-white p-6">
+    <div class="flex flex-wrap items-start gap-5">
+      {pub.cover_key && <img src={mediaUrl(pub.cover_key)} alt="" class="w-24 border border-rule" />}
+      <div class="min-w-[14rem] flex-1">
+        <p class="text-[1.2rem] font-semibold">{pub.title_en}</p>
+        <p class="mt-1 text-grey">
+          <time datetime={pub.pub_date}>{formatDate(pub.pub_date, 'en', 'long')}</time> ·
+          {pub.pdf_key ? `${pub.page_count} pages` : 'No PDF'} · {pub.published ? 'Published' : 'Draft'}
+        </p>
+      </div>
+    </div>
+    <p class="mt-4">The publication, its PDF and its cover will be removed. This can’t be undone.</p>
+    {pub.published === 1 && (
+      <p class="mt-2 text-grey">To hide it for now instead, open its settings, untick "Published" and save.</p>
+    )}
+    <form method="post" class="mt-6 flex flex-wrap items-center gap-4">
+      <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Delete publication</button>
+      <a href={`/admin/publications/${pub.slug}`} class="font-semibold underline-offset-4 hover:underline">Keep it</a>
+    </form>
+  </div>
+</AdminLayout>

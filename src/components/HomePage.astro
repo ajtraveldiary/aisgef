@@ -3,10 +3,11 @@ import SectionHead from './SectionHead.astro';
 import BookCover from './BookCover.astro';
 import VideoPlayer from './VideoPlayer.astro';
 import { t, pick, localize, formatDate, type Lang } from '../i18n';
-import { campaign, demands, publications } from '../data/sample-home';
+import { campaign, demands } from '../data/sample-home';
 import { latestNews, localizeNews } from '../lib/news';
 import { latestAlbums, localizeAlbum } from '../lib/gallery';
 import { latestVideos, localizeVideo } from '../lib/videos';
+import { latestPublications, localizePublication } from '../lib/publications';
 
 interface Props {
   lang: Lang;
@@ -17,9 +18,12 @@ const otherLang: Lang = lang === 'en' ? 'hi' : 'en';
 const headline = campaign.headline;
 const primaryHeadline = lang === 'hi' ? headline.hi! : headline.en;
 const secondaryHeadline = lang === 'hi' ? headline.en : headline.hi!;
-const [latest, latestAlbumRows, latestVideoRows] = await Promise.all([latestNews(4), latestAlbums(4), latestVideos(3)]);
+const [latest, latestAlbumRows, latestVideoRows, latestPubRows] = await Promise.all([
+  latestNews(4), latestAlbums(4), latestVideos(3), latestPublications(3),
+]);
 const news = latest.map((item) => localizeNews(item, lang));
 const albums = latestAlbumRows.map((album) => localizeAlbum(album, lang));
+const publications = latestPubRows.map((p) => localizePublication(p, lang));
 const [mainVideo, ...sideVideos] = latestVideoRows.map((v) => localizeVideo(v, lang));
 ---
 
@@ -111,9 +115,13 @@ const [mainVideo, ...sideVideos] = latestVideoRows.map((v) => localizeVideo(v, l
 
     <div aria-labelledby="pubs-h">
       <SectionHead id="pubs-h" title={t(lang, 'nav.publications')} moreHref={localize(lang, '/publications')} moreLabel={t(lang, 'home.allPublications')} />
-      <div class="grid grid-cols-2 gap-5 sm:grid-cols-3">
-        {publications.map((pub) => <BookCover pub={pub} lang={lang} />)}
-      </div>
+      {publications.length === 0 ? (
+        <p class="border-t-[3px] border-black py-4 text-grey">{t(lang, 'pub.empty')}</p>
+      ) : (
+        <ul class="grid grid-cols-2 gap-5 sm:grid-cols-3">
+          {publications.map((pub) => <li><BookCover pub={pub} lang={lang} level="h3" /></li>)}
+        </ul>
+      )}
     </div>
   </div>
 </section>

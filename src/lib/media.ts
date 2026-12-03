@@ -16,10 +16,14 @@ const IMAGE_TYPES = {
 
 type ImageExt = keyof typeof IMAGE_TYPES;
 
-export type MediaFolder = 'news' | 'gallery';
+export type MediaFolder = 'news' | 'gallery' | 'publications';
 
 /** Keys this site creates: <folder>/<uuid>.<ext>. Anything else is never served. */
-export const MEDIA_KEY = /^(news|gallery)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|avif)$/;
+export const MEDIA_KEY =
+  /^(?:(?:news|gallery|publications)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|png|webp|avif)|publications\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf)$/;
+
+/** Publications can be large; Cloudflare refuses request bodies over 100 MB. */
+export const MAX_PDF_BYTES = 95 * 1024 * 1024;
 
 export function mediaUrl(key: string): string {
   return `/media/${key}`;
@@ -63,4 +67,43 @@ export async function deleteMedia(key: string): Promise<void> {
 export async function deleteMediaMany(keys: string[]): Promise<void> {
   const valid = [...new Set(keys.filter((k) => k && MEDIA_KEY.test(k)))];
   for (let i = 0; i < valid.length; i += 1000) await env.MEDIA.delete(valid.slice(i, i + 1000));
+}
+
+export type PdfUploadResult = { ok: true; key: string; bytes: number } | { ok: false; status: number; error: string };
+
+/**
+ * Stream a PDF from the request body straight into R2 (it is never held in memory whole),
+ * then check its first bytes and remove it again if it isn't a PDF.
+ */
+export async function storePdf(request: Request): Promise<PdfUploadResult> {
+  const length = Number(request.headers.get('content-length') ?? '');
+  if (!Number.isSafeInteger(length) || length <= 0 || !request.body) {
+    return { ok: false, status: 411, error: 'No file was received. Try again.' };
+  }
+  if (length > MAX_PDF_BYTES) {
+    return { ok: false, status: 413, error: 'The PDF is larger than 95 MB. Make it smaller (for example with "Reduce file size" or "Optimise PDF") and try again.' };
+  }
+
+  const key = `publications/${crypto.randomUUID()}.pdf`;
+  try {
+    // R2 needs to know the length of a streamed upload up front.
+    const fixed = new FixedLengthStream(length);
+    const piping = request.body.pipeTo(fixed.writable);
+    await Promise.all([
+      env.MEDIA.put(key, fixed.readable, {
+        httpMetadata: { contentType: 'application/pdf', cacheControl: 'public, max-age=31536000, immutable' },
+      }),
+      piping,
+    ]);
+  } catch {
+    await env.MEDIA.delete(key).catch(() => {});
+    return { ok: false, status: 400, error: 'The upload was interrupted. Try again.' };
+  }
+  const head = await env.MEDIA.get(key, { range: { offset: 0, length: 1024 } });
+  const start = head ? new TextDecoder().decode(await head.arrayBuffer()) : '';
+  if (!start.includes('%PDF-')) {
+    await env.MEDIA.delete(key);
+    return { ok: false, status: 415, error: 'This file isn’t a PDF. Choose a PDF file.' };
+  }
+  return { ok: true, key, bytes: length };
 }

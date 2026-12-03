@@ -1,0 +1,69 @@
+---
+import TitleBand from './TitleBand.astro';
+import BookCover from './BookCover.astro';
+import { t, localize, type Lang } from '../i18n';
+import { localizePublication, type PublicationRow, type StateCount } from '../lib/publications';
+import type { StateInfo } from '../data/states';
+
+interface Props {
+  lang: Lang;
+  items: PublicationRow[];
+  page: number;
+  pages: number;
+  states: StateCount[];
+  /** The state being shown, if any. */
+  current: StateInfo | null;
+}
+
+const { lang, items, page, pages, states, current } = Astro.props;
+const pubs = items.map((p) => localizePublication(p, lang));
+const base = localize(lang, '/publications');
+const listHref = (n: number) => {
+  const params = new URLSearchParams();
+  if (current) params.set('state', current.code);
+  if (n > 1) params.set('page', String(n));
+  const query = params.toString();
+  return query ? `${base}?${query}` : base;
+};
+const name = (s: StateInfo) => (lang === 'hi' ? s.hi : s.en);
+const total = states.reduce((sum, s) => sum + s.count, 0);
+---
+
+<TitleBand lang={lang} title={t(lang, 'nav.publications')} otherTitle={t(lang === 'en' ? 'hi' : 'en', 'nav.publications')} intro={t(lang, 'pub.intro')} />
+
+<div class="wrap py-14">
+  {states.length > 1 && (
+    <form method="get" action={base} class="pub-filter mb-10 flex flex-wrap items-center gap-3">
+      <label for="state" class="text-[1.1rem] font-semibold">{t(lang, 'pub.filter')}</label>
+      <select id="state" name="state" class="min-w-[16rem] max-w-full rounded-[2px] border-2 border-black bg-white px-3 py-2 text-[1.05rem] font-semibold">
+        <option value="">{t(lang, 'pub.allStates')} ({total})</option>
+        {states.map((s) => <option value={s.code} selected={current?.code === s.code}>{name(s)} ({s.count})</option>)}
+      </select>
+      <button type="submit" class="rounded-[2px] bg-black px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red">{t(lang, 'pub.show')}</button>
+    </form>
+  )}
+
+  {current && (
+    <h2 class="mb-8 text-[1.8rem] leading-tight font-extrabold [font-stretch:85%]">{t(lang, 'pub.statePubs').replace('{state}', name(current))}</h2>
+  )}
+
+  {pubs.length === 0 ? (
+    <p class="text-[1.2rem]">{t(lang, 'pub.empty')}</p>
+  ) : (
+    <ul class="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
+      {pubs.map((pub) => <li><BookCover lang={lang} pub={pub} level={current ? 'h3' : 'h2'} showState={!current} /></li>)}
+    </ul>
+  )}
+
+  {pages > 1 && (
+    <nav aria-label={t(lang, 'pub.pagination')} class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-6">
+      <div class="min-w-[10rem]">
+        {page > 1 && <a href={listHref(page - 1)} rel="prev" class="font-bold text-red underline-offset-4 hover:underline">← {t(lang, 'pub.newer')}</a>}
+      </div>
+      <p class="text-grey">{t(lang, 'news.pageOf').replace('{n}', String(page)).replace('{total}', String(pages))}</p>
+      <div class="min-w-[10rem] text-right">
+        {page < pages && <a href={listHref(page + 1)} rel="next" class="font-bold text-red underline-offset-4 hover:underline">{t(lang, 'pub.older')} →</a>}
+      </div>
+    </nav>
+  )}
+</div>

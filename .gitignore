@@ -31,3 +31,6 @@ worker-configuration.d.ts
 
 # personal Claude Code settings
 .claude/settings.local.json
+
+# PDF.js run-time files, copied from node_modules by scripts/copy-pdfjs-assets.mjs
+public/pdfjs/

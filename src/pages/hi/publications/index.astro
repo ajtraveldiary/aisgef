@@ -1,0 +1,35 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import PublicationList from '../../../components/PublicationList.astro';
+import NotFound from '../../../components/NotFound.astro';
+import { t } from '../../../i18n';
+import { listPublishedPublications, listPublicationStates, stateFromUrl } from '../../../lib/publications';
+import { pageFromUrl } from '../../../lib/news';
+import { stateName } from '../../../data/states';
+
+const lang = 'hi';
+const page = pageFromUrl(Astro.url);
+const state = stateFromUrl(Astro.url);
+const [result, states] = page && state !== null
+  ? await Promise.all([listPublishedPublications(page, state?.code ?? null), listPublicationStates()])
+  : [null, []];
+const found = page !== null && result !== null && (page === 1 || page <= result.pages);
+if (!found) Astro.response.status = 404;
+
+const params = new URLSearchParams();
+if (state) params.set('state', state.code);
+if (page && page > 1) params.set('page', String(page));
+const search = params.size > 0 ? `?${params}` : '';
+const stateLabel = state ? stateName(state.code, lang) : '';
+const title = [t(lang, 'nav.publications'), stateLabel].filter(Boolean).join(': ') + (page && page > 1 ? ` (${page})` : '');
+---
+
+{found ? (
+  <Layout lang={lang} title={title} description={t(lang, 'pub.intro')} search={search}>
+    <PublicationList lang={lang} items={result!.items} page={page!} pages={result!.pages} states={states} current={state ?? null} />
+  </Layout>
+) : (
+  <Layout lang={lang} title={t(lang, 'nf.title')}>
+    <NotFound lang={lang} />
+  </Layout>
+)}

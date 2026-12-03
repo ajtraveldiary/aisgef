@@ -1,37 +1,37 @@
 ---
-import { pick, localize, t, type Lang } from '../i18n';
-import type { Publication } from '../data/sample-home';
+import { localize, t, type Lang } from '../i18n';
+import type { LocalizedPublication } from '../lib/publications';
 
 interface Props {
-  pub: Publication;
+  pub: LocalizedPublication;
   lang: Lang;
+  /** Heading level for the title inside lists; omit for a plain link label. */
+  level?: 'h2' | 'h3';
+  /** Show which state published it (off in a list already filtered to one state). */
+  showState?: boolean;
 }
 
-const { pub, lang } = Astro.props;
-
-const styles = {
-  red: 'bg-red text-white',
-  black: 'bg-black text-white',
-  white: 'bg-white text-red outline-2 -outline-offset-2 outline-red',
-} as const;
-
-const coverTitle = pick(pub.coverTitle, lang);
-const coverTitleLang = /[ऀ-ॿ]/.test(coverTitle) ? 'hi' : 'en';
+const { pub, lang, level, showState = true } = Astro.props;
+const Title = level ?? 'span';
+const pages = pub.pages === 1 ? t(lang, 'pub.page1') : `${pub.pages} ${t(lang, 'pub.pages')}`;
+const docNote = pub.docLang === lang ? '' : t(lang, `pub.in.${pub.docLang}` as const);
 ---
 
-<a href={localize(lang, `/publications/${pub.slug}`)} class="group block">
-  <div
-    class:list={[
-      'flex aspect-[3/4.2] flex-col justify-between p-4 shadow-[inset_6px_0_0_rgb(0_0_0/0.18)] transition-transform duration-200 group-hover:-translate-y-1',
-      styles[pub.coverStyle],
-    ]}
-    aria-hidden="true"
-  >
-    <strong lang={coverTitleLang} class="type-placard text-[1.55rem] uppercase">{coverTitle}</strong>
-    <small class="text-sm">{pick(pub.coverNote, lang)}</small>
+<article class="group relative">
+  <div class="aspect-[3/4.2] overflow-hidden bg-oxblood shadow-[inset_6px_0_0_rgb(0_0_0/0.18),4px_4px_0_rgb(0_0_0/0.12)] transition-transform duration-200 group-hover:-translate-y-1">
+    {pub.cover ? (
+      <img src={pub.cover.src} alt="" width={pub.cover.width ?? undefined} height={pub.cover.height ?? undefined}
+        class="h-full w-full object-cover object-top" loading="lazy" decoding="async" />
+    ) : (
+      <div class="flex h-full flex-col justify-between bg-red p-4 text-white" aria-hidden="true">
+        <strong lang={pub.titleLang !== lang ? pub.titleLang : undefined} class="type-placard line-clamp-5 text-[1.4rem] uppercase">{pub.title}</strong>
+        <small class="text-sm">{pub.date.slice(0, 4)}</small>
+      </div>
+    )}
   </div>
-  <span class="mt-2.5 block leading-snug font-semibold group-hover:text-red" lang={pick(pub.title, lang) === pub.title.en && lang === 'hi' ? 'en' : undefined}>
-    {pick(pub.title, lang)}
-  </span>
-  <span class="text-[0.9rem] text-grey">PDF, {pub.pages} {t(lang, 'pub.pages')}</span>
-</a>
+  <Title lang={pub.titleLang !== lang ? pub.titleLang : undefined} class="mt-2.5 block leading-snug font-semibold group-hover:text-red">
+    <a href={localize(lang, `/publications/${pub.slug}`)} class="after:absolute after:inset-0">{pub.title}</a>
+  </Title>
+  {showState && !pub.state.national && <span class="block text-[0.9rem] font-semibold text-red">{pub.state.name}</span>}
+  <span class="block text-[0.9rem] text-grey">PDF, {pages}{docNote && ` · ${docNote}`}</span>
+</article>

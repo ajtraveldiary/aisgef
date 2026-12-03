@@ -1,0 +1,82 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { listAllPublications, DOC_LANGS } from '../../../lib/admin-publications';
+import { mediaUrl } from '../../../lib/media';
+import { formatDate } from '../../../i18n';
+import { STATES, getState, stateName } from '../../../data/states';
+
+const all = await listAllPublications();
+const stateFilter = getState(Astro.url.searchParams.get('state') ?? '')?.code ?? '';
+const items = stateFilter ? all.filter((p) => p.state === stateFilter) : all;
+const usedStates = STATES.filter((s) => all.some((p) => p.state === s.code));
+const deleted = Astro.url.searchParams.get('deleted');
+---
+
+<AdminLayout title="Publications">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="type-heading text-[2.6rem]">Publications</h1>
+      <p class="mt-2 max-w-[44rem] text-grey">Charters, bulletins and booklets as PDFs, read on the website in a book reader. Newest first.</p>
+    </div>
+    <a href="/admin/publications/new" class="rounded-[2px] bg-red px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">New publication</a>
+  </div>
+
+  {deleted && (
+    <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">Publication deleted.</p>
+  )}
+
+  {usedStates.length > 1 && (
+    <form method="get" class="mt-6 flex max-w-[64rem] flex-wrap items-center gap-3">
+      <label for="state-filter" class="font-semibold">Show</label>
+      <select id="state-filter" name="state" class="rounded border border-[#BDB8B8] bg-white px-3 py-2" onchange="this.form.submit()">
+        <option value="">All ({all.length})</option>
+        {usedStates.map((s) => <option value={s.code} selected={stateFilter === s.code}>{s.en} ({all.filter((p) => p.state === s.code).length})</option>)}
+      </select>
+      <noscript><button type="submit" class="rounded-[2px] bg-black px-4 pt-2 pb-1.5 font-semibold text-white">Show</button></noscript>
+    </form>
+  )}
+
+  {items.length === 0 ? (
+    <div class="mt-6 max-w-[64rem] rounded border border-rule bg-white p-6">
+      <p class="font-semibold">No publications yet.</p>
+      <p class="mt-1 text-grey">Create a publication, then upload its PDF. Visitors see it once it is published and has a PDF.</p>
+    </div>
+  ) : (
+    <div class="mt-6 max-w-[64rem] overflow-x-auto rounded border border-rule bg-white">
+      <table class="w-full text-left">
+        <thead class="border-b-2 border-black text-[0.95rem]">
+          <tr>
+            <th scope="col" class="px-4 py-3"><span class="sr-only">Cover</span></th>
+            <th scope="col" class="px-4 py-3">Publication</th>
+            <th scope="col" class="px-4 py-3">Published by</th>
+            <th scope="col" class="px-4 py-3">Date</th>
+            <th scope="col" class="px-4 py-3">PDF</th>
+            <th scope="col" class="px-4 py-3">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-rule">
+          {items.map((p) => (
+            <tr>
+              <td class="w-20 px-4 py-3">
+                {p.cover_key ? <img src={mediaUrl(p.cover_key)} alt="" class="w-12 border border-rule" loading="lazy" /> : <span class="block aspect-[3/4.2] w-12 bg-[#EEE]"></span>}
+              </td>
+              <td class="px-4 py-3">
+                <a href={`/admin/publications/${p.slug}`} class="font-semibold text-red hover:underline">{p.title_en}</a>
+                {p.title_hi ? <span lang="hi" class="block text-[0.95rem]">{p.title_hi}</span> : <span class="block text-[0.9rem] text-grey">No Hindi title</span>}
+                <span class="block text-[0.9rem] text-grey">In {DOC_LANGS.find((l) => l.value === p.doc_lang)?.label ?? 'English'}</span>
+              </td>
+              <td class="px-4 py-3 text-[0.95rem]">{stateName(p.state, 'en')}</td>
+              <td class="px-4 py-3 whitespace-nowrap text-[0.95rem]"><time datetime={p.pub_date}>{formatDate(p.pub_date, 'en')}</time></td>
+              <td class="px-4 py-3 text-[0.95rem]">{p.pdf_key ? `${p.page_count} pages` : <span class="font-semibold text-[#8A5A00]">Missing</span>}</td>
+              <td class="px-4 py-3">
+                {!p.published ? <span class="font-semibold text-[#8A5A00]">Draft</span>
+                  : !p.pdf_key ? <span class="font-semibold text-[#8A5A00]">Published, but hidden until it has a PDF</span>
+                  : 'Published'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</AdminLayout>

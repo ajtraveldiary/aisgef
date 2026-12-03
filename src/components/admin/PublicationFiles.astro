@@ -1,0 +1,239 @@
+---
+import { mediaUrl, MAX_PDF_BYTES } from '../../lib/media';
+import { formatBytes } from '../../lib/publications';
+import type { AdminPublicationRow } from '../../lib/admin-publications';
+
+interface Props {
+  pub: AdminPublicationRow;
+}
+
+const { pub } = Astro.props;
+const pdf = pub.pdf_key ? mediaUrl(pub.pdf_key) : '';
+const cover = pub.cover_key ? mediaUrl(pub.cover_key) : '';
+const button = 'inline-block cursor-pointer rounded-[2px] px-5 pt-2.5 pb-2 font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-red';
+---
+
+<section
+  aria-labelledby="files-h"
+  class="pub-files mt-6 max-w-[64rem] rounded border border-rule bg-white p-6"
+  data-base={`/admin/publications/${pub.slug}`}
+  data-pdf={pdf}
+  data-custom-cover={pub.cover_custom === 1 && cover ? '1' : ''}
+  data-max-bytes={MAX_PDF_BYTES}
+>
+  <h2 id="files-h" class="text-[1.3rem] font-bold">PDF and cover</h2>
+
+  <div class="mt-4 grid gap-6 sm:grid-cols-[11rem_1fr]">
+    <div>
+      {cover ? (
+        <img src={cover} alt="Current cover" width={pub.cover_width ?? undefined} height={pub.cover_height ?? undefined}
+          class="w-44 border border-rule shadow-[4px_4px_0_rgb(0_0_0/0.12)]" />
+      ) : (
+        <div class="grid aspect-[3/4.2] w-44 place-items-center border-2 border-dashed border-[#BDB8B8] p-3 text-center text-[0.95rem] text-grey">No cover yet</div>
+      )}
+    </div>
+
+    <div>
+      {pdf ? (
+        <p>
+          <strong>PDF:</strong> {pub.page_count} {pub.page_count === 1 ? 'page' : 'pages'}, {formatBytes(pub.pdf_bytes, 'en')}.
+          <a href={pdf} target="_blank" rel="noopener" class="ml-1 font-semibold text-red underline">Open the PDF</a>
+        </p>
+      ) : (
+        <p class="font-semibold text-[#8A5A00]">No PDF yet. Visitors can’t see this publication until it has one.</p>
+      )}
+      <p class="mt-1 text-[0.95rem] text-grey">
+        {!cover ? 'The cover is made from page 1 of the PDF when you upload it.'
+          : pub.cover_custom ? 'The cover is an image you uploaded. A new PDF keeps it.'
+          : 'The cover is made from page 1 of the PDF.'}
+      </p>
+
+      <div class="mt-4 flex flex-wrap gap-3">
+        <label class={`${button} bg-red text-white hover:bg-red-dark`}>
+          {pdf ? 'Replace the PDF' : 'Choose the PDF'}
+          <input type="file" accept="application/pdf,.pdf" class="pdf-input sr-only" />
+        </label>
+        <label class={`${button} border-2 border-black pt-2 pb-1.5 hover:bg-black hover:text-white`}>
+          Upload your own cover
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" class="cover-input sr-only" />
+        </label>
+        {pdf && pub.cover_custom === 1 && (
+          <button type="button" class={`page1-cover ${button} border-2 border-black pt-2 pb-1.5 hover:bg-black hover:text-white`}>Use page 1 as the cover</button>
+        )}
+      </div>
+      <p class="mt-2 text-[0.95rem] text-grey">
+        PDF files up to 95 MB. Large scanned PDFs load slowly on phones: if you can, save them with "Reduce file size" first.
+        Cover images are made smaller in your browser before upload.
+      </p>
+
+      <div class="progress-box mt-4 hidden">
+        <progress class="h-3 w-full max-w-[28rem] accent-red" max="100" value="0"></progress>
+      </div>
+      <p class="files-status mt-2 font-semibold" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { loadPdfJs, DOCUMENT_OPTIONS, canvasToImage } from '../../scripts/pdfjs';
+  import type { PDFDocumentProxy } from 'pdfjs-dist';
+
+  const root = document.querySelector<HTMLElement>('.pub-files');
+  if (root) {
+    const base = root.dataset.base!;
+    const maxBytes = Number(root.dataset.maxBytes);
+    const hasCustomCover = root.dataset.customCover === '1';
+    const status = root.querySelector<HTMLElement>('.files-status')!;
+    const progressBox = root.querySelector<HTMLElement>('.progress-box')!;
+    const progress = root.querySelector<HTMLProgressElement>('progress')!;
+    const controls = root.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, button');
+    let busy = false;
+
+    window.addEventListener('beforeunload', (e) => {
+      if (busy) e.preventDefault();
+    });
+
+    const say = (text: string, kind: 'busy' | 'ok' | 'error' = 'busy') => {
+      status.textContent = text;
+      status.className = 'files-status mt-2 font-semibold ' + { busy: '', ok: 'text-[#1E7A3C]', error: 'text-red' }[kind];
+    };
+    const setBusy = (on: boolean) => {
+      busy = on;
+      controls.forEach((c) => (c.disabled = on));
+      root.querySelectorAll('label').forEach((l) => l.classList.toggle('opacity-50', on));
+    };
+    const loginExpired = (s: number) => s === 401 || s === 403;
+
+    /** Draw a page of the PDF about 1000 px wide, for the cover. */
+    async function renderCover(doc: PDFDocumentProxy) {
+      const page = await doc.getPage(1);
+      const viewport = page.getViewport({ scale: 1000 / page.getViewport({ scale: 1 }).width });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      await page.render({ canvas, viewport }).promise;
+      return { blob: await canvasToImage(canvas, 0.85), width: canvas.width, height: canvas.height };
+    }
+
+    async function sendCover(cover: { blob: Blob; width: number; height: number }, custom: boolean) {
+      const body = new FormData();
+      body.append('cover', cover.blob, 'cover');
+      body.append('width', String(cover.width));
+      body.append('height', String(cover.height));
+      body.append('custom', custom ? '1' : '0');
+      const res = await fetch(`${base}/cover`, { method: 'POST', body, credentials: 'same-origin' });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(loginExpired(res.status) ? 'Your login has expired. Reload the page and sign in again.' : data.error || 'The cover could not be saved.');
+    }
+
+    /** Upload with XMLHttpRequest, because fetch can't report upload progress. */
+    function sendPdf(file: File, pages: number) {
+      return new Promise<void>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', `${base}/pdf`);
+        xhr.setRequestHeader('content-type', 'application/pdf');
+        xhr.setRequestHeader('x-page-count', String(pages));
+        xhr.upload.addEventListener('progress', (e) => {
+          if (!e.lengthComputable) return;
+          const pct = Math.round((e.loaded / e.total) * 100);
+          progress.value = pct;
+          say(`Uploading the PDF… ${pct}%`);
+        });
+        xhr.addEventListener('load', () => {
+          if (xhr.status >= 200 && xhr.status < 300) return resolve();
+          let error = 'The upload failed. Try again.';
+          try {
+            error = (JSON.parse(xhr.responseText) as { error?: string }).error || error;
+          } catch {}
+          reject(new Error(loginExpired(xhr.status) ? 'Your login has expired. Reload the page and sign in again.' : error));
+        });
+        xhr.addEventListener('error', () => reject(new Error('The connection dropped. Try again.')));
+        xhr.send(file);
+      });
+    }
+
+    function readError(err: unknown) {
+      const name = (err as { name?: string })?.name;
+      if (name === 'PasswordException') return 'This PDF is protected with a password. Save a copy without the password and try again.';
+      if (name === 'InvalidPDFException') return 'This file isn’t a readable PDF. Open it on your computer to check it, then try again.';
+      return err instanceof Error ? err.message : 'Something went wrong. Try again.';
+    }
+
+    async function run(task: () => Promise<string>) {
+      setBusy(true);
+      try {
+        say(await task(), 'ok');
+        setBusy(false);
+        setTimeout(() => window.location.assign(window.location.pathname), 900);
+      } catch (err) {
+        say(readError(err), 'error');
+        progressBox.classList.add('hidden');
+        setBusy(false);
+      }
+    }
+
+    root.querySelector<HTMLInputElement>('.pdf-input')!.addEventListener('change', (e) => {
+      const input = e.currentTarget as HTMLInputElement;
+      const file = input.files?.[0];
+      input.value = '';
+      if (!file) return;
+      if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) return say('Choose a PDF file.', 'error');
+      if (file.size > maxBytes) return say('The PDF is larger than 95 MB. Make it smaller and try again.', 'error');
+
+      run(async () => {
+        say('Reading the PDF…');
+        const pdfjs = await loadPdfJs();
+        const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), ...DOCUMENT_OPTIONS });
+        const doc = await task.promise;
+        const pages = doc.numPages;
+        const cover = hasCustomCover ? null : await renderCover(doc);
+        await task.destroy();
+
+        progress.value = 0;
+        progressBox.classList.remove('hidden');
+        await sendPdf(file, pages);
+        if (cover) {
+          say('Saving the cover…');
+          await sendCover(cover, false);
+        }
+        return `PDF saved: ${pages} ${pages === 1 ? 'page' : 'pages'}.`;
+      });
+    });
+
+    root.querySelector<HTMLInputElement>('.cover-input')!.addEventListener('change', (e) => {
+      const input = e.currentTarget as HTMLInputElement;
+      const file = input.files?.[0];
+      input.value = '';
+      if (!file) return;
+      run(async () => {
+        say('Preparing the cover…');
+        let bitmap: ImageBitmap;
+        try {
+          bitmap = await createImageBitmap(file);
+        } catch {
+          throw new Error('This browser can’t read this image. Save it as JPEG and try again.');
+        }
+        const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        await sendCover({ blob: await canvasToImage(canvas, 0.85), width: canvas.width, height: canvas.height }, true);
+        return 'Cover saved.';
+      });
+    });
+
+    root.querySelector<HTMLButtonElement>('.page1-cover')?.addEventListener('click', () => {
+      run(async () => {
+        say('Making the cover from page 1…');
+        const pdfjs = await loadPdfJs();
+        const task = pdfjs.getDocument({ url: root.dataset.pdf!, ...DOCUMENT_OPTIONS });
+        const cover = await renderCover(await task.promise);
+        await task.destroy();
+        await sendCover(cover, false);
+        return 'Cover saved.';
+      });
+    });
+  }
+</script>

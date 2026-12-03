@@ -27,20 +27,3 @@ export const demands: Bilingual[] = [
   { en: 'Release all pending dearness allowance arrears.', hi: 'महँगाई भत्ते का सारा बकाया जारी करो।' },
   { en: 'Set up the next pay commission on time.', hi: 'अगला वेतन आयोग समय पर गठित करो।' },
 ];
-
-export type Publication = {
-  slug: string;
-  title: Bilingual;
-  coverTitle: Bilingual;
-  coverNote: Bilingual;
-  pages: number;
-  coverStyle: 'red' | 'black' | 'white';
-  /** Language the document itself is written in. */
-  docLang: 'en' | 'hi';
-};
-
-export const publications: Publication[] = [
-  { slug: 'charter-of-demands-2026', title: { en: 'Charter of demands 2026', hi: 'माँग-पत्र 2026' }, coverTitle: { en: 'Charter of demands', hi: 'माँग-पत्र' }, coverNote: { en: '2026', hi: '2026' }, pages: 24, coverStyle: 'red', docLang: 'en' },
-  { slug: 'bulletin-2026-11', title: { en: 'Federation bulletin, November 2026', hi: 'महासंघ बुलेटिन, नवंबर 2026' }, coverTitle: { en: 'Federation bulletin', hi: 'महासंघ बुलेटिन' }, coverNote: { en: 'November 2026', hi: 'नवंबर 2026' }, pages: 16, coverStyle: 'black', docLang: 'en' },
-  { slug: 'pension-guide', title: { en: 'Pension: a guide for employees', hi: 'पेंशन: कर्मचारियों के लिए मार्गदर्शिका' }, coverTitle: { en: 'पेंशन मार्गदर्शिका' }, coverNote: { en: 'In Hindi', hi: 'हिंदी में' }, pages: 32, coverStyle: 'white', docLang: 'hi' },
-];
