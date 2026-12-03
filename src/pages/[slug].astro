@@ -1,0 +1,22 @@
+---
+import Layout from '../layouts/Layout.astro';
+import StaticPage from '../components/StaticPage.astro';
+import NotFound from '../components/NotFound.astro';
+import { t } from '../i18n';
+import { getPage, listPages, localizePage } from '../lib/pages';
+
+const lang = 'en';
+const page = await getPage(Astro.params.slug ?? '');
+const siblings = page ? await listPages() : [];
+if (!page) Astro.response.status = 404;
+---
+
+{page ? (
+  <Layout lang={lang} title={localizePage(page, lang).title} description={localizePage(page, lang).intro}>
+    <StaticPage lang={lang} page={page} siblings={siblings} />
+  </Layout>
+) : (
+  <Layout lang={lang} title={t(lang, 'nf.title')}>
+    <NotFound lang={lang} />
+  </Layout>
+)}

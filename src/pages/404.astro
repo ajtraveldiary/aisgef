@@ -1,0 +1,14 @@
+---
+import Layout from '../layouts/Layout.astro';
+import NotFound from '../components/NotFound.astro';
+import { t, langFromUrl } from '../i18n';
+
+// Render on demand so the page can tell /hi/... requests apart and answer in Hindi.
+export const prerender = false;
+
+const lang = langFromUrl(Astro.url);
+---
+
+<Layout lang={lang} title={t(lang, 'nf.title')}>
+  <NotFound lang={lang} />
+</Layout>

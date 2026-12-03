@@ -17,9 +17,8 @@ export default defineConfig({
     routing: {
       prefixDefaultLocale: false,
     },
-    fallback: {
-      hi: 'en',
-    },
+    // No route-level `fallback`: it turns every Hindi 404 into the English page.
+    // Missing Hindi text falls back to English field by field instead (see src/i18n.ts, src/lib/pages.ts).
   },
 
   vite: {

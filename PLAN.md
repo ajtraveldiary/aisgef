@@ -72,10 +72,11 @@ Large uploads (PDFs and photos) go **directly from the browser to R2** through s
 2. ✅ Made three mockups (`design/mockups/`). **Chosen: A, Placard.** The current campaign is the hero, set as a bilingual placard on full red.
 3. ✅ Design tokens locked in `src/styles/global.css`: Anek Latin + Anek Devanagari (self-hosted), red `#9F121B`, oxblood `#5E0A10`, marigold `#F4B41A`, white, black.
 
-### Phase 2: Public site skeleton
-1. Layout: header with menu, language switcher (EN / हिंदी), footer.
-2. Static pages (About, History, Contact) reading from D1, using placeholder content for now.
-3. English/Hindi routing and translated menu labels.
+### Phase 2: Public site skeleton ✅ (2026-12-03)
+1. ✅ Layout: header with menu, language switcher (EN / हिंदी), footer (built in Phase 1).
+2. ✅ Static pages (About, History, Contact) read from the D1 `pages` table (`migrations/0002_pages.sql`). Placeholder text is shown in dashed yellow boxes until admins replace it.
+3. ✅ English/Hindi routing (`/slug`, `/hi/slug`), translated labels, and a notice when a page has no Hindi text yet.
+4. ✅ Bilingual "page not found" page with a real 404 status.
 
 ### Phase 3: Admin panel + Google login
 1. Set up Cloudflare Access with Google as the login provider, protecting `/admin/*` on workers.dev.

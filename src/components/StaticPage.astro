@@ -1,0 +1,66 @@
+---
+import { t, localize, formatDate, type Lang } from '../i18n';
+import { localizePage, type PageRow, type PageLink } from '../lib/pages';
+
+interface Props {
+  lang: Lang;
+  page: PageRow;
+  siblings: PageLink[];
+}
+
+const { lang, page, siblings } = Astro.props;
+const p = localizePage(page, lang);
+const other: Lang = lang === 'en' ? 'hi' : 'en';
+const showOtherTitle = p.otherTitle && p.otherTitle !== p.title;
+---
+
+<!-- Title band: same placard voice as the homepage, one step quieter -->
+<section class="bg-red pt-12 pb-14 text-white">
+  <div class="wrap">
+    <h1>
+      <span class:list={['block', lang === 'en' ? 'type-heading text-[clamp(2.6rem,7vw,5.6rem)] leading-[0.95]' : 'text-[clamp(2.4rem,6.4vw,5rem)] leading-[1.12] font-extrabold [font-stretch:80%]']}>
+        {p.title}
+      </span>
+      {showOtherTitle && (
+        <span lang={other} class:list={['mt-2 block', other === 'hi' ? 'text-[clamp(1.5rem,3.4vw,2.6rem)] leading-tight font-bold [font-stretch:85%]' : 'type-heading text-[clamp(1.4rem,3vw,2.4rem)]']}>
+          {p.otherTitle}
+        </span>
+      )}
+    </h1>
+    {p.intro && <p class="mt-6 max-w-[40rem] text-[1.2rem] leading-normal">{p.intro}</p>}
+  </div>
+</section>
+
+<div class="wrap grid gap-12 py-14 lg:grid-cols-[1fr_16rem]">
+  <article class="min-w-0">
+    {p.bodyLang !== lang && (
+      <p class="mb-8 border-l-4 border-marigold bg-[#FFF6DD] px-4 py-3">{t(lang, 'page.noHindi')}</p>
+    )}
+    <div class="prose-page" lang={p.bodyLang !== lang ? p.bodyLang : undefined} set:html={p.body} />
+    <p class="mt-12 border-t border-rule pt-4 text-[0.95rem] text-grey">
+      {t(lang, 'page.updated')}: <time datetime={p.updatedAt.replace(' ', 'T') + 'Z'}>{formatDate(p.updatedAt.replace(' ', 'T') + 'Z', lang, 'long')}</time>
+    </p>
+  </article>
+
+  {siblings.length > 1 && (
+    <aside aria-labelledby="section-nav-h" class="lg:sticky lg:top-6 lg:self-start">
+      <h2 id="section-nav-h" class="border-b-[3px] border-black pb-2 font-bold">{t(lang, 'footer.federation')}</h2>
+      <ul>
+        {siblings.map((s) => {
+          const current = s.slug === page.slug;
+          return (
+            <li class="border-b border-rule">
+              <a
+                href={localize(lang, `/${s.slug}`)}
+                aria-current={current ? 'page' : undefined}
+                class="block py-3 font-semibold hover:text-red aria-[current=page]:text-red aria-[current=page]:before:mr-2 aria-[current=page]:before:inline-block aria-[current=page]:before:h-2.5 aria-[current=page]:before:w-2.5 aria-[current=page]:before:bg-red"
+              >
+                {(lang === 'hi' && s.title_hi) || s.title_en}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </aside>
+  )}
+</div>

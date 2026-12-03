@@ -1,0 +1,29 @@
+---
+import { t, localize, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const other: Lang = lang === 'en' ? 'hi' : 'en';
+---
+
+<section class="bg-red pt-16 pb-20 text-white">
+  <div class="wrap">
+    <p class="type-placard text-[clamp(5rem,18vw,13rem)] text-white/25" aria-hidden="true">404</p>
+    <h1 class="mt-2 lg:-mt-4">
+      <span class:list={['block', lang === 'en' ? 'type-placard text-[clamp(2.8rem,8vw,6.5rem)] uppercase' : 'text-[clamp(2.6rem,7vw,5.6rem)] leading-[1.1] font-extrabold [font-stretch:80%]']}>
+        {t(lang, 'nf.title')}
+      </span>
+      <span lang={other} class:list={['mt-2 block', other === 'hi' ? 'text-[clamp(1.6rem,4vw,3rem)] leading-tight font-bold [font-stretch:85%]' : 'type-placard text-[clamp(1.4rem,3.4vw,2.6rem)] uppercase']}>
+        {t(other, 'nf.title')}
+      </span>
+    </h1>
+    <p class="mt-8 max-w-[36rem] text-[1.2rem]">{t(lang, 'nf.text')}</p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href={localize(lang, '/')} class="rounded-[2px] bg-white px-6 pt-3.5 pb-3 font-bold text-red hover:bg-marigold hover:text-black">{t(lang, 'nf.home')}</a>
+      <a href={localize(lang, '/contact')} class="rounded-[2px] border-2 border-white px-6 pt-3 pb-2.5 font-bold hover:bg-white/10">{t(lang, 'nf.contact')}</a>
+    </div>
+  </div>
+</section>

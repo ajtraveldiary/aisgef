@@ -39,6 +39,12 @@ export const ui = {
     'video.play': 'Play video',
     'footer.federation': 'Federation',
     'footer.readWatch': 'Read and watch',
+    'page.updated': 'Last updated',
+    'page.noHindi': 'This page is not yet available in Hindi. The English version is shown below.',
+    'nf.title': 'Page not found',
+    'nf.text': "The page you're looking for doesn't exist or has moved.",
+    'nf.home': 'Go to the homepage',
+    'nf.contact': 'Contact the federation',
   },
   hi: {
     'org.name': 'अखिल भारतीय राज्य सरकारी कर्मचारी महासंघ',
@@ -66,6 +72,12 @@ export const ui = {
     'video.play': 'वीडियो चलाएँ',
     'footer.federation': 'महासंघ',
     'footer.readWatch': 'पढ़ें और देखें',
+    'page.updated': 'अंतिम अपडेट',
+    'page.noHindi': 'यह पृष्ठ अभी हिंदी में उपलब्ध नहीं है। नीचे अंग्रेज़ी संस्करण दिखाया गया है।',
+    'nf.title': 'पृष्ठ नहीं मिला',
+    'nf.text': 'आप जिस पृष्ठ को खोज रहे हैं वह मौजूद नहीं है या हटा दिया गया है।',
+    'nf.home': 'मुख्य पृष्ठ पर जाएँ',
+    'nf.contact': 'महासंघ से संपर्क करें',
   },
 } as const;
 
