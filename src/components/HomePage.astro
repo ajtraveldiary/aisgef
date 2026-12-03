@@ -65,15 +65,15 @@ const [mainVideo, ...sideVideos] = videos;
 </section>
 
 <!-- Charter of demands: a genuinely numbered list -->
-<section aria-labelledby="charter-h" class="scroll-mt-4 bg-oxblood py-12 text-white">
-  <div class="wrap grid gap-8 lg:grid-cols-[220px_1fr]">
-    <h2 id="charter-h" class="text-[1.6rem] leading-tight font-bold [font-stretch:85%]">
+<section aria-labelledby="charter-h" class="scroll-mt-4 bg-oxblood py-8 text-white sm:py-12">
+  <div class="wrap grid gap-4 sm:gap-8 lg:grid-cols-[220px_1fr]">
+    <h2 id="charter-h" class="text-[1.4rem] leading-tight font-bold [font-stretch:85%] sm:text-[1.6rem]">
       {t(lang, 'home.charter')}
-      <span lang={otherLang} class="mt-1 block text-[1.2rem] font-medium opacity-85">{t(otherLang, 'home.charter')}</span>
+      <span lang={otherLang} class="mt-1 block text-[1.05rem] font-medium opacity-85 sm:text-[1.2rem]">{t(otherLang, 'home.charter')}</span>
     </h2>
-    <ol class="charter grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-5">
+    <ol class="charter grid grid-cols-1 sm:grid-cols-2 sm:gap-6 lg:grid-cols-5">
       {demands.map((d) => (
-        <li class="border-t border-white/35 pt-3 leading-snug">{pick(d, lang)}</li>
+        <li class="border-t border-white/35 py-2.5 leading-snug sm:pt-3 sm:pb-0">{pick(d, lang)}</li>
       ))}
     </ol>
   </div>
@@ -148,17 +148,30 @@ const [mainVideo, ...sideVideos] = videos;
   .charter {
     counter-reset: demand;
   }
+  /* Phones: number sits beside the demand, so the list stays short */
   .charter li {
     counter-increment: demand;
+    display: grid;
+    grid-template-columns: 2rem 1fr;
+    align-items: baseline;
   }
   .charter li::before {
     content: counter(demand);
-    display: block;
-    margin-bottom: 0.4rem;
     font-weight: 800;
     font-stretch: 75%;
-    font-size: 2.4rem;
+    font-size: 1.6rem;
     line-height: 1;
+  }
+  /* Wider screens: big number above, in columns */
+  @media (min-width: 40rem) {
+    .charter li {
+      display: block;
+    }
+    .charter li::before {
+      display: block;
+      margin-bottom: 0.4rem;
+      font-size: 2.4rem;
+    }
   }
   .play {
     position: absolute;

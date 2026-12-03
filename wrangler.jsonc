@@ -17,8 +17,8 @@
 	// Fill these in from Zero Trust after creating the Access application (docs/ADMIN-SETUP.md).
 	// While either is empty, /admin refuses everyone.
 	"vars": {
-		"ACCESS_TEAM_DOMAIN": "",
-		"ACCESS_AUD": ""
+		"ACCESS_TEAM_DOMAIN": "abhijithpyd.cloudflareaccess.com",
+		"ACCESS_AUD": "b651e83b262124f36b8b46e770b386f906b3e8291f66bc8cc6cc4aebd76cae58"
 	},
 	// Content database: news, albums, videos, publications, pages
 	"d1_databases": [

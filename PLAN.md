@@ -78,9 +78,9 @@ Large uploads (PDFs and photos) go **directly from the browser to R2** through s
 3. ✅ English/Hindi routing (`/slug`, `/hi/slug`), translated labels, and a notice when a page has no Hindi text yet.
 4. ✅ Bilingual "page not found" page with a real 404 status.
 
-### Phase 3: Admin panel + Google login (code done 2026-12-03; waiting on Access setup)
-1. ⏳ Set up Cloudflare Access with Google as the login provider, protecting `/admin` and `/admin/*` on workers.dev. Steps: `docs/ADMIN-SETUP.md`.
-2. ⏳ Add the admin email allowlist in the Access policy (emails still needed).
+### Phase 3: Admin panel + Google login ✅ (2026-12-03)
+1. ✅ Cloudflare Access with Google as the login provider protects `/admin` and `/admin/*` on workers.dev (team `abhijithpyd.cloudflareaccess.com`). Steps: `docs/ADMIN-SETUP.md`.
+2. ✅ The admin email allowlist is in the Access policy `Admins`.
 3. ✅ The Worker verifies the Access token on every `/admin` request (`src/lib/auth.ts`, `src/middleware.ts`) and refuses everyone until `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are set.
 4. ✅ Admin dashboard with sidebar (News, Gallery, Videos, Publications, Messages marked "soon" until Phase 4).
 5. ✅ Page editor: create and edit pages in English and Hindi with a rich-text editor (Tiptap); HTML is cleaned on save (`src/lib/sanitize.ts`); pages can be hidden; each save records who made it (`migrations/0003_page_editor.sql`).
@@ -110,7 +110,6 @@ Large uploads (PDFs and photos) go **directly from the browser to R2** through s
 
 ## Still needed from you
 1. **Full organization name**: what AISGEF stands for. This goes in the header, page titles and SEO.
-2. **Admin Google emails**: who should be able to log in.
-3. **Hindi translations**: will admins type Hindi themselves, or do you want a **"Translate to Hindi" button** in admin that fills in a draft with Cloudflare Workers AI, for an admin to review?
-4. **GitHub account**: for the code repository and auto-deploys.
-5. **Design inputs** (Phase 1): logo, colors, reference sites.
+2. **Hindi translations**: will admins type Hindi themselves, or do you want a **"Translate to Hindi" button** in admin that fills in a draft with Cloudflare Workers AI, for an admin to review?
+3. **GitHub account**: for the code repository and auto-deploys.
+4. **Design inputs** (Phase 1): logo, colors, reference sites.
