@@ -1,0 +1,289 @@
+---
+import FieldError from './FieldError.astro';
+import { LINK_FIELDS, type OrgInput, type OrgFieldErrors } from '../../lib/admin-organisations';
+import { mediaUrl } from '../../lib/media';
+import { STATES } from '../../data/states';
+
+interface Props {
+  mode: 'create' | 'edit';
+  values: OrgInput;
+  errors?: OrgFieldErrors;
+  logoKey?: string;
+  logoLost?: boolean;
+}
+
+const { mode, values, errors = {}, logoKey = '', logoLost = false } = Astro.props;
+
+const labels: Record<string, string> = {
+  slug: 'Web address',
+  state: 'State',
+  short_name: 'Short name',
+  name_en: 'Full name in English',
+  name_hi: 'Full name in Hindi',
+  about_en: 'About, in English',
+  about_hi: 'About, in Hindi',
+  founded: 'Year founded',
+  address: 'Office address',
+  phone: 'Phone',
+  email: 'Email',
+  logo: 'Logo',
+  ...Object.fromEntries(LINK_FIELDS.map((l) => [l.key, l.label])),
+};
+const errorList = Object.entries(errors).filter(([, msg]) => msg) as [string, string][];
+const inputClass = 'mt-1.5 block w-full rounded border border-[#BDB8B8] bg-white px-3 py-2 focus:border-black aria-[invalid=true]:border-red';
+const invalid = (field: keyof OrgFieldErrors) => (errors[field] ? 'true' : undefined);
+const described = (field: keyof OrgFieldErrors, hint?: string) =>
+  [hint, errors[field] ? `${field}-error` : ''].filter(Boolean).join(' ') || undefined;
+const optional = '<span class="font-normal text-grey">(optional)</span>';
+---
+
+<form method="post" enctype="multipart/form-data" class="admin-form mt-6 max-w-[56rem]" novalidate>
+  {errorList.length > 0 && (
+    <div role="alert" tabindex="-1" class="error-summary mb-8 border-l-4 border-red bg-white p-5">
+      <h2 class="text-[1.2rem] font-bold">Nothing was saved. Fix {errorList.length === 1 ? 'this' : 'these'} first:</h2>
+      <ul class="mt-2 list-disc pl-5">
+        {errorList.map(([field, msg]) => <li><a href={`#${field === 'logo' ? 'logo-file' : field}`} class="text-red underline">{labels[field]}: {msg}</a></li>)}
+      </ul>
+      {logoLost && <p class="mt-3">The logo you chose was not saved either. Choose it again before saving.</p>}
+    </div>
+  )}
+
+  <fieldset class="rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">Name and state</legend>
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div>
+        <label for="short_name" class="font-semibold">{labels.short_name}</label>
+        <p id="short_name-hint" class="text-[0.95rem] text-grey">As members know it, for example "FSETO". Shown in the menu.</p>
+        <input id="short_name" name="short_name" value={values.short_name} required maxlength="30" autocomplete="off"
+          aria-invalid={invalid('short_name')} aria-describedby={described('short_name', 'short_name-hint')} class={inputClass} />
+        <FieldError field="short_name" errors={errors} />
+      </div>
+      <div>
+        <label for="state" class="font-semibold">{labels.state}</label>
+        <p id="state-hint" class="text-[0.95rem] text-grey">Where it works. Its page is listed under this state.</p>
+        <select id="state" name="state" aria-invalid={invalid('state')} aria-describedby={described('state', 'state-hint')} class={inputClass}>
+          <option value="" selected={values.state === ''}>Choose…</option>
+          <optgroup label="States">
+            {STATES.filter((s) => s.kind === 'state').map((s) => <option value={s.code} selected={values.state === s.code}>{s.en}</option>)}
+          </optgroup>
+          <optgroup label="Union territories">
+            {STATES.filter((s) => s.kind === 'ut').map((s) => <option value={s.code} selected={values.state === s.code}>{s.en}</option>)}
+          </optgroup>
+        </select>
+        <FieldError field="state" errors={errors} />
+      </div>
+    </div>
+    <div class="mt-5">
+      <label for="name_en" class="font-semibold">{labels.name_en}</label>
+      <p id="name_en-hint" class="text-[0.95rem] text-grey">For example "Federation of State Employees' and Teachers' Organisations".</p>
+      <input id="name_en" name="name_en" value={values.name_en} required maxlength="200"
+        aria-invalid={invalid('name_en')} aria-describedby={described('name_en', 'name_en-hint')} class={inputClass} />
+      <FieldError field="name_en" errors={errors} />
+    </div>
+    <div class="mt-5">
+      <label for="name_hi" class="font-semibold">{labels.name_hi} <Fragment set:html={optional} /></label>
+      <input id="name_hi" name="name_hi" value={values.name_hi} lang="hi" maxlength="200"
+        aria-invalid={invalid('name_hi')} aria-describedby={described('name_hi')} class={inputClass} />
+      <FieldError field="name_hi" errors={errors} />
+    </div>
+    <div class="mt-5">
+      <label for="founded" class="font-semibold">{labels.founded} <Fragment set:html={optional} /></label>
+      <input id="founded" name="founded" value={values.founded} inputmode="numeric" maxlength="4" autocomplete="off"
+        aria-invalid={invalid('founded')} aria-describedby={described('founded')} class={inputClass + ' max-w-[8rem]'} />
+      <FieldError field="founded" errors={errors} />
+    </div>
+  </fieldset>
+
+  <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">About the organisation</legend>
+    <p class="text-[0.95rem] text-grey">A few paragraphs: who it represents, its history and main struggles. Leave a blank line between paragraphs. Both optional; an empty Hindi text shows the English one.</p>
+    <div class="mt-4">
+      <label for="about_en" class="font-semibold">{labels.about_en}</label>
+      <textarea id="about_en" name="about_en" rows="7" maxlength="5000" aria-invalid={invalid('about_en')} aria-describedby={described('about_en')} class={inputClass}>{values.about_en}</textarea>
+      <FieldError field="about_en" errors={errors} />
+    </div>
+    <div class="mt-5">
+      <label for="about_hi" class="font-semibold">{labels.about_hi}</label>
+      <textarea id="about_hi" name="about_hi" rows="7" lang="hi" maxlength="5000" aria-invalid={invalid('about_hi')} aria-describedby={described('about_hi')} class={inputClass}>{values.about_hi}</textarea>
+      <FieldError field="about_hi" errors={errors} />
+    </div>
+  </fieldset>
+
+  <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">Contact details</legend>
+    <p class="text-[0.95rem] text-grey">All optional. Shown on the organisation's page; use the office's details, not personal ones.</p>
+    <div class="mt-4">
+      <label for="address" class="font-semibold">{labels.address}</label>
+      <textarea id="address" name="address" rows="3" maxlength="500" aria-invalid={invalid('address')} aria-describedby={described('address')} class={inputClass}>{values.address}</textarea>
+      <FieldError field="address" errors={errors} />
+    </div>
+    <div class="mt-5 grid gap-5 sm:grid-cols-2">
+      <div>
+        <label for="phone" class="font-semibold">{labels.phone}</label>
+        <input id="phone" name="phone" type="tel" value={values.phone} maxlength="60" aria-invalid={invalid('phone')} aria-describedby={described('phone')} class={inputClass} />
+        <FieldError field="phone" errors={errors} />
+      </div>
+      <div>
+        <label for="email" class="font-semibold">{labels.email}</label>
+        <input id="email" name="email" type="email" value={values.email} maxlength="120" aria-invalid={invalid('email')} aria-describedby={described('email')} class={inputClass} />
+        <FieldError field="email" errors={errors} />
+      </div>
+      {LINK_FIELDS.map((l) => (
+        <div>
+          <label for={l.key} class="font-semibold">{l.label}</label>
+          <input id={l.key} name={l.key} type="url" value={values[l.key]} maxlength="300" placeholder={l.example} spellcheck="false"
+            aria-invalid={invalid(l.key)} aria-describedby={described(l.key)} class={inputClass} />
+          <FieldError field={l.key} errors={errors} />
+        </div>
+      ))}
+    </div>
+  </fieldset>
+
+  <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">{labels.logo}</legend>
+    <p class="text-[0.95rem] text-grey">Optional. A square logo or emblem works best; PNG with a transparent background is fine. Without one, the short name is shown.</p>
+    {logoKey && (
+      <div class="mt-4 flex flex-wrap items-start gap-4">
+        <img src={mediaUrl(logoKey)} alt="Current logo" class="h-24 w-24 rounded border border-rule object-contain p-1" />
+        <div class="flex items-start gap-3">
+          <input id="remove_logo" name="remove_logo" type="checkbox" class="mt-1 h-5 w-5 accent-red" />
+          <label for="remove_logo" class="font-semibold">Remove this logo</label>
+        </div>
+      </div>
+    )}
+    <div class="mt-4">
+      <label for="logo-file" class="font-semibold">{logoKey ? 'Replace with a new logo' : 'Choose a logo'}</label>
+      <p id="logo-hint" class="text-[0.95rem] text-grey">JPEG, PNG, WebP or AVIF.</p>
+      <input id="logo-file" name="logo" type="file" accept="image/jpeg,image/png,image/webp,image/avif"
+        aria-describedby={described('logo', 'logo-hint')} aria-invalid={invalid('logo')}
+        class="mt-1.5 block w-full text-[0.95rem] file:mr-3 file:rounded-[2px] file:border-0 file:bg-black file:px-4 file:py-2 file:font-semibold file:text-white" />
+      <input type="hidden" name="logo_width" value="" />
+      <input type="hidden" name="logo_height" value="" />
+      <p class="logo-status mt-2 text-[0.95rem] text-grey" role="status"></p>
+      <img class="logo-preview mt-2 hidden h-24 w-24 rounded border border-rule object-contain p-1" alt="Preview of the chosen logo" />
+      <FieldError field="logo" errors={errors} />
+    </div>
+  </fieldset>
+
+  <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">Settings</legend>
+    <div>
+      {mode === 'create' ? (
+        <>
+          <label for="slug" class="font-semibold">{labels.slug}</label>
+          <p id="slug-hint" class="text-[0.95rem] text-grey">Filled in from the short name. Lowercase English letters, numbers and hyphens. It can't be changed later.</p>
+          <div class="mt-1.5 flex items-center gap-1">
+            <span class="text-grey">/affiliates/<span class="slug-state">{values.state || 'state'}</span>/</span>
+            <input id="slug" name="slug" value={values.slug} maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off" spellcheck="false"
+              aria-describedby={described('slug', 'slug-hint')} aria-invalid={invalid('slug')} class={inputClass + ' mt-0 max-w-[20rem]'} />
+          </div>
+          <FieldError field="slug" errors={errors} />
+        </>
+      ) : (
+        <p><span class="font-semibold">{labels.slug}:</span> /affiliates/{values.state}/{values.slug}</p>
+      )}
+    </div>
+    <div class="mt-5 flex items-start gap-3">
+      <input id="published" name="published" type="checkbox" checked={values.published === 1} class="mt-1 h-5 w-5 accent-red" aria-describedby="published-hint" />
+      <div>
+        <label for="published" class="font-semibold">Published</label>
+        <p id="published-hint" class="text-[0.95rem] text-grey">Untick to keep it as a draft: hidden from visitors and from the menu.</p>
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="sticky bottom-0 mt-6 flex flex-wrap items-center gap-4 border-t border-rule bg-[#F6F5F4]/95 py-4 backdrop-blur">
+    <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">
+      {mode === 'create' ? 'Create organisation' : 'Save changes'}
+    </button>
+    <a href="/admin/affiliates" class="font-semibold underline-offset-4 hover:underline">Cancel</a>
+  </div>
+</form>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('.admin-form');
+
+  let dirty = false;
+  form?.addEventListener('input', () => (dirty = true));
+  form?.addEventListener('submit', () => (dirty = false));
+  window.addEventListener('beforeunload', (e) => {
+    if (dirty) e.preventDefault();
+  });
+  document.querySelector<HTMLElement>('.error-summary')?.focus();
+
+  // Fill the web address from the short name until the admin edits it, and show the chosen state in it.
+  const shortName = form?.querySelector<HTMLInputElement>('#short_name');
+  const slug = form?.querySelector<HTMLInputElement>('#slug');
+  if (shortName && slug) {
+    let touched = slug.value !== '';
+    slug.addEventListener('input', () => (touched = slug.value !== ''));
+    shortName.addEventListener('input', () => {
+      if (touched) return;
+      slug.value = shortName.value.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
+    });
+  }
+  // (HTMLSelectElement clashes with the Workers types here, so the value is read through a plain element type.)
+  const stateSelect = form?.querySelector<HTMLElement & { value: string }>('#state');
+  const slugState = form?.querySelector<HTMLElement>('.slug-state');
+  stateSelect?.addEventListener('change', () => {
+    if (slugState) slugState.textContent = stateSelect.value || 'state';
+  });
+
+  // Shrink the logo in the browser before upload: longest side 600 px, WebP keeps transparency.
+  const MAX_SIDE = 600;
+  const fileInput = form?.querySelector<HTMLInputElement>('#logo-file');
+  const status = form?.querySelector<HTMLElement>('.logo-status');
+  const preview = form?.querySelector<HTMLImageElement>('.logo-preview');
+  const widthField = form?.querySelector<HTMLInputElement>('input[name="logo_width"]');
+  const heightField = form?.querySelector<HTMLInputElement>('input[name="logo_height"]');
+  const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const toBlob = (canvas: HTMLCanvasElement, type: string) =>
+    new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.9));
+
+  fileInput?.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    widthField!.value = '';
+    heightField!.value = '';
+    preview!.classList.add('hidden');
+    status!.textContent = '';
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      status!.textContent = 'This file is too large. Choose an image under 10 MB.';
+      return;
+    }
+    submit!.disabled = true;
+    status!.textContent = 'Preparing the logo…';
+    try {
+      const bitmap = await createImageBitmap(file);
+      const original = { width: bitmap.width, height: bitmap.height };
+      const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+      const width = Math.round(bitmap.width * scale);
+      const height = Math.round(bitmap.height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d')!.drawImage(bitmap, 0, 0, width, height);
+      bitmap.close();
+      const blob = await toBlob(canvas, 'image/webp');
+      let finalFile = file;
+      // Keep the original when WebP isn't available (JPEG would lose a transparent background).
+      if (blob && blob.type === 'image/webp' && (blob.size < file.size || scale < 1)) {
+        finalFile = new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: blob.type });
+        const list = new DataTransfer();
+        list.items.add(finalFile);
+        fileInput.files = list.files;
+      }
+      const size = finalFile === file ? original : { width, height };
+      widthField!.value = String(size.width);
+      heightField!.value = String(size.height);
+      preview!.src = URL.createObjectURL(finalFile);
+      preview!.classList.remove('hidden');
+      status!.textContent = `Ready: ${size.width} × ${size.height} pixels, ${Math.max(1, Math.round(finalFile.size / 1024))} KB.`;
+    } catch {
+      status!.textContent = 'This image will be uploaded as it is.';
+    } finally {
+      submit!.disabled = false;
+    }
+  });
+</script>

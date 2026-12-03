@@ -1,0 +1,36 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import OrgForm from '../../../components/admin/OrgForm.astro';
+import { parseOrgForm, applyLogoUpload, createOrg, type OrgInput, type OrgFieldErrors } from '../../../lib/admin-organisations';
+
+let values: OrgInput = {
+  slug: '', state: '', short_name: '', name_en: '', name_hi: '', about_en: '', about_hi: '', founded: '',
+  address: '', phone: '', email: '', website: '', facebook: '', instagram: '', x: '', youtube: '', published: 0,
+};
+let errors: OrgFieldErrors = {};
+let logoLost = false;
+
+if (Astro.request.method === 'POST') {
+  const parsed = await parseOrgForm(await Astro.request.formData(), 'create');
+  values = parsed.input;
+  errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    const upload = await applyLogoUpload(parsed.logo);
+    if (upload.ok) {
+      const size = parsed.logo.kind === 'replace' ? parsed.logo : { width: null, height: null };
+      const id = await createOrg(values, upload.key, size, Astro.locals.admin!.email);
+      return Astro.redirect(`/admin/affiliates/${id}?created=1`, 303);
+    }
+    errors.logo = upload.error;
+  }
+  logoLost = parsed.logo.kind === 'replace';
+  Astro.response.status = 422;
+}
+---
+
+<AdminLayout title="Add an organisation">
+  <p><a href="/admin/affiliates" class="font-semibold text-red hover:underline">Affiliate organisations</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Add an organisation</h1>
+  <p class="mt-2 max-w-[44rem] text-grey">New organisations start as drafts. After saving you can add their office bearers, then tick "Published".</p>
+  <OrgForm mode="create" values={values} errors={errors} logoLost={logoLost} />
+</AdminLayout>

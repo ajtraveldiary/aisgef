@@ -1,25 +1,11 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro';
-import { listNationalExecutiveForAdmin, moveOfficeBearer } from '../../../lib/admin-office-bearers';
-import { mediaUrl } from '../../../lib/media';
-import { getState } from '../../../data/states';
+import OfficeBearerList from '../../../components/admin/OfficeBearerList.astro';
+import { listOfficeBearersForAdmin, moveFromForm, type OfficeBearerGroup } from '../../../lib/admin-office-bearers';
 
-// Order buttons: one form round the list, each arrow button sends "<id>:<direction>".
-if (Astro.request.method === 'POST') {
-  const [id, to] = String((await Astro.request.formData()).get('move') ?? '').split(':');
-  if (to !== 'up' && to !== 'down' && to !== 'top' && to !== 'bottom') return Astro.redirect('/admin/national-executive', 303);
-  await moveOfficeBearer(Number(id), to);
-  const n = encodeURIComponent(id);
-  // No #fragment here: Chrome drops keyboard focus after jumping to one; the script below scrolls instead.
-  return Astro.redirect(`/admin/national-executive?moved=${n}&to=${to}`, 303);
-}
-
-const people = await listNationalExecutiveForAdmin();
-const params = Astro.url.searchParams;
-const moved = Number(params.get('moved') ?? 0);
-const savedId = Number(params.get('saved') ?? 0);
-const saved = people.find((p) => p.id === savedId);
-const arrow = 'grid h-9 w-9 place-items-center rounded border border-[#BDB8B8] bg-white hover:border-black disabled:opacity-30 disabled:hover:border-[#BDB8B8]';
+const group: OfficeBearerGroup = { orgId: null, base: '/admin/national-executive', title: 'National Executive' };
+if (Astro.request.method === 'POST') return Astro.redirect(await moveFromForm(Astro.request, group), 303);
+const people = await listOfficeBearersForAdmin(null);
 ---
 
 <AdminLayout title="National Executive">
@@ -31,68 +17,7 @@ const arrow = 'grid h-9 w-9 place-items-center rounded border border-[#BDB8B8] b
         Put the office bearers first, then the other members.
       </p>
     </div>
-    <a href="/admin/national-executive/new" class="rounded-[2px] bg-red px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Add a member</a>
+    <a href={`${group.base}/new`} class="rounded-[2px] bg-red px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Add a member</a>
   </div>
-
-  {params.get('added') && <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">Member added at the end of the list.</p>}
-  {saved && <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">Changes to {saved.name_en} saved.</p>}
-  {params.get('deleted') && <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">Member removed.</p>}
-
-  {people.length === 0 ? (
-    <div class="mt-6 max-w-[64rem] rounded border border-rule bg-white p-6">
-      <p class="font-semibold">No members yet.</p>
-      <p class="mt-1 text-grey">Until someone is added, the page tells visitors the list will be published soon.</p>
-    </div>
-  ) : (
-    <form method="post" class="mt-6 max-w-[64rem]">
-      <ol class="divide-y divide-rule rounded border border-rule bg-white">
-        {people.map((p, i) => {
-          const state = getState(p.state);
-          return (
-            <li id={`member-${p.id}`} class:list={['flex scroll-mt-6 flex-wrap items-center gap-4 px-4 py-3', moved === p.id && 'bg-[#FFF6DD]']}>
-              <span class="w-6 text-right font-semibold text-grey">{i + 1}</span>
-              {p.photo_key
-                ? <img src={mediaUrl(p.photo_key)} alt="" loading="lazy" class="aspect-[4/5] w-12 rounded-sm border border-rule object-cover object-[50%_25%]" />
-                : <span class="block aspect-[4/5] w-12 rounded-sm bg-[#EEE]"></span>}
-              <div class="min-w-[12rem] flex-1">
-                <a href={`/admin/national-executive/${p.id}`} class="font-semibold text-red hover:underline">{p.name_en}</a>
-                {p.name_hi ? <span lang="hi" class="ml-2">{p.name_hi}</span> : <span class="ml-2 text-[0.9rem] text-grey">No Hindi name</span>}
-                <span class="block text-[0.95rem]">
-                  {p.post_en}{p.post_hi && <span lang="hi" class="text-grey">{` · ${p.post_hi}`}</span>}{state && state.kind !== 'national' && <span class="text-grey">{` · ${state.en}`}</span>}
-                </span>
-              </div>
-              {!p.published && <span class="font-semibold text-[#8A5A00]">Hidden</span>}
-              <div class="flex gap-1.5">
-                <button type="submit" name="move" value={`${p.id}:top`} class={arrow} disabled={i === 0} aria-label={`Move ${p.name_en} to the top`} title="Move to the top">
-                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 4h14M12 20V9m-5 5 5-5 5 5" /></svg>
-                </button>
-                <button type="submit" name="move" value={`${p.id}:up`} class={arrow} disabled={i === 0} aria-label={`Move ${p.name_en} up`} title="Move up">
-                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 20V5m-6 6 6-6 6 6" /></svg>
-                </button>
-                <button type="submit" name="move" value={`${p.id}:down`} class={arrow} disabled={i === people.length - 1} aria-label={`Move ${p.name_en} down`} title="Move down">
-                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 4v15m-6-6 6 6 6-6" /></svg>
-                </button>
-                <button type="submit" name="move" value={`${p.id}:bottom`} class={arrow} disabled={i === people.length - 1} aria-label={`Move ${p.name_en} to the bottom`} title="Move to the bottom">
-                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 20h14M12 4v11m-5-5 5 5 5-5" /></svg>
-                </button>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-    </form>
-  )}
+  <OfficeBearerList people={people} base={group.base} emptyNote="Until someone is added, the page tells visitors the list will be published soon." />
 </AdminLayout>
-
-<script>
-  // After a move, put keyboard focus back on the same arrow so the admin can keep pressing it.
-  const params = new URLSearchParams(location.search);
-  const id = Number(params.get('moved')) || 0;
-  if (id) {
-    const row = document.getElementById(`member-${id}`);
-    const to = ['up', 'down', 'top', 'bottom'].find((d) => d === params.get('to'));
-    const same = to ? row?.querySelector<HTMLButtonElement>(`button[value="${id}:${to}"]:not([disabled])`) : null;
-    row?.scrollIntoView({ block: 'center' });
-    (same ?? row?.querySelector<HTMLButtonElement>('button:not([disabled])'))?.focus({ preventScroll: true });
-  }
-</script>

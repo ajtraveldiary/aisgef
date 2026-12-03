@@ -3,6 +3,7 @@ import { sanitizeHtml, isEmptyHtml } from './sanitize';
 import { NEWS_SLUG, type NewsRow } from './news';
 import { storeImage, deleteMedia } from './media';
 import { slugify, isRealDate, readDimension } from './form-utils';
+import { readOrgField } from './admin-organisations';
 
 export { todayInIndia, slugify } from './form-utils';
 
@@ -19,6 +20,8 @@ export type NewsInput = {
   body_hi: string;
   cover_alt_en: string;
   cover_alt_hi: string;
+  /** Affiliate organisation the article is about; null = the federation's own news. */
+  org_id: number | null;
   published: number;
 };
 
@@ -80,6 +83,7 @@ export async function parseNewsForm(
     body_hi: await body('body_hi'),
     cover_alt_en: text('cover_alt_en'),
     cover_alt_hi: text('cover_alt_hi'),
+    org_id: (await readOrgField(form)).orgId,
     published: form.get('published') === 'on' ? 1 : 0,
   };
   if (isEmptyHtml(input.body_en)) input.body_en = '';
@@ -141,13 +145,13 @@ export async function createNews(
 ): Promise<void> {
   await env.DB.prepare(
     `INSERT INTO news (slug, news_date, title_en, title_hi, summary_en, summary_hi, body_en, body_hi,
-                       cover_key, cover_width, cover_height, cover_alt_en, cover_alt_hi, published, updated_by)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)`,
+                       cover_key, cover_width, cover_height, cover_alt_en, cover_alt_hi, published, updated_by, org_id)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)`,
   )
     .bind(
       input.slug, input.news_date, input.title_en, input.title_hi, input.summary_en, input.summary_hi,
       input.body_en, input.body_hi, coverKey ?? '', coverKey ? size.width : null, coverKey ? size.height : null,
-      input.cover_alt_en, input.cover_alt_hi, input.published, email,
+      input.cover_alt_en, input.cover_alt_hi, input.published, email, input.org_id,
     )
     .run();
 }
@@ -170,13 +174,13 @@ export async function updateNews(
     `UPDATE news SET news_date = ?2, title_en = ?3, title_hi = ?4, summary_en = ?5, summary_hi = ?6,
             body_en = ?7, body_hi = ?8, cover_key = ?9, cover_width = ?10, cover_height = ?11,
             cover_alt_en = ?12, cover_alt_hi = ?13, published = ?14,
-            updated_at = datetime('now'), updated_by = ?15
+            updated_at = datetime('now'), updated_by = ?15, org_id = ?16
       WHERE id = ?1`,
   )
     .bind(
       existing.id, input.news_date, input.title_en, input.title_hi, input.summary_en, input.summary_hi,
       input.body_en, input.body_hi, key, width, height,
-      key ? input.cover_alt_en : '', key ? input.cover_alt_hi : '', input.published, email,
+      key ? input.cover_alt_en : '', key ? input.cover_alt_hi : '', input.published, email, input.org_id,
     )
     .run();
 

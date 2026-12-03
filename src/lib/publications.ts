@@ -25,12 +25,18 @@ export type PublicationRow = {
   cover_custom: number;
   allow_download: number;
   updated_at: string;
+  org_id: number | null;
+  /** Short name and slug of its organisation, when that is published. */
+  org_short: string | null;
+  org_slug: string | null;
 };
 
 export const PUBLICATIONS_PER_PAGE = 24;
 
 export const PUBLICATION_COLUMNS = `id, slug, pub_date, title_en, title_hi, description_en, description_hi, doc_lang, state,
-  pdf_key, pdf_bytes, page_count, cover_key, cover_width, cover_height, cover_custom, allow_download, updated_at`;
+  pdf_key, pdf_bytes, page_count, cover_key, cover_width, cover_height, cover_custom, allow_download, updated_at, org_id,
+  (SELECT o.short_name FROM organisations o WHERE o.id = org_id AND o.published = 1) AS org_short,
+  (SELECT o.slug FROM organisations o WHERE o.id = org_id AND o.published = 1) AS org_slug`;
 
 // Visitors only see published publications that have a PDF.
 const VISIBLE = `published = 1 AND pdf_key != ''`;
@@ -54,6 +60,16 @@ export async function latestPublications(limit: number, excludeSlug = '', state:
       ORDER BY pub_date DESC, id DESC LIMIT ?1`,
   )
     .bind(limit, excludeSlug, state)
+    .all<PublicationRow>();
+  return results;
+}
+
+/** An organisation's visible publications, newest first. */
+export async function listOrgPublications(orgId: number, limit: number): Promise<PublicationRow[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT ${PUBLICATION_COLUMNS} FROM publications WHERE ${VISIBLE} AND org_id = ?2 ORDER BY pub_date DESC, id DESC LIMIT ?1`,
+  )
+    .bind(limit, orgId)
     .all<PublicationRow>();
   return results;
 }
@@ -99,6 +115,8 @@ export type LocalizedPublication = {
   descriptionLang: Lang;
   docLang: DocLang;
   state: { code: string; name: string; national: boolean };
+  /** The affiliate organisation that published it, if any. */
+  org: { name: string; href: string } | null;
   pages: number;
   size: string;
   pdf: string;
@@ -120,6 +138,7 @@ export function localizePublication(p: PublicationRow, lang: Lang): LocalizedPub
     descriptionLang: descHi || !hi ? lang : 'en',
     docLang: p.doc_lang,
     state: { code: p.state, name: stateName(p.state, lang), national: p.state === NATIONAL || !getState(p.state) },
+    org: p.org_short && p.org_slug ? { name: p.org_short, href: `/affiliates/${p.state}/${p.org_slug}` } : null,
     pages: p.page_count,
     size: formatBytes(p.pdf_bytes, lang),
     pdf: mediaUrl(p.pdf_key),

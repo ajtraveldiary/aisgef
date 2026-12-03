@@ -1,0 +1,33 @@
+---
+import type { AdminOfficeBearerRow, OfficeBearerGroup } from '../../lib/admin-office-bearers';
+import { mediaUrl } from '../../lib/media';
+
+interface Props {
+  person: AdminOfficeBearerRow;
+  group: OfficeBearerGroup;
+}
+
+const { person, group } = Astro.props;
+const back = `${group.base}/${person.id}`;
+---
+
+<p><a href={back} class="font-semibold text-red hover:underline">Back to {person.name_en}</a></p>
+<h1 class="type-heading mt-1 text-[2.6rem]">Remove {person.name_en}?</h1>
+
+<div class="mt-6 max-w-[44rem] rounded border border-rule bg-white p-6">
+  <div class="flex flex-wrap items-start gap-5">
+    {person.photo_key && <img src={mediaUrl(person.photo_key)} alt="" class="aspect-[4/5] w-20 border border-rule object-cover object-[50%_25%]" />}
+    <div class="min-w-[14rem] flex-1">
+      <p class="text-[1.2rem] font-semibold">{person.name_en}</p>
+      <p class="mt-1 text-grey">{person.post_en}</p>
+    </div>
+  </div>
+  <p class="mt-4">{person.name_en} and their photo will be removed from {group.title}. This can’t be undone.</p>
+  {person.published === 1 && (
+    <p class="mt-2 text-grey">To hide them for now instead, open their details, untick "Show on the website" and save.</p>
+  )}
+  <form method="post" class="mt-6 flex flex-wrap items-center gap-4">
+    <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Remove</button>
+    <a href={back} class="font-semibold underline-offset-4 hover:underline">Keep them</a>
+  </form>
+</div>

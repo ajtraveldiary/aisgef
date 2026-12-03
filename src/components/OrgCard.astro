@@ -1,0 +1,30 @@
+---
+import { localize, type Lang } from '../i18n';
+import type { LocalizedOrgSummary } from '../lib/organisations';
+
+interface Props {
+  lang: Lang;
+  org: LocalizedOrgSummary;
+  level?: 'h2' | 'h3';
+  showState?: boolean;
+}
+
+const { lang, org, level = 'h3', showState = false } = Astro.props;
+const Title = level;
+---
+
+<article class="group relative flex items-start gap-4 border-t-[3px] border-black pt-4">
+  {org.logo ? (
+    <img src={org.logo.src} alt="" width={org.logo.width ?? undefined} height={org.logo.height ?? undefined} loading="lazy" decoding="async"
+      class="h-16 w-16 shrink-0 object-contain" />
+  ) : (
+    <span aria-hidden="true" class="type-placard grid h-16 w-16 shrink-0 place-items-center bg-red px-1 text-center text-[0.95rem] leading-none break-all text-white">{org.shortName.slice(0, 8)}</span>
+  )}
+  <div class="min-w-0">
+    <Title class="text-[1.25rem] leading-tight font-bold group-hover:text-red">
+      <a href={localize(lang, org.href)} class="after:absolute after:inset-0">{org.shortName}</a>
+    </Title>
+    <p lang={org.nameLang !== lang ? org.nameLang : undefined} class="mt-1 leading-snug">{org.name}</p>
+    {showState && <p class="mt-1 text-[0.95rem] font-semibold text-red">{org.stateName}</p>}
+  </div>
+</article>

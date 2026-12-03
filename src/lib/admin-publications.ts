@@ -3,6 +3,7 @@ import { PUBLICATION_COLUMNS, type PublicationRow, type DocLang } from './public
 import { storeImage, storePdf, deleteMedia, deleteMediaMany, mediaUrl } from './media';
 import { SLUG, SLUG_MAX, slugify, isRealDate, readDimension } from './form-utils';
 import { isStateCode, NATIONAL } from '../data/states';
+import { readOrgField } from './admin-organisations';
 
 export type AdminPublicationRow = PublicationRow & { published: number; updated_by: string };
 
@@ -15,6 +16,8 @@ export type PublicationInput = {
   description_hi: string;
   doc_lang: DocLang;
   state: string;
+  /** Affiliate organisation that published it; its state then wins over `state`. */
+  org_id: number | null;
   allow_download: number;
   published: number;
 };
@@ -60,6 +63,7 @@ export async function parsePublicationForm(
   const errors: PublicationFieldErrors = {};
   const docLang = text('doc_lang');
   const state = text('state');
+  const org = await readOrgField(form);
   const input: PublicationInput = {
     slug: mode === 'create' ? text('slug').toLowerCase() : existing!.slug,
     pub_date: text('pub_date'),
@@ -68,7 +72,8 @@ export async function parsePublicationForm(
     description_en: text('description_en'),
     description_hi: text('description_hi'),
     doc_lang: DOC_LANGS.some((l) => l.value === docLang) ? (docLang as DocLang) : 'en',
-    state: isStateCode(state) ? state : NATIONAL,
+    state: org.state ?? (isStateCode(state) ? state : NATIONAL),
+    org_id: org.orgId,
     allow_download: form.get('allow_download') === 'on' ? 1 : 0,
     published: form.get('published') === 'on' ? 1 : 0,
   };
@@ -95,22 +100,23 @@ export async function parsePublicationForm(
 
 export async function createPublication(input: PublicationInput, email: string): Promise<void> {
   await env.DB.prepare(
-    `INSERT INTO publications (slug, pub_date, title_en, title_hi, description_en, description_hi, doc_lang, state, allow_download, published, updated_by)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`,
+    `INSERT INTO publications (slug, pub_date, title_en, title_hi, description_en, description_hi, doc_lang, state, allow_download, published, updated_by, org_id)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`,
   )
     .bind(input.slug, input.pub_date, input.title_en, input.title_hi, input.description_en, input.description_hi,
-      input.doc_lang, input.state, input.allow_download, input.published, email)
+      input.doc_lang, input.state, input.allow_download, input.published, email, input.org_id)
     .run();
 }
 
 export async function updatePublication(pub: AdminPublicationRow, input: PublicationInput, email: string): Promise<void> {
   await env.DB.prepare(
     `UPDATE publications SET pub_date = ?2, title_en = ?3, title_hi = ?4, description_en = ?5, description_hi = ?6,
-            doc_lang = ?7, state = ?8, allow_download = ?9, published = ?10, updated_at = datetime('now'), updated_by = ?11
+            doc_lang = ?7, state = ?8, allow_download = ?9, published = ?10, updated_at = datetime('now'), updated_by = ?11,
+            org_id = ?12
       WHERE id = ?1`,
   )
     .bind(pub.id, input.pub_date, input.title_en, input.title_hi, input.description_en, input.description_hi,
-      input.doc_lang, input.state, input.allow_download, input.published, email)
+      input.doc_lang, input.state, input.allow_download, input.published, email, input.org_id)
     .run();
 }
 

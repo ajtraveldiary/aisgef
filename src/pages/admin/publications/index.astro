@@ -65,7 +65,7 @@ const deleted = Astro.url.searchParams.get('deleted');
                 {p.title_hi ? <span lang="hi" class="block text-[0.95rem]">{p.title_hi}</span> : <span class="block text-[0.9rem] text-grey">No Hindi title</span>}
                 <span class="block text-[0.9rem] text-grey">In {DOC_LANGS.find((l) => l.value === p.doc_lang)?.label ?? 'English'}</span>
               </td>
-              <td class="px-4 py-3 text-[0.95rem]">{stateName(p.state, 'en')}</td>
+              <td class="px-4 py-3 text-[0.95rem]">{stateName(p.state, 'en')}{p.org_short && <span class="block font-semibold">{p.org_short}</span>}</td>
               <td class="px-4 py-3 whitespace-nowrap text-[0.95rem]"><time datetime={p.pub_date}>{formatDate(p.pub_date, 'en')}</time></td>
               <td class="px-4 py-3 text-[0.95rem]">{p.pdf_key ? `${p.page_count} pages` : <span class="font-semibold text-[#8A5A00]">Missing</span>}</td>
               <td class="px-4 py-3">

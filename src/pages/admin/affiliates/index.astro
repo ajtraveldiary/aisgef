@@ -1,0 +1,68 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { listAllOrgs } from '../../../lib/admin-organisations';
+import { groupByState } from '../../../lib/organisations';
+import { mediaUrl } from '../../../lib/media';
+
+const orgs = await listAllOrgs();
+const groups = groupByState(orgs);
+const deleted = Astro.url.searchParams.get('deleted');
+---
+
+<AdminLayout title="Affiliate organisations">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="type-heading text-[2.6rem]">Affiliate organisations</h1>
+      <p class="mt-2 max-w-[44rem] text-grey">
+        The state organisations that belong to AISGEF, grouped by state. Each has a page with its profile, office bearers, publications and news,
+        and appears in the website's "Affiliate Organisations" menu once published.
+      </p>
+    </div>
+    <a href="/admin/affiliates/new" class="rounded-[2px] bg-red px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Add an organisation</a>
+  </div>
+
+  {deleted && <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">Organisation deleted.</p>}
+
+  {groups.length === 0 ? (
+    <div class="mt-6 max-w-[64rem] rounded border border-rule bg-white p-6">
+      <p class="font-semibold">No organisations yet.</p>
+      <p class="mt-1 text-grey">Add the first one. Until one is published, the website's Affiliate Organisations page says the list is coming soon.</p>
+    </div>
+  ) : (
+    <div class="mt-6 max-w-[64rem] overflow-x-auto rounded border border-rule bg-white">
+      <table class="w-full text-left">
+        <thead class="border-b-2 border-black text-[0.95rem]">
+          <tr>
+            <th scope="col" class="px-4 py-3"><span class="sr-only">Logo</span></th>
+            <th scope="col" class="px-4 py-3">Organisation</th>
+            <th scope="col" class="px-4 py-3">Office bearers</th>
+            <th scope="col" class="px-4 py-3">Publications</th>
+            <th scope="col" class="px-4 py-3">News</th>
+            <th scope="col" class="px-4 py-3">Status</th>
+          </tr>
+        </thead>
+        {groups.map((g) => (
+          <tbody class="divide-y divide-rule border-b border-rule">
+            <tr class="bg-[#F6F5F4]"><th scope="colgroup" colspan="6" class="px-4 py-2 text-[0.95rem]">{g.state.en}</th></tr>
+            {g.orgs.map((o) => (
+              <tr>
+                <td class="w-16 px-4 py-3">
+                  {o.logo_key ? <img src={mediaUrl(o.logo_key)} alt="" loading="lazy" class="h-10 w-10 object-contain" /> : <span class="block h-10 w-10 rounded-sm bg-[#EEE]"></span>}
+                </td>
+                <td class="px-4 py-3">
+                  <a href={`/admin/affiliates/${o.id}`} class="font-semibold text-red hover:underline">{o.short_name}</a>
+                  <span class="block text-[0.95rem]">{o.name_en}</span>
+                  {!o.name_hi && <span class="block text-[0.9rem] text-grey">No Hindi name</span>}
+                </td>
+                <td class="px-4 py-3"><a href={`/admin/affiliates/${o.id}/office-bearers`} class="font-semibold text-red hover:underline">{o.people === 0 ? 'Add' : o.people}</a></td>
+                <td class="px-4 py-3">{o.publications}</td>
+                <td class="px-4 py-3">{o.news}</td>
+                <td class="px-4 py-3">{o.published ? 'Published' : <span class="font-semibold text-[#8A5A00]">Draft</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    </div>
+  )}
+</AdminLayout>

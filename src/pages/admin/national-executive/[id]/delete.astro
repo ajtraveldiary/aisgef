@@ -1,36 +1,17 @@
 ---
 import AdminLayout from '../../../../layouts/AdminLayout.astro';
-import { getOfficeBearer, deleteOfficeBearer } from '../../../../lib/admin-office-bearers';
-import { mediaUrl } from '../../../../lib/media';
+import OfficeBearerDelete from '../../../../components/admin/OfficeBearerDelete.astro';
+import { getOfficeBearer, deleteOfficeBearer, type OfficeBearerGroup } from '../../../../lib/admin-office-bearers';
 
-const person = await getOfficeBearer(Astro.params.id);
-if (!person) return new Response('Member not found', { status: 404 });
-
+const group: OfficeBearerGroup = { orgId: null, base: '/admin/national-executive', title: 'National Executive' };
+const person = await getOfficeBearer(Astro.params.id, group.orgId);
+if (!person) return new Response('Not found', { status: 404 });
 if (Astro.request.method === 'POST') {
   await deleteOfficeBearer(person);
-  return Astro.redirect('/admin/national-executive?deleted=1', 303);
+  return Astro.redirect(`${group.base}?deleted=1`, 303);
 }
 ---
 
 <AdminLayout title={`Remove ${person.name_en}`}>
-  <p><a href={`/admin/national-executive/${person.id}`} class="font-semibold text-red hover:underline">Back to {person.name_en}</a></p>
-  <h1 class="type-heading mt-1 text-[2.6rem]">Remove this member?</h1>
-
-  <div class="mt-6 max-w-[44rem] rounded border border-rule bg-white p-6">
-    <div class="flex flex-wrap items-start gap-5">
-      {person.photo_key && <img src={mediaUrl(person.photo_key)} alt="" class="aspect-[4/5] w-20 border border-rule object-cover object-[50%_25%]" />}
-      <div class="min-w-[14rem] flex-1">
-        <p class="text-[1.2rem] font-semibold">{person.name_en}</p>
-        <p class="mt-1 text-grey">{person.post_en}</p>
-      </div>
-    </div>
-    <p class="mt-4">{person.name_en} and their photo will be removed from the National Executive. This can’t be undone.</p>
-    {person.published === 1 && (
-      <p class="mt-2 text-grey">To hide them for now instead, open their details, untick "Show on the website" and save.</p>
-    )}
-    <form method="post" class="mt-6 flex flex-wrap items-center gap-4">
-      <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Remove member</button>
-      <a href={`/admin/national-executive/${person.id}`} class="font-semibold underline-offset-4 hover:underline">Keep them</a>
-    </form>
-  </div>
+  <OfficeBearerDelete person={person} group={group} />
 </AdminLayout>

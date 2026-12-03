@@ -1,0 +1,52 @@
+---
+import TitleBand from './TitleBand.astro';
+import OrgCard from './OrgCard.astro';
+import { t, localize, type Lang } from '../i18n';
+import { groupByState, localizeOrgSummary, type OrgSummary } from '../lib/organisations';
+
+interface Props {
+  lang: Lang;
+  orgs: OrgSummary[];
+}
+
+const { lang, orgs } = Astro.props;
+const other: Lang = lang === 'en' ? 'hi' : 'en';
+const groups = groupByState(orgs);
+---
+
+<TitleBand lang={lang} title={t(lang, 'nav.affiliates')} otherTitle={t(other, 'nav.affiliates')} intro={t(lang, 'aff.intro')} />
+
+<div class="wrap py-14">
+  {groups.length === 0 ? (
+    <p class="max-w-[44rem] border-l-4 border-marigold bg-[#FFF6DD] px-4 py-3 text-[1.1rem]">{t(lang, 'aff.empty')}</p>
+  ) : (
+    <>
+      {/* Quick jump to a state when the list is long. */}
+      {groups.length > 4 && (
+        <nav aria-labelledby="jump-h" class="mb-12">
+          <h2 id="jump-h" class="sr-only">{t(lang, 'pub.filter')}</h2>
+          <ul class="flex flex-wrap gap-2">
+            {groups.map((g) => (
+              <li><a href={`#${g.state.code}`} class="block rounded-full border-[1.5px] border-black px-4 pt-1.5 pb-1 font-semibold hover:bg-black hover:text-white">{lang === 'hi' ? g.state.hi : g.state.en}</a></li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      <div class="space-y-14">
+        {groups.map((g) => {
+          const name = lang === 'hi' ? g.state.hi : g.state.en;
+          return (
+            <section id={g.state.code} aria-labelledby={`${g.state.code}-h`} class="scroll-mt-6">
+              <h2 id={`${g.state.code}-h`} class="type-heading text-[clamp(1.8rem,3.5vw,2.6rem)]">
+                <a href={localize(lang, `/affiliates/${g.state.code}`)} class="hover:text-red">{name}</a>
+              </h2>
+              <ul class="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+                {g.orgs.map((o) => <li><OrgCard lang={lang} org={localizeOrgSummary(o, lang)} /></li>)}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    </>
+  )}
+</div>

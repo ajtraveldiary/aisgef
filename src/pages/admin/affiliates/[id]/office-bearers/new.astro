@@ -1,0 +1,27 @@
+---
+import AdminLayout from '../../../../../layouts/AdminLayout.astro';
+import OfficeBearerForm from '../../../../../components/admin/OfficeBearerForm.astro';
+import { saveOfficeBearerForm, type OfficeBearerInput, type OfficeBearerFieldErrors } from '../../../../../lib/admin-office-bearers';
+import { getOrgForEdit, orgPeopleGroup } from '../../../../../lib/admin-organisations';
+
+const org = await getOrgForEdit(Astro.params.id);
+if (!org) return new Response('Organisation not found', { status: 404 });
+const group = orgPeopleGroup(org);
+// The state is left empty: on an organisation's own page it would only repeat the organisation's state.
+let values: OfficeBearerInput = { name_en: '', name_hi: '', post_en: '', post_hi: '', state: '', published: 1 };
+let errors: OfficeBearerFieldErrors = {};
+let photoLost = false;
+
+if (Astro.request.method === 'POST') {
+  const result = await saveOfficeBearerForm(Astro.request, group, Astro.locals.admin!.email);
+  if (result.done) return Astro.redirect(result.redirect, 303);
+  ({ values, errors, photoLost } = result);
+  Astro.response.status = 422;
+}
+---
+
+<AdminLayout title={`Add an office bearer of ${org.short_name}`}>
+  <p><a href={group.base} class="font-semibold text-red hover:underline">Office bearers of {org.short_name}</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Add an office bearer</h1>
+  <OfficeBearerForm mode="create" values={values} errors={errors} photoLost={photoLost} cancelHref={group.base} />
+</AdminLayout>

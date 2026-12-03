@@ -20,6 +20,12 @@ const notTranslated = lang === 'hi' && (bodyLang !== lang || n.titleLang !== lan
   <p slot="before" class="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-semibold">
     <a href={localize(lang, '/news')} class="underline underline-offset-4 hover:no-underline">{t(lang, 'nav.news')}</a>
     <span aria-hidden="true">·</span>
+    {n.org && (
+      <>
+        <a href={localize(lang, n.org.href)} class="underline underline-offset-4 hover:no-underline">{n.org.name}</a>
+        <span aria-hidden="true">·</span>
+      </>
+    )}
     <time datetime={n.date}>{formatDate(n.date, lang, 'long')}</time>
   </p>
 </TitleBand>

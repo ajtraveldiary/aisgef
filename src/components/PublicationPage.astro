@@ -29,6 +29,12 @@ const button = 'inline-flex items-center gap-2 rounded-[2px] px-6 pt-3 pb-2.5 fo
     <span aria-hidden="true">·</span>
     <a href={stateHref} class="underline underline-offset-4 hover:no-underline">{p.state.name}</a>
     <span aria-hidden="true">·</span>
+    {p.org && (
+      <>
+        <a href={localize(lang, p.org.href)} class="underline underline-offset-4 hover:no-underline">{p.org.name}</a>
+        <span aria-hidden="true">·</span>
+      </>
+    )}
     <time datetime={p.date}>{formatDate(p.date, lang, 'long')}</time>
     <span aria-hidden="true">·</span>
     <span>{t(lang, `pub.in.${p.docLang}` as const)}</span>

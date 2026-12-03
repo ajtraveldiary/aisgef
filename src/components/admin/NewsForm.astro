@@ -1,6 +1,8 @@
 ---
 import RichTextEditor from './RichTextEditor';
 import FieldError from './FieldError.astro';
+import OrgSelect from './OrgSelect.astro';
+import type { OrgOption } from '../../lib/admin-organisations';
 import type { NewsInput, NewsFieldErrors } from '../../lib/admin-news';
 import { mediaUrl } from '../../lib/media';
 
@@ -12,9 +14,10 @@ interface Props {
   coverKey?: string;
   /** True when the admin chose a photo but the form came back with errors, so it was not saved. */
   coverLost?: boolean;
+  orgs: OrgOption[];
 }
 
-const { mode, values, errors = {}, coverKey = '', coverLost = false } = Astro.props;
+const { mode, values, errors = {}, coverKey = '', coverLost = false, orgs } = Astro.props;
 
 const labels: Record<string, string> = {
   slug: 'Web address',
@@ -157,6 +160,11 @@ const invalid = (field: keyof NewsFieldErrors) => (errors[field] ? 'true' : unde
       ) : (
         <p><span class="font-semibold">{labels.slug}:</span> /news/{values.slug} and /hi/news/{values.slug}</p>
       )}
+    </div>
+
+    <div class="mt-5">
+      <OrgSelect orgs={orgs} value={values.org_id} class={inputClass + ' max-w-[20rem]'}
+        hint="If the article is about one affiliate, choose it: the article is then also listed on its page." />
     </div>
 
     <div class="mt-5 flex items-start gap-3">

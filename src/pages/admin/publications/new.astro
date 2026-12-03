@@ -1,13 +1,14 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import PublicationForm from '../../../components/admin/PublicationForm.astro';
+import { listOrgOptions } from '../../../lib/admin-organisations';
 import { parsePublicationForm, createPublication, type PublicationInput, type PublicationFieldErrors } from '../../../lib/admin-publications';
 import { todayInIndia } from '../../../lib/form-utils';
 import { NATIONAL } from '../../../data/states';
 
 let values: PublicationInput = {
   slug: '', pub_date: todayInIndia(), title_en: '', title_hi: '', description_en: '', description_hi: '',
-  doc_lang: 'en', state: NATIONAL, allow_download: 1, published: 0,
+  doc_lang: 'en', state: NATIONAL, org_id: null, allow_download: 1, published: 0,
 };
 let errors: PublicationFieldErrors = {};
 
@@ -21,11 +22,12 @@ if (Astro.request.method === 'POST') {
   }
   Astro.response.status = 422;
 }
+const orgs = await listOrgOptions();
 ---
 
 <AdminLayout title="New publication">
   <p><a href="/admin/publications" class="font-semibold text-red hover:underline">Publications</a></p>
   <h1 class="type-heading mt-1 text-[2.6rem]">New publication</h1>
   <p class="mt-2 max-w-[44rem] text-grey">First give it a title and date. On the next screen you can upload the PDF; the cover is made from its first page.</p>
-  <PublicationForm mode="create" values={values} errors={errors} />
+  <PublicationForm mode="create" values={values} errors={errors} orgs={orgs} />
 </AdminLayout>

@@ -1,0 +1,150 @@
+---
+import TitleBand from './TitleBand.astro';
+import PersonCard from './PersonCard.astro';
+import BookCover from './BookCover.astro';
+import SectionHead from './SectionHead.astro';
+import { t, localize, formatDate, type Lang } from '../i18n';
+import { localizeOrg, localizeOrgSummary, type OrgRow, type OrgSummary } from '../lib/organisations';
+import { localizeOfficeBearer, type OfficeBearerRow } from '../lib/office-bearers';
+import { localizePublication, type PublicationRow } from '../lib/publications';
+import { localizeNews, type NewsListRow } from '../lib/news';
+import { getState } from '../data/states';
+
+interface Props {
+  lang: Lang;
+  org: OrgRow;
+  people: OfficeBearerRow[];
+  publications: PublicationRow[];
+  news: NewsListRow[];
+  /** Other published organisations in the same state. */
+  siblings: OrgSummary[];
+}
+
+const { lang, org: row, people, publications, news, siblings } = Astro.props;
+const org = localizeOrg(row, lang);
+const state = getState(row.state)!;
+const stateName = lang === 'hi' ? state.hi : state.en;
+const stateHref = localize(lang, `/affiliates/${state.code}`);
+const members = people.map((p) => localizeOfficeBearer(p, lang));
+const pubs = publications.map((p) => localizePublication(p, lang));
+const articles = news.map((n) => localizeNews(n, lang));
+const others = siblings.map((o) => localizeOrgSummary(o, lang));
+const paragraphs = org.about.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+const phones = org.phone.split(',').map((p) => p.trim()).filter(Boolean);
+const socialLabel = { website: t(lang, 'aff.website'), facebook: 'Facebook', instagram: 'Instagram', x: 'X', youtube: 'YouTube' };
+const hasContact = org.address || phones.length > 0 || org.email || org.links.length > 0 || org.founded;
+---
+
+<TitleBand lang={lang} title={org.shortName} intro={org.name} introLang={org.nameLang}>
+  <p slot="before" class="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-semibold">
+    <a href={localize(lang, '/affiliates')} class="underline underline-offset-4 hover:no-underline">{t(lang, 'nav.affiliates')}</a>
+    <span aria-hidden="true">·</span>
+    <a href={stateHref} class="underline underline-offset-4 hover:no-underline">{stateName}</a>
+  </p>
+</TitleBand>
+
+<div class="wrap grid gap-12 py-14 lg:grid-cols-[1fr_18rem]">
+  <div class="min-w-0 space-y-16">
+    {/* Phones: the logo opens the page (on wide screens it heads the side column). */}
+    {org.logo && (
+      <img src={org.logo.src} alt={`${org.shortName} logo`} width={org.logo.width ?? undefined} height={org.logo.height ?? undefined}
+        class="h-24 w-auto max-w-[10rem] object-contain lg:hidden" />
+    )}
+    {paragraphs.length > 0 && (
+      <section aria-label={org.shortName}>
+        {org.aboutLang !== lang && <p class="mb-6 border-l-4 border-marigold bg-[#FFF6DD] px-4 py-3">{t(lang, 'aff.noHindi')}</p>}
+        <div lang={org.aboutLang !== lang ? org.aboutLang : undefined} class="max-w-[44rem] space-y-4 text-[1.15rem] leading-relaxed">
+          {paragraphs.map((p) => <p class="whitespace-pre-line">{p}</p>)}
+        </div>
+      </section>
+    )}
+
+    {members.length > 0 && (
+      <section aria-labelledby="people-h">
+        <h2 id="people-h" class="type-heading border-b-[3px] border-black pb-2 text-[clamp(1.8rem,3.5vw,2.4rem)]">{t(lang, 'aff.officeBearers')}</h2>
+        <ul class="mt-6 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3">
+          {members.map((m) => <li><PersonCard lang={lang} person={m} level="h3" /></li>)}
+        </ul>
+      </section>
+    )}
+
+    {pubs.length > 0 && (
+      <section aria-labelledby="pubs-h">
+        <SectionHead id="pubs-h" title={t(lang, 'aff.publications')} moreHref={`${localize(lang, '/publications')}?state=${state.code}`} moreLabel={t(lang, 'aff.allFromState').replace('{state}', stateName)} />
+        <ul class="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 xl:grid-cols-4">
+          {pubs.map((p) => <li><BookCover lang={lang} pub={{ ...p, org: null }} level="h3" showState={false} /></li>)}
+        </ul>
+      </section>
+    )}
+
+    {articles.length > 0 && (
+      <section aria-labelledby="news-h">
+        <h2 id="news-h" class="type-heading border-b-[3px] border-black pb-2 text-[clamp(1.8rem,3.5vw,2.4rem)]">{t(lang, 'aff.news')}</h2>
+        <ul class="divide-y divide-rule">
+          {articles.map((n) => (
+            <li class="group relative py-4">
+              <time datetime={n.date} class="text-[0.95rem] text-grey">{formatDate(n.date, lang)}</time>
+              <h3 lang={n.titleLang !== lang ? n.titleLang : undefined} class="text-[1.2rem] leading-snug font-bold group-hover:text-red">
+                <a href={localize(lang, `/news/${n.slug}`)} class="after:absolute after:inset-0">{n.title}</a>
+              </h3>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
+
+  <aside class="space-y-10 lg:sticky lg:top-6 lg:self-start">
+    {org.logo && (
+      <img src={org.logo.src} alt={`${org.shortName} logo`} width={org.logo.width ?? undefined} height={org.logo.height ?? undefined}
+        class="hidden h-auto max-h-48 w-auto max-w-[12rem] object-contain lg:block" />
+    )}
+
+    {hasContact && (
+      <section aria-labelledby="contact-h">
+        <h2 id="contact-h" class="border-b-[3px] border-black pb-2 font-bold">{t(lang, 'aff.contact')}</h2>
+        <dl class="divide-y divide-rule">
+          {org.address && (
+            <div class="py-3"><dt class="text-[0.9rem] text-grey">{t(lang, 'aff.address')}</dt><dd class="whitespace-pre-line">{org.address}</dd></div>
+          )}
+          {phones.length > 0 && (
+            <div class="py-3">
+              <dt class="text-[0.9rem] text-grey">{t(lang, 'aff.phone')}</dt>
+              {phones.map((p) => <dd><a href={`tel:${p.replace(/[^0-9+]/g, '')}`} class="font-semibold hover:text-red">{p}</a></dd>)}
+            </div>
+          )}
+          {org.email && (
+            <div class="py-3"><dt class="text-[0.9rem] text-grey">{t(lang, 'aff.email')}</dt><dd><a href={`mailto:${org.email}`} class="font-semibold break-all hover:text-red">{org.email}</a></dd></div>
+          )}
+          {org.links.length > 0 && (
+            <div class="py-3">
+              <dt class="text-[0.9rem] text-grey">{t(lang, 'aff.follow')}</dt>
+              {org.links.map((l) => (
+                <dd><a href={l.href} rel="noopener" class="font-semibold break-all hover:text-red">{l.kind === 'website' ? l.label : socialLabel[l.kind]}</a></dd>
+              ))}
+            </div>
+          )}
+          {org.founded && (
+            <div class="py-3"><dt class="text-[0.9rem] text-grey">{t(lang, 'aff.founded')}</dt><dd class="font-semibold">{org.founded}</dd></div>
+          )}
+        </dl>
+      </section>
+    )}
+
+    {others.length > 0 && (
+      <section aria-labelledby="others-h">
+        <h2 id="others-h" class="border-b-[3px] border-black pb-2 font-bold">{t(lang, 'aff.others').replace('{state}', stateName)}</h2>
+        <ul>
+          {others.map((o) => (
+            <li class="border-b border-rule">
+              <a href={localize(lang, o.href)} class="block py-3 hover:text-red">
+                <span class="font-bold">{o.shortName}</span>
+                <span lang={o.nameLang !== lang ? o.nameLang : undefined} class="block text-[0.95rem] leading-snug text-grey">{o.name}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </aside>
+</div>

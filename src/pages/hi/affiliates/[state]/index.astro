@@ -1,0 +1,26 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import AffiliateState from '../../../../components/AffiliateState.astro';
+import NotFound from '../../../../components/NotFound.astro';
+import { t } from '../../../../i18n';
+import { listPublishedOrgs, stateFromParam } from '../../../../lib/organisations';
+import { listPublicationStates } from '../../../../lib/publications';
+
+const lang = 'hi';
+const state = stateFromParam(Astro.params.state);
+const orgs = state ? (await listPublishedOrgs()).filter((o) => o.state === state.code) : [];
+// A state without published affiliates has no page.
+if (!state || orgs.length === 0) Astro.response.status = 404;
+const hasPublications = state ? (await listPublicationStates()).some((s) => s.code === state.code) : false;
+const name = state ? state[lang] : '';
+---
+
+{state && orgs.length > 0 ? (
+  <Layout lang={lang} title={t(lang, 'aff.inState').replace('{state}', name)} description={t(lang, 'aff.stateIntro').replace('{state}', name)}>
+    <AffiliateState lang={lang} state={state} orgs={orgs} hasPublications={hasPublications} />
+  </Layout>
+) : (
+  <Layout lang={lang} title={t(lang, 'nf.title')}>
+    <NotFound lang={lang} />
+  </Layout>
+)}

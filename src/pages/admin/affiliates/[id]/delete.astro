@@ -1,0 +1,40 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { getOrgForEdit, deleteOrg, listAllOrgs } from '../../../../lib/admin-organisations';
+import { mediaUrl } from '../../../../lib/media';
+import { stateName } from '../../../../data/states';
+
+const org = await getOrgForEdit(Astro.params.id);
+if (!org) return new Response('Organisation not found', { status: 404 });
+if (Astro.request.method === 'POST') {
+  await deleteOrg(org);
+  return Astro.redirect('/admin/affiliates?deleted=1', 303);
+}
+const counts = (await listAllOrgs()).find((o) => o.id === org.id)!;
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+---
+
+<AdminLayout title={`Delete ${org.short_name}`}>
+  <p><a href={`/admin/affiliates/${org.id}`} class="font-semibold text-red hover:underline">Back to {org.short_name}</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Delete {org.short_name}?</h1>
+  <div class="mt-6 max-w-[44rem] rounded border border-rule bg-white p-6">
+    <div class="flex flex-wrap items-start gap-5">
+      {org.logo_key && <img src={mediaUrl(org.logo_key)} alt="" class="h-20 w-20 object-contain" />}
+      <div class="min-w-[14rem] flex-1">
+        <p class="text-[1.2rem] font-semibold">{org.name_en}</p>
+        <p class="mt-1 text-grey">{stateName(org.state, 'en')} · {org.published ? 'Published' : 'Draft'}</p>
+      </div>
+    </div>
+    <ul class="mt-4 list-disc space-y-1 pl-5">
+      <li>Its page and logo will be removed.</li>
+      <li>{plural(counts.people, 'office bearer', 'office bearers')} will be removed, with their photos.</li>
+      {counts.publications > 0 && <li>{plural(counts.publications, 'publication stays', 'publications stay')} on the website, without the organisation's name.</li>}
+      {counts.news > 0 && <li>{plural(counts.news, 'news article stays', 'news articles stay')} on the website, without the organisation's name.</li>}
+    </ul>
+    <p class="mt-4">This can’t be undone. {org.published === 1 && 'To hide it for now instead, untick "Published" and save.'}</p>
+    <form method="post" class="mt-6 flex flex-wrap items-center gap-4">
+      <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Delete organisation</button>
+      <a href={`/admin/affiliates/${org.id}`} class="font-semibold underline-offset-4 hover:underline">Keep it</a>
+    </form>
+  </div>
+</AdminLayout>

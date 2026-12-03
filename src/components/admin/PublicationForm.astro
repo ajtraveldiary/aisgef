@@ -1,5 +1,7 @@
 ---
 import FieldError from './FieldError.astro';
+import OrgSelect from './OrgSelect.astro';
+import type { OrgOption } from '../../lib/admin-organisations';
 import { STATES } from '../../data/states';
 import { DOC_LANGS, type PublicationInput, type PublicationFieldErrors } from '../../lib/admin-publications';
 
@@ -7,9 +9,10 @@ interface Props {
   mode: 'create' | 'edit';
   values: PublicationInput;
   errors?: PublicationFieldErrors;
+  orgs: OrgOption[];
 }
 
-const { mode, values, errors = {} } = Astro.props;
+const { mode, values, errors = {}, orgs } = Astro.props;
 
 const labels: Record<string, string> = {
   slug: 'Web address',
@@ -83,6 +86,8 @@ const invalid = (field: keyof PublicationFieldErrors) => (errors[field] ? 'true'
           </optgroup>
         </select>
       </div>
+      <OrgSelect orgs={orgs} value={values.org_id} class={inputClass + ' max-w-[20rem]'}
+        hint="If an affiliate published it, choose it here: the publication then shows on its page, and its state is used." />
       <div>
         <label for="doc_lang" class="font-semibold">{labels.doc_lang}</label>
         <p id="doc_lang-hint" class="text-[0.95rem] text-grey">Shown to visitors next to the title.</p>

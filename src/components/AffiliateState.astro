@@ -1,0 +1,33 @@
+---
+import TitleBand from './TitleBand.astro';
+import OrgCard from './OrgCard.astro';
+import { t, localize, type Lang } from '../i18n';
+import { localizeOrgSummary, type OrgSummary } from '../lib/organisations';
+import type { StateInfo } from '../data/states';
+
+interface Props {
+  lang: Lang;
+  state: StateInfo;
+  orgs: OrgSummary[];
+  hasPublications: boolean;
+}
+
+const { lang, state, orgs, hasPublications } = Astro.props;
+const name = lang === 'hi' ? state.hi : state.en;
+---
+
+<TitleBand lang={lang} title={name} intro={t(lang, 'aff.stateIntro').replace('{state}', name)}>
+  <p slot="before" class="mb-5 font-semibold">
+    <a href={localize(lang, '/affiliates')} class="underline underline-offset-4 hover:no-underline">{t(lang, 'nav.affiliates')}</a>
+  </p>
+</TitleBand>
+
+<div class="wrap py-14">
+  <ul class="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+    {orgs.map((o) => <li><OrgCard lang={lang} org={localizeOrgSummary(o, lang)} level="h2" /></li>)}
+  </ul>
+  <p class="mt-12 flex flex-wrap gap-x-8 gap-y-2 font-semibold">
+    {hasPublications && <a href={`${localize(lang, '/publications')}?state=${state.code}`} class="text-red hover:underline">{t(lang, 'aff.allFromState').replace('{state}', name)}</a>}
+    <a href={localize(lang, '/affiliates')} class="text-red hover:underline">{t(lang, 'aff.all')}</a>
+  </p>
+</div>

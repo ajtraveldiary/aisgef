@@ -1,6 +1,7 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import PublicationForm from '../../../components/admin/PublicationForm.astro';
+import { listOrgOptions } from '../../../lib/admin-organisations';
 import PublicationFiles from '../../../components/admin/PublicationFiles.astro';
 import {
   getPublicationForEdit, parsePublicationForm, updatePublication, type PublicationInput, type PublicationFieldErrors,
@@ -12,7 +13,7 @@ if (!pub) return new Response('Publication not found', { status: 404 });
 
 let values: PublicationInput = {
   slug: pub.slug, pub_date: pub.pub_date, title_en: pub.title_en, title_hi: pub.title_hi,
-  description_en: pub.description_en, description_hi: pub.description_hi, doc_lang: pub.doc_lang, state: pub.state,
+  description_en: pub.description_en, description_hi: pub.description_hi, doc_lang: pub.doc_lang, state: pub.state, org_id: pub.org_id,
   allow_download: pub.allow_download, published: pub.published,
 };
 let errors: PublicationFieldErrors = {};
@@ -31,6 +32,7 @@ if (Astro.request.method === 'POST') {
 const params = Astro.url.searchParams;
 const visible = pub.published === 1 && pub.pdf_key !== '';
 const updatedIso = pub.updated_at.replace(' ', 'T') + 'Z';
+const orgs = await listOrgOptions();
 ---
 
 <AdminLayout title={`Edit ${pub.title_en}`}>
@@ -54,7 +56,7 @@ const updatedIso = pub.updated_at.replace(' ', 'T') + 'Z';
 
   <details class="mt-6 max-w-[64rem]" open={Object.keys(errors).length > 0 || undefined}>
     <summary class="cursor-pointer text-[1.3rem] font-bold">Title, description and settings</summary>
-    <PublicationForm mode="edit" values={values} errors={errors} />
+    <PublicationForm mode="edit" values={values} errors={errors} orgs={orgs} />
   </details>
 
   <section aria-labelledby="delete-h" class="mt-10 max-w-[64rem] border-t border-rule pt-6">

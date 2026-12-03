@@ -18,6 +18,11 @@ export type NewsRow = {
   cover_alt_en: string;
   cover_alt_hi: string;
   updated_at: string;
+  org_id: number | null;
+  /** Its affiliate organisation, when that is published. */
+  org_short: string | null;
+  org_slug: string | null;
+  org_state: string | null;
 };
 
 /** The columns a news list needs (no bodies). */
@@ -27,7 +32,10 @@ export const NEWS_PER_PAGE = 12;
 export const NEWS_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const LIST_COLUMNS = `id, slug, news_date, title_en, title_hi, summary_en, summary_hi,
-  cover_key, cover_width, cover_height, cover_alt_en, cover_alt_hi, updated_at`;
+  cover_key, cover_width, cover_height, cover_alt_en, cover_alt_hi, updated_at, org_id,
+  (SELECT o.short_name FROM organisations o WHERE o.id = org_id AND o.published = 1) AS org_short,
+  (SELECT o.slug FROM organisations o WHERE o.id = org_id AND o.published = 1) AS org_slug,
+  (SELECT o.state FROM organisations o WHERE o.id = org_id AND o.published = 1) AS org_state`;
 
 /** One page of published news, newest first, plus the total count for pagination. */
 export async function listPublishedNews(page: number, perPage = NEWS_PER_PAGE) {
@@ -54,6 +62,16 @@ export async function latestNews(limit: number, excludeSlug = ''): Promise<NewsL
   return results;
 }
 
+/** An organisation's latest published news. */
+export async function listOrgNews(orgId: number, limit: number): Promise<NewsListRow[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT ${LIST_COLUMNS} FROM news WHERE published = 1 AND org_id = ?2 ORDER BY news_date DESC, id DESC LIMIT ?1`,
+  )
+    .bind(limit, orgId)
+    .all<NewsListRow>();
+  return results;
+}
+
 /** A published article, or null when the slug is unknown, malformed or a draft. */
 export async function getPublishedNews(slug: string): Promise<NewsRow | null> {
   if (!NEWS_SLUG.test(slug)) return null;
@@ -73,6 +91,8 @@ export type LocalizedNews = {
   summary: string;
   summaryLang: Lang;
   cover: { src: string; alt: string; width: number | null; height: number | null } | null;
+  /** The affiliate organisation it is about, if any. */
+  org: { name: string; href: string } | null;
 };
 
 /** Pick the text for one language. Hindi falls back to English field by field. */
@@ -94,6 +114,9 @@ export function localizeNews(item: NewsListRow, lang: Lang): LocalizedNews {
           width: item.cover_width,
           height: item.cover_height,
         }
+      : null,
+    org: item.org_short && item.org_slug && item.org_state
+      ? { name: item.org_short, href: `/affiliates/${item.org_state}/${item.org_slug}` }
       : null,
   };
 }

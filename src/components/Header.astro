@@ -1,5 +1,6 @@
 ---
 import { t, localize, navItems, otherLangPath, basePath, languages, type Lang, type NavItem } from '../i18n';
+import { listPublishedOrgs, groupByState, orgPath } from '../lib/organisations';
 
 interface Props {
   lang: Lang;
@@ -11,6 +12,12 @@ const current = basePath(Astro.url);
 const isCurrent = (item: NavItem) =>
   item.path === '/' ? current === '/' : current === item.path || current.startsWith(`${item.path}/`);
 const topLink = 'block border-b-2 border-transparent py-1.5 font-medium hover:border-white aria-[current=page]:border-white';
+
+// Affiliate Organisations menu: states that have published organisations, each with its organisations.
+const affiliateGroups = groupByState(await listPublishedOrgs());
+const currentState = current.match(/^\/affiliates\/([a-z-]+)/)?.[1];
+const activeState = affiliateGroups.find((g) => g.state.code === currentState)?.state.code ?? affiliateGroups[0]?.state.code;
+const panelLink = 'block px-4 py-1.5 hover:bg-[#F6F5F4] hover:text-red aria-[current=page]:font-bold aria-[current=page]:text-red';
 ---
 
 <header class="relative bg-red text-white">
@@ -37,6 +44,54 @@ const topLink = 'block border-b-2 border-transparent py-1.5 font-medium hover:bo
     >
       <ul class="flex flex-col gap-1 lg:flex-row lg:items-center lg:gap-6">
         {navItems.map((item) => {
+          if (item.affiliates && affiliateGroups.length > 0) {
+            const inside = isCurrent(item);
+            return (
+              <li class="has-sub relative" data-sub>
+                {/* Phones: a plain link to the page that lists every state and organisation. */}
+                <a href={localize(lang, item.path)} aria-current={current === item.path ? 'page' : undefined} class={topLink + ' lg:hidden'}>
+                  {t(lang, item.key)}
+                </a>
+                {/* Wide screens: states on the left; hovering or focusing one shows its organisations on the right. */}
+                <button
+                  type="button"
+                  class:list={['sub-toggle hidden items-center gap-1.5 border-b-2 py-1.5 font-medium whitespace-nowrap hover:border-white lg:flex', inside ? 'border-white' : 'border-transparent']}
+                  aria-expanded="false"
+                  aria-controls="sub-affiliates"
+                >
+                  {t(lang, item.key)}
+                  <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" class="chevron transition-transform"><path d="M2 4.5 6 8.5l4-4" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+                </button>
+                <div id="sub-affiliates" class="submenu affiliates-panel max-lg:!hidden lg:absolute lg:top-[calc(100%+0.6rem)] lg:-left-4 lg:z-30 lg:w-[34rem] lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:border-t-4 lg:border-marigold lg:bg-white lg:pb-3 lg:text-black lg:shadow-[0_14px_30px_rgb(0_0_0/0.28)]">
+                  <a href={localize(lang, item.path)} aria-current={current === item.path ? 'page' : undefined}
+                    class="block border-b border-rule px-4 pt-3 pb-2.5 font-bold text-red hover:underline aria-[current=page]:underline">
+                    {t(lang, 'aff.all')} <span aria-hidden="true">→</span>
+                  </a>
+                  <ul class="relative w-[14rem] py-2">
+                    {affiliateGroups.map((g) => (
+                      <li class="state-item" data-state={g.state.code} data-active={g.state.code === activeState ? '' : undefined}>
+                        <a href={localize(lang, `/affiliates/${g.state.code}`)} aria-current={current === `/affiliates/${g.state.code}` ? 'page' : undefined}
+                          class="state-link flex items-center justify-between gap-2 px-4 py-1.5 font-medium hover:text-red aria-[current=page]:font-bold aria-[current=page]:text-red">
+                          {g.state[lang]}
+                          <svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12" class="shrink-0 opacity-50"><path d="M4.5 2 8.5 6l-4 4" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+                        </a>
+                        <ul class="orgs absolute top-0 left-full w-[20rem] border-l border-rule py-2" aria-label={g.state[lang]} hidden={g.state.code !== activeState}>
+                          {g.orgs.map((o) => (
+                            <li>
+                              <a href={localize(lang, orgPath(o))} aria-current={current === orgPath(o) ? 'page' : undefined} class={panelLink}>
+                                <span class="font-bold">{o.short_name}</span>
+                                <span lang={lang === 'hi' && !o.name_hi ? 'en' : undefined} class="block text-[0.9rem] leading-snug text-grey">{(lang === 'hi' && o.name_hi) || o.name_en}</span>
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </li>
+            );
+          }
           if (!item.children) {
             return (
               <li>
@@ -123,6 +178,11 @@ const topLink = 'block border-b-2 border-transparent py-1.5 font-medium hover:bo
     [data-sub][data-open] .chevron {
       transform: rotate(180deg);
     }
+    /* The state whose organisations are showing. */
+    .state-item[data-active] > .state-link {
+      background: #f6f5f4;
+      color: var(--color-red);
+    }
     /* Invisible bridge over the gap between the button and the panel, so moving the mouse down keeps it open. */
     .submenu::before {
       content: '';
@@ -204,4 +264,43 @@ const topLink = 'block border-b-2 border-transparent py-1.5 font-medium hover:bo
   document.addEventListener('click', (e) => {
     if (!groups.some((g) => g.contains(e.target as Node))) closeAll();
   });
+
+  // Affiliate Organisations panel: show the organisations of the state being pointed at or focused.
+  // Hovering waits a moment, so moving the mouse diagonally to the organisations doesn't switch state.
+  const panel = document.getElementById('sub-affiliates');
+  if (panel) {
+    const items = [...panel.querySelectorAll<HTMLLIElement>('.state-item')];
+    const stateList = items[0]?.parentElement;
+    // The organisations float beside the states, so stretch the list to make room for them.
+    const fit = () => {
+      const shown = panel.querySelector<HTMLElement>('.orgs:not([hidden])');
+      if (stateList && shown) stateList.style.minHeight = `${shown.offsetHeight}px`;
+    };
+    const activate = (item: HTMLLIElement) => {
+      for (const other of items) {
+        other.toggleAttribute('data-active', other === item);
+        other.querySelector<HTMLElement>('.orgs')!.hidden = other !== item;
+      }
+      fit();
+    };
+    let hoverTimer = 0;
+    for (const item of items) {
+      item.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        clearTimeout(hoverTimer);
+        hoverTimer = window.setTimeout(() => activate(item), 120);
+      });
+      item.addEventListener('pointerleave', () => clearTimeout(hoverTimer));
+      item.querySelector('.state-link')!.addEventListener('focus', () => activate(item));
+    }
+    // Keep the panel inside the window on narrower screens.
+    const li = panel.closest<HTMLElement>('[data-sub]')!;
+    new MutationObserver(() => {
+      if (!li.hasAttribute('data-open')) return;
+      fit();
+      panel.style.left = '';
+      const overflow = panel.getBoundingClientRect().right - (document.documentElement.clientWidth - 16);
+      if (overflow > 0) panel.style.left = `${panel.offsetLeft - overflow}px`;
+    }).observe(li, { attributes: true, attributeFilter: ['data-open'] });
+  }
 </script>

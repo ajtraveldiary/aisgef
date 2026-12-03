@@ -12,9 +12,11 @@ interface Props {
   photoKey?: string;
   /** True when the admin chose a photo but the form came back with errors, so it was not saved. */
   photoLost?: boolean;
+  /** The list to go back to. */
+  cancelHref: string;
 }
 
-const { mode, values, errors = {}, photoKey = '', photoLost = false } = Astro.props;
+const { mode, values, errors = {}, photoKey = '', photoLost = false, cancelHref } = Astro.props;
 
 const labels: Record<string, string> = {
   name_en: 'Name in English',
@@ -82,7 +84,7 @@ const described = (field: keyof OfficeBearerFieldErrors, hint?: string) =>
 
     <div class="mt-5">
       <label for="state" class="font-semibold">{labels.state} <span class="font-normal text-grey">(optional)</span></label>
-      <p id="state-hint" class="text-[0.95rem] text-grey">The state this member comes from. Shown under the post.</p>
+      <p id="state-hint" class="text-[0.95rem] text-grey">The state this person comes from. Shown under the post.</p>
       <select id="state" name="state" aria-describedby="state-hint" class={inputClass + ' max-w-[20rem]'}>
         <option value="" selected={values.state === ''}>Don't show a state</option>
         <optgroup label="States">
@@ -129,7 +131,7 @@ const described = (field: keyof OfficeBearerFieldErrors, hint?: string) =>
       <input id="published" name="published" type="checkbox" checked={values.published === 1} class="mt-1 h-5 w-5 accent-red" aria-describedby="published-hint" />
       <div>
         <label for="published" class="font-semibold">Show on the website</label>
-        <p id="published-hint" class="text-[0.95rem] text-grey">Untick to hide this member from visitors without deleting them.</p>
+        <p id="published-hint" class="text-[0.95rem] text-grey">Untick to hide this person from visitors without deleting them.</p>
       </div>
     </div>
     {mode === 'create' && <p class="mt-4 text-[0.95rem] text-grey">New members are added at the end of the list. Use the arrows on the list to change the order.</p>}
@@ -139,7 +141,7 @@ const described = (field: keyof OfficeBearerFieldErrors, hint?: string) =>
     <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">
       {mode === 'create' ? 'Add member' : 'Save changes'}
     </button>
-    <a href="/admin/national-executive" class="font-semibold underline-offset-4 hover:underline">Cancel</a>
+    <a href={cancelHref} class="font-semibold underline-offset-4 hover:underline">Cancel</a>
   </div>
 </form>
 

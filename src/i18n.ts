@@ -19,6 +19,7 @@ export const ui = {
     'nav.aisgef': 'AISGEF',
     'nav.about': 'About',
     'nav.nationalExecutive': 'National Executive',
+    'nav.affiliates': 'Affiliate Organisations',
     'nav.history': 'History',
     'nav.news': 'News',
     'nav.gallery': 'Gallery',
@@ -39,6 +40,24 @@ export const ui = {
     'home.allAlbums': 'All albums',
     'pub.pages': 'pages',
     'pub.page1': '1 page',
+    'aff.intro': 'The state organisations of government employees that together make up the federation.',
+    'aff.empty': 'The list of affiliate organisations will be published here soon.',
+    'aff.all': 'All affiliate organisations',
+    'aff.inState': 'Affiliates in {state}',
+    'aff.stateIntro': 'Organisations of state government employees in {state} that belong to AISGEF.',
+    'aff.officeBearers': 'Office bearers',
+    'aff.publications': 'Publications',
+    'aff.news': 'News',
+    'aff.contact': 'Contact',
+    'aff.founded': 'Founded',
+    'aff.address': 'Address',
+    'aff.phone': 'Phone',
+    'aff.email': 'Email',
+    'aff.website': 'Website',
+    'aff.follow': 'Follow',
+    'aff.allFromState': 'All publications from {state}',
+    'aff.others': 'Other affiliates in {state}',
+    'aff.noHindi': 'This introduction is not yet available in Hindi.',
     'ne.intro': 'The office bearers and members elected to lead the federation.',
     'ne.empty': 'The list of National Executive members will be published here soon.',
     'pub.intro': 'Charters of demands, bulletins and booklets of the federation, to read online.',
@@ -121,6 +140,7 @@ export const ui = {
     'nav.aisgef': 'AISGEF',
     'nav.about': 'हमारे बारे में',
     'nav.nationalExecutive': 'राष्ट्रीय कार्यकारिणी',
+    'nav.affiliates': 'संबद्ध संगठन',
     'nav.history': 'इतिहास',
     'nav.news': 'समाचार',
     'nav.gallery': 'फोटो गैलरी',
@@ -141,6 +161,24 @@ export const ui = {
     'home.allAlbums': 'सभी एल्बम',
     'pub.pages': 'पृष्ठ',
     'pub.page1': '1 पृष्ठ',
+    'aff.intro': 'राज्य सरकारी कर्मचारियों के संगठन, जिनसे मिलकर महासंघ बना है।',
+    'aff.empty': 'संबद्ध संगठनों की सूची जल्द ही यहाँ प्रकाशित की जाएगी।',
+    'aff.all': 'सभी संबद्ध संगठन',
+    'aff.inState': '{state} के संबद्ध संगठन',
+    'aff.stateIntro': '{state} के राज्य सरकारी कर्मचारियों के संगठन, जो AISGEF से जुड़े हैं।',
+    'aff.officeBearers': 'पदाधिकारी',
+    'aff.publications': 'प्रकाशन',
+    'aff.news': 'समाचार',
+    'aff.contact': 'संपर्क',
+    'aff.founded': 'स्थापना',
+    'aff.address': 'पता',
+    'aff.phone': 'फ़ोन',
+    'aff.email': 'ईमेल',
+    'aff.website': 'वेबसाइट',
+    'aff.follow': 'फ़ॉलो करें',
+    'aff.allFromState': '{state} के सभी प्रकाशन',
+    'aff.others': '{state} के अन्य संबद्ध संगठन',
+    'aff.noHindi': 'यह परिचय अभी हिंदी में उपलब्ध नहीं है।',
     'ne.intro': 'महासंघ का नेतृत्व करने के लिए चुने गए पदाधिकारी और सदस्य।',
     'ne.empty': 'राष्ट्रीय कार्यकारिणी के सदस्यों की सूची जल्द ही यहाँ प्रकाशित की जाएगी।',
     'pub.intro': 'महासंघ के माँग-पत्र, बुलेटिन और पुस्तिकाएँ, ऑनलाइन पढ़ने के लिए।',
@@ -260,7 +298,13 @@ export function formatDate(iso: string, lang: Lang, month: 'short' | 'long' = 's
   }).format(new Date(iso));
 }
 
-export type NavItem = { key: UiKey; path: string; children?: NavItem[] };
+export type NavItem = {
+  key: UiKey;
+  path: string;
+  children?: NavItem[];
+  /** Filled from the database: states, then each state's organisations. */
+  affiliates?: boolean;
+};
 
 /** The AISGEF section: its pages share a side menu. */
 export const aisgefSection: NavItem[] = [
@@ -273,6 +317,7 @@ export const aisgefSection: NavItem[] = [
 export const navItems: NavItem[] = [
   { key: 'nav.home', path: '/' },
   { key: 'nav.aisgef', path: '/about', children: aisgefSection },
+  { key: 'nav.affiliates', path: '/affiliates', affiliates: true },
   { key: 'nav.news', path: '/news' },
   { key: 'nav.gallery', path: '/gallery' },
   { key: 'nav.videos', path: '/videos' },

@@ -21,14 +21,18 @@ export type OfficeBearerRow = {
 export const OFFICE_BEARER_COLUMNS =
   'id, org_id, name_en, name_hi, post_en, post_hi, state, photo_key, photo_width, photo_height, sort_order';
 
-/** Published National Executive members in the order the admins set. */
-export async function listNationalExecutive(): Promise<OfficeBearerRow[]> {
+/** Published members in the order the admins set: the National Executive (orgId null) or one organisation's. */
+export async function listOfficeBearers(orgId: number | null): Promise<OfficeBearerRow[]> {
   const { results } = await env.DB.prepare(
     `SELECT ${OFFICE_BEARER_COLUMNS} FROM office_bearers
-      WHERE org_id IS NULL AND published = 1 ORDER BY sort_order, id LIMIT 500`,
-  ).all<OfficeBearerRow>();
+      WHERE org_id IS ?1 AND published = 1 ORDER BY sort_order, id LIMIT 500`,
+  )
+    .bind(orgId)
+    .all<OfficeBearerRow>();
   return results;
 }
+
+export const listNationalExecutive = () => listOfficeBearers(null);
 
 export type LocalizedOfficeBearer = {
   id: number;

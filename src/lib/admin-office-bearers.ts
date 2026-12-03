@@ -25,11 +25,19 @@ export type PhotoChange =
 const LIMITS = { name: 120, post: 120 };
 const ADMIN_COLUMNS = `${OFFICE_BEARER_COLUMNS}, published, updated_at, updated_by`;
 
-/** Everyone on the National Executive, hidden ones included, in display order. */
-export async function listNationalExecutiveForAdmin(): Promise<AdminOfficeBearerRow[]> {
+/**
+ * The same screens manage the National Executive (orgId null) and each affiliate organisation's
+ * office bearers (orgId = the organisation's id).
+ */
+export type OfficeBearerGroup = { orgId: number | null; base: string; title: string };
+
+/** Everyone in a group, hidden ones included, in display order. */
+export async function listOfficeBearersForAdmin(orgId: number | null): Promise<AdminOfficeBearerRow[]> {
   const { results } = await env.DB.prepare(
-    `SELECT ${ADMIN_COLUMNS} FROM office_bearers WHERE org_id IS NULL ORDER BY sort_order, id LIMIT 500`,
-  ).all<AdminOfficeBearerRow>();
+    `SELECT ${ADMIN_COLUMNS} FROM office_bearers WHERE org_id IS ?1 ORDER BY sort_order, id LIMIT 500`,
+  )
+    .bind(orgId)
+    .all<AdminOfficeBearerRow>();
   return results;
 }
 
@@ -40,11 +48,11 @@ export async function countNationalExecutive(): Promise<{ total: number; hidden:
   return row ?? { total: 0, hidden: 0 };
 }
 
-export async function getOfficeBearer(id: string | undefined): Promise<AdminOfficeBearerRow | null> {
+export async function getOfficeBearer(id: string | undefined, orgId: number | null): Promise<AdminOfficeBearerRow | null> {
   const n = Number(id);
   if (!Number.isSafeInteger(n) || n < 1) return null;
-  return env.DB.prepare(`SELECT ${ADMIN_COLUMNS} FROM office_bearers WHERE id = ?1 AND org_id IS NULL`)
-    .bind(n)
+  return env.DB.prepare(`SELECT ${ADMIN_COLUMNS} FROM office_bearers WHERE id = ?1 AND org_id IS ?2`)
+    .bind(n, orgId)
     .first<AdminOfficeBearerRow>();
 }
 
@@ -94,6 +102,7 @@ export async function applyPhotoUpload(
 
 /** Add a member at the end of the list. */
 export async function createOfficeBearer(
+  orgId: number | null,
   input: OfficeBearerInput,
   photoKey: string | null,
   size: { width: number | null; height: number | null },
@@ -102,11 +111,11 @@ export async function createOfficeBearer(
   await env.DB.prepare(
     `INSERT INTO office_bearers (org_id, name_en, name_hi, post_en, post_hi, state, photo_key, photo_width, photo_height,
                                  sort_order, published, updated_by)
-     VALUES (NULL, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
-             (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM office_bearers WHERE org_id IS NULL), ?9, ?10)`,
+     VALUES (?11, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
+             (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM office_bearers WHERE org_id IS ?11), ?9, ?10)`,
   )
     .bind(input.name_en, input.name_hi, input.post_en, input.post_hi, input.state,
-      photoKey ?? '', photoKey ? size.width : null, photoKey ? size.height : null, input.published, email)
+      photoKey ?? '', photoKey ? size.width : null, photoKey ? size.height : null, input.published, email, orgId)
     .run();
 }
 
@@ -146,10 +155,12 @@ export async function deleteOfficeBearer(existing: AdminOfficeBearerRow): Promis
  * Move one member up or down (or to the top or bottom). The whole list is renumbered 1, 2, 3…
  * so the order stays tidy even after deletions.
  */
-export async function moveOfficeBearer(id: number, to: 'up' | 'down' | 'top' | 'bottom'): Promise<boolean> {
+export async function moveOfficeBearer(orgId: number | null, id: number, to: 'up' | 'down' | 'top' | 'bottom'): Promise<boolean> {
   const { results } = await env.DB.prepare(
-    `SELECT id FROM office_bearers WHERE org_id IS NULL ORDER BY sort_order, id`,
-  ).all<{ id: number }>();
+    `SELECT id FROM office_bearers WHERE org_id IS ?1 ORDER BY sort_order, id`,
+  )
+    .bind(orgId)
+    .all<{ id: number }>();
   const ids = results.map((r) => r.id);
   const from = ids.indexOf(id);
   if (from === -1) return false;
@@ -161,4 +172,42 @@ export async function moveOfficeBearer(id: number, to: 'up' | 'down' | 'top' | '
     ids.map((rowId, i) => env.DB.prepare(`UPDATE office_bearers SET sort_order = ?2 WHERE id = ?1`).bind(rowId, i + 1)),
   );
   return true;
+}
+
+export type SaveOutcome =
+  | { done: true; redirect: string }
+  | { done: false; values: OfficeBearerInput; errors: OfficeBearerFieldErrors; photoLost: boolean };
+
+/** Handle the add / edit form for any group. On success, gives the address to go back to. */
+export async function saveOfficeBearerForm(
+  request: Request,
+  group: OfficeBearerGroup,
+  email: string,
+  existing?: AdminOfficeBearerRow,
+): Promise<SaveOutcome> {
+  const parsed = parseOfficeBearerForm(await request.formData(), existing);
+  const errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    const upload = await applyPhotoUpload(parsed.photo);
+    if (upload.ok) {
+      if (existing) {
+        await updateOfficeBearer(existing, parsed.input, parsed.photo, upload.key, email);
+        return { done: true, redirect: `${group.base}?saved=${existing.id}` };
+      }
+      const size = parsed.photo.kind === 'replace' ? parsed.photo : { width: null, height: null };
+      await createOfficeBearer(group.orgId, parsed.input, upload.key, size, email);
+      return { done: true, redirect: `${group.base}?added=1` };
+    }
+    errors.photo = upload.error;
+  }
+  return { done: false, values: parsed.input, errors, photoLost: parsed.photo.kind === 'replace' };
+}
+
+/** Handle an arrow button on the list. Returns the address to go back to. */
+export async function moveFromForm(request: Request, group: OfficeBearerGroup): Promise<string> {
+  const [id, to] = String((await request.formData()).get('move') ?? '').split(':');
+  if (to !== 'up' && to !== 'down' && to !== 'top' && to !== 'bottom') return group.base;
+  await moveOfficeBearer(group.orgId, Number(id), to);
+  // No #fragment here: Chrome drops keyboard focus after jumping to one; the list's script scrolls instead.
+  return `${group.base}?moved=${encodeURIComponent(id)}&to=${to}`;
 }

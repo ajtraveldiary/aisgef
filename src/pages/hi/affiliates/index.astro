@@ -1,0 +1,13 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import AffiliatesIndex from '../../../components/AffiliatesIndex.astro';
+import { t } from '../../../i18n';
+import { listPublishedOrgs } from '../../../lib/organisations';
+
+const lang = 'hi';
+const orgs = await listPublishedOrgs();
+---
+
+<Layout lang={lang} title={t(lang, 'nav.affiliates')} description={t(lang, 'aff.intro')}>
+  <AffiliatesIndex lang={lang} orgs={orgs} />
+</Layout>

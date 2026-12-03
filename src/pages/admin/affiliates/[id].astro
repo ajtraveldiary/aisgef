@@ -1,0 +1,73 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import OrgForm from '../../../components/admin/OrgForm.astro';
+import { getOrgForEdit, parseOrgForm, applyLogoUpload, updateOrg, type OrgInput, type OrgFieldErrors } from '../../../lib/admin-organisations';
+import { listOfficeBearersForAdmin } from '../../../lib/admin-office-bearers';
+import { orgPath } from '../../../lib/organisations';
+import { formatDate } from '../../../i18n';
+
+const org = await getOrgForEdit(Astro.params.id);
+if (!org) return new Response('Organisation not found', { status: 404 });
+
+let values: OrgInput = {
+  slug: org.slug, state: org.state, short_name: org.short_name, name_en: org.name_en, name_hi: org.name_hi,
+  about_en: org.about_en, about_hi: org.about_hi, founded: org.founded, address: org.address, phone: org.phone,
+  email: org.email, website: org.website, facebook: org.facebook, instagram: org.instagram, x: org.x, youtube: org.youtube,
+  published: org.published,
+};
+let errors: OrgFieldErrors = {};
+let logoLost = false;
+
+if (Astro.request.method === 'POST') {
+  const parsed = await parseOrgForm(await Astro.request.formData(), 'edit', org);
+  values = parsed.input;
+  errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    const upload = await applyLogoUpload(parsed.logo);
+    if (upload.ok) {
+      await updateOrg(org, values, parsed.logo, upload.key, Astro.locals.admin!.email);
+      return Astro.redirect(`/admin/affiliates/${org.id}?saved=1`, 303);
+    }
+    errors.logo = upload.error;
+  }
+  logoLost = parsed.logo.kind === 'replace';
+  Astro.response.status = 422;
+}
+
+const people = await listOfficeBearersForAdmin(org.id);
+const params = Astro.url.searchParams;
+const updatedIso = org.updated_at.replace(' ', 'T') + 'Z';
+const status = 'mt-6 max-w-[56rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3';
+---
+
+<AdminLayout title={`Edit ${org.short_name}`}>
+  <p><a href="/admin/affiliates" class="font-semibold text-red hover:underline">Affiliate organisations</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">{org.short_name}</h1>
+  <p class="mt-2 text-grey">
+    {org.published ? 'Published' : 'Draft'}. Last saved {formatDate(updatedIso, 'en', 'long')}{org.updated_by ? ` by ${org.updated_by}` : ''}.
+  </p>
+
+  {params.get('created') && <p role="status" class={status}>Organisation created as a draft. Add its office bearers below, then tick "Published" and save.</p>}
+  {params.get('saved') && (
+    <p role="status" class={status}>
+      Changes saved.
+      {org.published ? <> <a href={orgPath(org)} class="font-semibold underline">View the English page</a> or <a href={`/hi${orgPath(org)}`} class="font-semibold underline">the Hindi page</a>.</> : ' It is a draft, so visitors can’t see it yet.'}
+    </p>
+  )}
+
+  <section aria-labelledby="people-h" class="mt-6 max-w-[56rem] rounded border border-rule bg-white p-6">
+    <h2 id="people-h" class="text-[1.3rem] font-bold">Office bearers</h2>
+    <p class="mt-1 text-grey">
+      {people.length === 0 ? 'Nobody added yet.' : `${people.length} ${people.length === 1 ? 'person' : 'people'}: ${people.slice(0, 4).map((p) => p.name_en).join(', ')}${people.length > 4 ? '…' : ''}`}
+    </p>
+    <a href={`/admin/affiliates/${org.id}/office-bearers`} class="mt-3 inline-block rounded-[2px] bg-black px-5 pt-2 pb-1.5 font-bold text-white hover:bg-[#333]">Manage office bearers</a>
+  </section>
+
+  <OrgForm mode="edit" values={values} errors={errors} logoKey={org.logo_key} logoLost={logoLost} />
+
+  <section aria-labelledby="delete-h" class="mt-10 max-w-[56rem] border-t border-rule pt-6">
+    <h2 id="delete-h" class="text-[1.2rem] font-bold">Delete this organisation</h2>
+    <p class="mt-1 text-grey">Removes its page, logo and office bearers. Its publications and news stay on the website.</p>
+    <a href={`/admin/affiliates/${org.id}/delete`} class="mt-3 inline-block rounded-[2px] border-2 border-red px-5 pt-2 pb-1.5 font-bold text-red hover:bg-red hover:text-white">Delete organisation…</a>
+  </section>
+</AdminLayout>

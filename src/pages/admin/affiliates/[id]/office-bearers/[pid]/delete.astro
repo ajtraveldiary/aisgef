@@ -1,0 +1,19 @@
+---
+import AdminLayout from '../../../../../../layouts/AdminLayout.astro';
+import OfficeBearerDelete from '../../../../../../components/admin/OfficeBearerDelete.astro';
+import { getOfficeBearer, deleteOfficeBearer } from '../../../../../../lib/admin-office-bearers';
+import { getOrgForEdit, orgPeopleGroup } from '../../../../../../lib/admin-organisations';
+
+const org = await getOrgForEdit(Astro.params.id);
+const person = org ? await getOfficeBearer(Astro.params.pid, org.id) : null;
+if (!org || !person) return new Response('Not found', { status: 404 });
+const group = orgPeopleGroup(org);
+if (Astro.request.method === 'POST') {
+  await deleteOfficeBearer(person);
+  return Astro.redirect(`${group.base}?deleted=1`, 303);
+}
+---
+
+<AdminLayout title={`Remove ${person.name_en}`}>
+  <OfficeBearerDelete person={person} group={group} />
+</AdminLayout>
