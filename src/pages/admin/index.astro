@@ -1,8 +1,9 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { listAllPages } from '../../lib/admin-pages';
+import { countNews } from '../../lib/admin-news';
 
-const pages = await listAllPages();
+const [pages, news] = await Promise.all([listAllPages(), countNews()]);
 const drafts = pages.filter((p) => !p.published).length;
 const withPlaceholders = pages.filter((p) => p.body_en.includes('class="placeholder"') || p.body_hi.includes('class="placeholder"'));
 const missingHindi = pages.filter((p) => !p.body_hi.trim() || !p.title_hi.trim());
@@ -42,8 +43,11 @@ const missingHindi = pages.filter((p) => !p.body_hi.trim() || !p.title_hi.trim()
         <dd class="mt-1 text-grey">{pages.length} pages{drafts ? `, ${drafts} hidden` : ''}. About, History, Contact and any others.</dd>
       </div>
       <div class="bg-white p-5">
-        <dt class="font-bold text-grey">News</dt>
-        <dd class="mt-1 text-grey">Coming in the next phase.</dd>
+        <dt class="font-bold"><a href="/admin/news" class="text-red hover:underline">News</a></dt>
+        <dd class="mt-1 text-grey">
+          {news.total === 0 ? 'No articles yet.' : `${news.total} ${news.total === 1 ? 'article' : 'articles'}${news.drafts ? `, ${news.drafts} ${news.drafts === 1 ? 'draft' : 'drafts'}` : ''}.`}
+          <a href="/admin/news/new" class="ml-1 font-semibold text-red hover:underline">Write an article</a>
+        </dd>
       </div>
       <div class="bg-white p-5">
         <dt class="font-bold text-grey">Photo gallery and videos</dt>

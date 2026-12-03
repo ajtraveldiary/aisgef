@@ -28,15 +28,6 @@ export const demands: Bilingual[] = [
   { en: 'Set up the next pay commission on time.', hi: 'अगला वेतन आयोग समय पर गठित करो।' },
 ];
 
-export type NewsItem = { slug: string; date: string; title: Bilingual };
-
-export const news: NewsItem[] = [
-  { slug: 'national-executive-protest-day', date: '2026-11-28', title: { en: 'National executive meets and sets 16 December as protest day', hi: 'राष्ट्रीय कार्यकारिणी की बैठक, 16 दिसंबर को विरोध दिवस तय' } },
-  { slug: 'memorandum-vacant-posts', date: '2026-11-21', title: { en: 'Memorandum on vacant posts sent to every state chief secretary', hi: 'रिक्त पदों पर ज्ञापन सभी राज्यों के मुख्य सचिवों को भेजा गया' } },
-  { slug: 'solidarity-contract-workers', date: '2026-11-12', title: { en: 'Solidarity with contract workers on strike for regularisation', hi: 'नियमितीकरण के लिए हड़ताल कर रहे संविदा कर्मचारियों के साथ एकजुटता' } },
-  { slug: 'statement-new-pension-rules', date: '2026-11-03', title: { en: 'Federation statement on the new pension rules', hi: 'नए पेंशन नियमों पर महासंघ का वक्तव्य' } },
-];
-
 export type Publication = {
   slug: string;
   title: Bilingual;

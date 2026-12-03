@@ -86,7 +86,7 @@ Large uploads (PDFs and photos) go **directly from the browser to R2** through s
 5. ✅ Page editor: create and edit pages in English and Hindi with a rich-text editor (Tiptap); HTML is cleaned on save (`src/lib/sanitize.ts`); pages can be hidden; each save records who made it (`migrations/0003_page_editor.sql`).
 
 ### Phase 4: Content modules (one at a time, each with public page + admin screen)
-1. **News**: list with pagination, detail page, rich-text editor, draft/publish, cover image.
+1. ✅ **News** (live 2026-12-03): `/news` with 12 per page (`?page=2`), `/news/[slug]` with "More news", Hindi under `/hi/news`, homepage shows the latest 4. Admin: list, create, edit, draft/publish, delete with a confirm page. Cover photo is resized in the browser (max 1600 px, WebP), checked by its bytes on the server, stored in R2 and served from `/media/…` with a one-year cache. Responsive sizes via Image Transformations are left for Phase 5.
 2. **Image gallery**: albums, multi-photo drag-and-drop upload, reorder, captions, lightbox.
 3. **Video gallery**: paste a YouTube link, and the title and thumbnail are fetched automatically; categories; lazy-loaded embeds.
 4. **Publications**: upload PDF + cover; **book-style reader** with page-turn, **fullscreen**, zoom, page jump and an optional download button.

@@ -1,0 +1,23 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import NewsList from '../../components/NewsList.astro';
+import NotFound from '../../components/NotFound.astro';
+import { t } from '../../i18n';
+import { listPublishedNews, pageFromUrl } from '../../lib/news';
+
+const lang = 'en';
+const page = pageFromUrl(Astro.url);
+const result = page ? await listPublishedNews(page) : null;
+const found = page !== null && result !== null && (page === 1 || page <= result.pages);
+if (!found) Astro.response.status = 404;
+---
+
+{found ? (
+  <Layout lang={lang} title={page! > 1 ? `${t(lang, 'nav.news')} (${page})` : t(lang, 'nav.news')} description={t(lang, 'news.intro')} search={page! > 1 ? `?page=${page}` : ''}>
+    <NewsList lang={lang} items={result!.items} page={page!} pages={result!.pages} />
+  </Layout>
+) : (
+  <Layout lang={lang} title={t(lang, 'nf.title')}>
+    <NotFound lang={lang} />
+  </Layout>
+)}

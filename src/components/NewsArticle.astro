@@ -1,0 +1,58 @@
+---
+import TitleBand from './TitleBand.astro';
+import { t, localize, formatDate, type Lang } from '../i18n';
+import { localizeNews, localizeNewsBody, type NewsRow, type NewsListRow } from '../lib/news';
+
+interface Props {
+  lang: Lang;
+  item: NewsRow;
+  more: NewsListRow[];
+}
+
+const { lang, item, more } = Astro.props;
+const n = localizeNews(item, lang);
+const { body, bodyLang } = localizeNewsBody(item, lang);
+const moreNews = more.map((m) => localizeNews(m, lang));
+const notTranslated = lang === 'hi' && (bodyLang !== lang || n.titleLang !== lang);
+---
+
+<TitleBand lang={lang} title={n.title} titleLang={n.titleLang} intro={n.summary} introLang={n.summaryLang} size="medium">
+  <p slot="before" class="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-semibold">
+    <a href={localize(lang, '/news')} class="underline underline-offset-4 hover:no-underline">{t(lang, 'nav.news')}</a>
+    <span aria-hidden="true">·</span>
+    <time datetime={n.date}>{formatDate(n.date, lang, 'long')}</time>
+  </p>
+</TitleBand>
+
+<div class="wrap grid gap-12 py-14 lg:grid-cols-[1fr_18rem]">
+  <article class="min-w-0">
+    {notTranslated && (
+      <p class="mb-8 border-l-4 border-marigold bg-[#FFF6DD] px-4 py-3">{t(lang, 'news.noHindi')}</p>
+    )}
+    {n.cover && (
+      <figure class="mb-10">
+        <img src={n.cover.src} alt={n.cover.alt} width={n.cover.width ?? undefined} height={n.cover.height ?? undefined}
+          class="h-auto w-full bg-oxblood" decoding="async" fetchpriority="high" />
+      </figure>
+    )}
+    {body && <div class="prose-page" lang={bodyLang !== lang ? bodyLang : undefined} set:html={body} />}
+    <p class="mt-12 border-t border-rule pt-4">
+      <a href={localize(lang, '/news')} class="font-semibold text-red underline-offset-4 hover:underline">← {t(lang, 'home.allNews')}</a>
+    </p>
+  </article>
+
+  {moreNews.length > 0 && (
+    <aside aria-labelledby="more-news-h" class="lg:sticky lg:top-6 lg:self-start">
+      <h2 id="more-news-h" class="border-b-[3px] border-black pb-2 font-bold">{t(lang, 'news.more')}</h2>
+      <ul>
+        {moreNews.map((m) => (
+          <li class="border-b border-rule py-3">
+            <time datetime={m.date} class="text-[0.9rem] text-grey">{formatDate(m.date, lang)}</time>
+            <a href={localize(lang, `/news/${m.slug}`)} lang={m.titleLang !== lang ? m.titleLang : undefined}
+              class="mt-0.5 block leading-snug font-semibold underline-offset-[3px] hover:text-red hover:underline">{m.title}</a>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  )}
+</div>

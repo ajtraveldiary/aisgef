@@ -1,0 +1,46 @@
+---
+import type { Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  /** Language the title is written in, when it differs from the page (e.g. an untranslated headline). */
+  titleLang?: Lang;
+  /** The title in the other language, shown smaller underneath. */
+  otherTitle?: string;
+  intro?: string;
+  introLang?: Lang;
+  /** Smaller type for long titles such as news headlines. */
+  size?: 'large' | 'medium';
+}
+
+const { lang, title, titleLang = lang, otherTitle, intro, introLang = lang, size = 'large' } = Astro.props;
+const other: Lang = lang === 'en' ? 'hi' : 'en';
+const showOther = otherTitle && otherTitle !== title;
+
+const titleClass =
+  titleLang === 'en'
+    ? size === 'large'
+      ? 'type-heading text-[clamp(2.6rem,7vw,5.6rem)] leading-[0.95]'
+      : 'type-heading text-[clamp(2.2rem,5vw,4rem)] leading-[1]'
+    : size === 'large'
+      ? 'text-[clamp(2.4rem,6.4vw,5rem)] leading-[1.12] font-extrabold [font-stretch:80%]'
+      : 'text-[clamp(2rem,4.6vw,3.6rem)] leading-[1.15] font-extrabold [font-stretch:80%]';
+---
+
+<!-- Title band: same placard voice as the homepage, one step quieter -->
+<section class="bg-red pt-12 pb-14 text-white">
+  <div class="wrap">
+    <slot name="before" />
+    <h1 class="max-w-[60rem]">
+      <span lang={titleLang !== lang ? titleLang : undefined} class:list={['block', titleClass]}>{title}</span>
+      {showOther && (
+        <span lang={other} class:list={['mt-2 block', other === 'hi' ? 'text-[clamp(1.5rem,3.4vw,2.6rem)] leading-tight font-bold [font-stretch:85%]' : 'type-heading text-[clamp(1.4rem,3vw,2.4rem)]']}>
+          {otherTitle}
+        </span>
+      )}
+    </h1>
+    {intro && <p lang={introLang !== lang ? introLang : undefined} class="mt-6 max-w-[40rem] text-[1.2rem] leading-normal">{intro}</p>}
+    <slot name="after" />
+  </div>
+</section>

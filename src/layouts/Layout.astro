@@ -8,13 +8,18 @@ interface Props {
   title?: string;
   lang?: Lang;
   description?: string;
+  /** Site path of an image for link previews; defaults to the logo. */
+  image?: string;
+  /** Query string that is part of this page's address, e.g. "?page=2" on news lists. */
+  search?: string;
 }
 
-const { lang = 'en', title, description } = Astro.props;
+const { lang = 'en', title, description, image = '/brand/aisgef-icon-512.png', search = '' } = Astro.props;
 const orgName = t(lang, 'org.name');
 const pageTitle = title ? `${title} | AISGEF` : `AISGEF | ${orgName}`;
 const base = basePath(Astro.url);
 const site = Astro.url.origin;
+const href = (l: Lang) => new URL(localize(l, base) + search, site);
 ---
 
 <!doctype html>
@@ -27,12 +32,14 @@ const site = Astro.url.origin;
     <meta name="theme-color" content="#9F121B" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="canonical" href={new URL(localize(lang, base), site)} />
-    <link rel="alternate" hreflang="en" href={new URL(localize('en', base), site)} />
-    <link rel="alternate" hreflang="hi" href={new URL(localize('hi', base), site)} />
-    <link rel="alternate" hreflang="x-default" href={new URL(localize('en', base), site)} />
+    <link rel="canonical" href={href(lang)} />
+    <link rel="alternate" hreflang="en" href={href('en')} />
+    <link rel="alternate" hreflang="hi" href={href('hi')} />
+    <link rel="alternate" hreflang="x-default" href={href('en')} />
     <meta property="og:title" content={pageTitle} />
-    <meta property="og:image" content={new URL('/brand/aisgef-icon-512.png', site)} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:image" content={new URL(image, site)} />
+    <slot name="head" />
   </head>
   <body class="min-h-dvh">
     <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-white focus:px-4 focus:py-2 focus:text-black">

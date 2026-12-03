@@ -1,0 +1,11 @@
+---
+interface Props {
+  field: string;
+  errors: Partial<Record<string, string>>;
+}
+
+const { field, errors } = Astro.props;
+const message = errors[field];
+---
+
+{message && <p id={`${field}-error`} class="mt-1 font-semibold text-red">{message}</p>}

@@ -1,0 +1,24 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import NewsArticle from '../../components/NewsArticle.astro';
+import NotFound from '../../components/NotFound.astro';
+import { t } from '../../i18n';
+import { getPublishedNews, latestNews, localizeNews } from '../../lib/news';
+
+const lang = 'en';
+const item = await getPublishedNews(Astro.params.slug ?? '');
+const more = item ? await latestNews(5, item.slug) : [];
+const n = item ? localizeNews(item, lang) : null;
+if (!item) Astro.response.status = 404;
+---
+
+{item && n ? (
+  <Layout lang={lang} title={n.title} description={n.summary || undefined} image={n.cover?.src}>
+    <meta slot="head" property="og:type" content="article" />
+    <NewsArticle lang={lang} item={item} more={more} />
+  </Layout>
+) : (
+  <Layout lang={lang} title={t(lang, 'nf.title')}>
+    <NotFound lang={lang} />
+  </Layout>
+)}

@@ -1,6 +1,7 @@
 ---
 import { t, localize, formatDate, type Lang } from '../i18n';
 import { localizePage, type PageRow, type PageLink } from '../lib/pages';
+import TitleBand from './TitleBand.astro';
 
 interface Props {
   lang: Lang;
@@ -10,26 +11,9 @@ interface Props {
 
 const { lang, page, siblings } = Astro.props;
 const p = localizePage(page, lang);
-const other: Lang = lang === 'en' ? 'hi' : 'en';
-const showOtherTitle = p.otherTitle && p.otherTitle !== p.title;
 ---
 
-<!-- Title band: same placard voice as the homepage, one step quieter -->
-<section class="bg-red pt-12 pb-14 text-white">
-  <div class="wrap">
-    <h1>
-      <span class:list={['block', lang === 'en' ? 'type-heading text-[clamp(2.6rem,7vw,5.6rem)] leading-[0.95]' : 'text-[clamp(2.4rem,6.4vw,5rem)] leading-[1.12] font-extrabold [font-stretch:80%]']}>
-        {p.title}
-      </span>
-      {showOtherTitle && (
-        <span lang={other} class:list={['mt-2 block', other === 'hi' ? 'text-[clamp(1.5rem,3.4vw,2.6rem)] leading-tight font-bold [font-stretch:85%]' : 'type-heading text-[clamp(1.4rem,3vw,2.4rem)]']}>
-          {p.otherTitle}
-        </span>
-      )}
-    </h1>
-    {p.intro && <p class="mt-6 max-w-[40rem] text-[1.2rem] leading-normal">{p.intro}</p>}
-  </div>
-</section>
+<TitleBand lang={lang} title={p.title} otherTitle={p.otherTitle} intro={p.intro} />
 
 <div class="wrap grid gap-12 py-14 lg:grid-cols-[1fr_16rem]">
   <article class="min-w-0">

@@ -1,0 +1,67 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import NewsForm from '../../../components/admin/NewsForm.astro';
+import {
+  getNewsForEdit, parseNewsForm, applyCoverUpload, updateNews,
+  type NewsInput, type NewsFieldErrors,
+} from '../../../lib/admin-news';
+import { formatDate } from '../../../i18n';
+
+const item = await getNewsForEdit(Astro.params.slug ?? '');
+if (!item) return new Response('Article not found', { status: 404 });
+
+let values: NewsInput = {
+  slug: item.slug, news_date: item.news_date, title_en: item.title_en, title_hi: item.title_hi,
+  summary_en: item.summary_en, summary_hi: item.summary_hi, body_en: item.body_en, body_hi: item.body_hi,
+  cover_alt_en: item.cover_alt_en, cover_alt_hi: item.cover_alt_hi, published: item.published,
+};
+let errors: NewsFieldErrors = {};
+let coverLost = false;
+
+if (Astro.request.method === 'POST') {
+  const parsed = await parseNewsForm(await Astro.request.formData(), 'edit', item);
+  values = parsed.input;
+  errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    const upload = await applyCoverUpload(parsed.cover);
+    if (upload.ok) {
+      await updateNews(item, values, parsed.cover, upload.key, Astro.locals.admin!.email);
+      return Astro.redirect(`/admin/news/${item.slug}?saved=1`, 303);
+    }
+    errors.cover = upload.error;
+  }
+  coverLost = parsed.cover.kind === 'replace';
+  Astro.response.status = 422;
+}
+
+const saved = Astro.url.searchParams.get('saved') === '1';
+const updatedIso = item.updated_at.replace(' ', 'T') + 'Z';
+---
+
+<AdminLayout title={`Edit ${item.title_en}`}>
+  <p><a href="/admin/news" class="font-semibold text-red hover:underline">News</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Edit article</h1>
+  <p class="mt-2 text-grey">
+    {item.published ? 'Published' : 'Draft'}. Last saved {formatDate(updatedIso, 'en', 'long')}{item.updated_by ? ` by ${item.updated_by}` : ''}.
+  </p>
+
+  {saved && (
+    <p role="status" class="mt-6 max-w-[56rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">
+      Changes saved.
+      {item.published ? (
+        <>
+          <a href={`/news/${item.slug}`} class="font-semibold underline">View the English article</a> or
+          <a href={`/hi/news/${item.slug}`} class="font-semibold underline">the Hindi article</a>.
+        </>
+      ) : ' The article is a draft, so visitors can’t see it yet.'}
+    </p>
+  )}
+
+  <NewsForm mode="edit" values={values} errors={errors} coverKey={item.cover_key} coverLost={coverLost} />
+
+  <section aria-labelledby="delete-h" class="mt-10 max-w-[56rem] border-t border-rule pt-6">
+    <h2 id="delete-h" class="text-[1.2rem] font-bold">Delete this article</h2>
+    <p class="mt-1 text-grey">Removes the article and its photo from the website for good.</p>
+    <a href={`/admin/news/${item.slug}/delete`} class="mt-3 inline-block rounded-[2px] border-2 border-red px-5 pt-2 pb-1.5 font-bold text-red hover:bg-red hover:text-white">Delete article…</a>
+  </section>
+</AdminLayout>

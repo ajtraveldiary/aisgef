@@ -1,0 +1,75 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { listAllNews } from '../../../lib/admin-news';
+import { formatDate } from '../../../i18n';
+
+const items = await listAllNews();
+const created = Astro.url.searchParams.get('created');
+const deleted = Astro.url.searchParams.get('deleted');
+const toIso = (d: string) => d.replace(' ', 'T') + 'Z';
+---
+
+<AdminLayout title="News">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="type-heading text-[2.6rem]">News</h1>
+      <p class="mt-2 max-w-[44rem] text-grey">Statements, reports and announcements. Newest first.</p>
+    </div>
+    <a href="/admin/news/new" class="rounded-[2px] bg-red px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">New article</a>
+  </div>
+
+  {created && (
+    <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">
+      Article created. <a href={`/admin/news/${encodeURIComponent(created)}`} class="font-semibold underline">Open it again</a> to make changes.
+    </p>
+  )}
+  {deleted && (
+    <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">
+      Article deleted.
+    </p>
+  )}
+
+  {items.length === 0 ? (
+    <div class="mt-6 max-w-[64rem] rounded border border-rule bg-white p-6">
+      <p class="font-semibold">No news yet.</p>
+      <p class="mt-1 text-grey">Articles you create appear here. Drafts stay hidden from visitors until you publish them.</p>
+    </div>
+  ) : (
+    <div class="mt-6 max-w-[64rem] overflow-x-auto rounded border border-rule bg-white">
+      <table class="w-full text-left">
+        <thead class="border-b-2 border-black text-[0.95rem]">
+          <tr>
+            <th scope="col" class="px-4 py-3">Article</th>
+            <th scope="col" class="px-4 py-3">Date</th>
+            <th scope="col" class="px-4 py-3">Hindi</th>
+            <th scope="col" class="px-4 py-3">Status</th>
+            <th scope="col" class="px-4 py-3">Last saved</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-rule">
+          {items.map((n) => (
+            <tr>
+              <td class="px-4 py-3">
+                <a href={`/admin/news/${n.slug}`} class="font-semibold text-red hover:underline">{n.title_en}</a>
+                <span class="block text-[0.9rem] text-grey">/news/{n.slug}{n.cover_key ? ' · has photo' : ''}</span>
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap text-[0.95rem]">
+                <time datetime={n.news_date}>{formatDate(n.news_date, 'en')}</time>
+              </td>
+              <td class="px-4 py-3">
+                {n.has_hindi ? <span lang="hi">{n.title_hi}</span> : <span class="text-grey">Not translated</span>}
+              </td>
+              <td class="px-4 py-3">
+                {n.published ? 'Published' : <span class="font-semibold text-[#8A5A00]">Draft</span>}
+              </td>
+              <td class="px-4 py-3 text-[0.95rem]">
+                <time datetime={toIso(n.updated_at)}>{formatDate(toIso(n.updated_at), 'en')}</time>
+                {n.updated_by && <span class="block text-grey">{n.updated_by}</span>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</AdminLayout>

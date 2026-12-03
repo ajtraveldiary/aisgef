@@ -1,0 +1,78 @@
+---
+import TitleBand from './TitleBand.astro';
+import { t, localize, formatDate, type Lang } from '../i18n';
+import { localizeNews, type NewsListRow } from '../lib/news';
+
+interface Props {
+  lang: Lang;
+  items: NewsListRow[];
+  page: number;
+  pages: number;
+}
+
+const { lang, items, page, pages } = Astro.props;
+const news = items.map((item) => localizeNews(item, lang));
+// On the first page, an article with a photo leads in a larger format.
+const lead = page === 1 && news[0]?.cover ? news[0] : null;
+const rest = lead ? news.slice(1) : news;
+const listHref = (n: number) => localize(lang, '/news') + (n > 1 ? `?page=${n}` : '');
+const articleHref = (slug: string) => localize(lang, `/news/${slug}`);
+---
+
+<TitleBand lang={lang} title={t(lang, 'nav.news')} otherTitle={t(lang === 'en' ? 'hi' : 'en', 'nav.news')} intro={t(lang, 'news.intro')} />
+
+<div class="wrap py-14">
+  {news.length === 0 && <p class="text-[1.2rem]">{t(lang, 'news.empty')}</p>}
+
+  {lead && lead.cover && (
+    <article class="grid gap-6 border-b-[3px] border-black pb-10 lg:grid-cols-[1.35fr_1fr] lg:items-end">
+      <a href={articleHref(lead.slug)} tabindex="-1" aria-hidden="true" class="block overflow-hidden bg-oxblood">
+        <img src={lead.cover.src} alt="" width={lead.cover.width ?? undefined} height={lead.cover.height ?? undefined}
+          class="aspect-[3/2] w-full object-cover" decoding="async" fetchpriority="high" />
+      </a>
+      <div>
+        <time datetime={lead.date} class="text-[0.95rem] font-semibold text-red">{formatDate(lead.date, lang, 'long')}</time>
+        <h2 lang={lead.titleLang !== lang ? lead.titleLang : undefined} class="mt-2 text-[clamp(1.8rem,3.4vw,2.6rem)] leading-[1.1] font-bold [font-stretch:85%]">
+          <a href={articleHref(lead.slug)} class="underline-offset-4 hover:text-red hover:underline">{lead.title}</a>
+        </h2>
+        {lead.summary && <p lang={lead.summaryLang !== lang ? lead.summaryLang : undefined} class="mt-4 text-[1.15rem] leading-normal">{lead.summary}</p>}
+      </div>
+    </article>
+  )}
+
+  {rest.length > 0 && (
+    <ul class:list={[!lead && 'border-t-[3px] border-black']}>
+      {rest.map((item) => (
+        <li class="border-b border-rule">
+          <article class:list={['grid gap-4 py-6', item.cover && 'sm:grid-cols-[1fr_11rem] lg:grid-cols-[1fr_14rem]']}>
+            <div class="min-w-0">
+              <time datetime={item.date} class="text-[0.95rem] text-grey">{formatDate(item.date, lang, 'long')}</time>
+              <h2 lang={item.titleLang !== lang ? item.titleLang : undefined} class="mt-1 text-[1.45rem] leading-snug font-bold">
+                <a href={articleHref(item.slug)} class="underline-offset-[3px] hover:text-red hover:underline">{item.title}</a>
+              </h2>
+              {item.summary && <p lang={item.summaryLang !== lang ? item.summaryLang : undefined} class="mt-2 max-w-[44rem] leading-normal text-ink-soft">{item.summary}</p>}
+            </div>
+            {item.cover && (
+              <a href={articleHref(item.slug)} tabindex="-1" aria-hidden="true" class="block self-start overflow-hidden bg-oxblood sm:order-none">
+                <img src={item.cover.src} alt="" width={item.cover.width ?? undefined} height={item.cover.height ?? undefined}
+                  class="aspect-[4/3] w-full object-cover" loading="lazy" decoding="async" />
+              </a>
+            )}
+          </article>
+        </li>
+      ))}
+    </ul>
+  )}
+
+  {pages > 1 && (
+    <nav aria-label={t(lang, 'news.pagination')} class="mt-10 flex flex-wrap items-center justify-between gap-4">
+      <div class="min-w-[10rem]">
+        {page > 1 && <a href={listHref(page - 1)} rel="prev" class="font-bold text-red underline-offset-4 hover:underline">← {t(lang, 'news.newer')}</a>}
+      </div>
+      <p class="text-grey">{t(lang, 'news.pageOf').replace('{n}', String(page)).replace('{total}', String(pages))}</p>
+      <div class="min-w-[10rem] text-right">
+        {page < pages && <a href={listHref(page + 1)} rel="next" class="font-bold text-red underline-offset-4 hover:underline">{t(lang, 'news.older')} →</a>}
+      </div>
+    </nav>
+  )}
+</div>

@@ -1,0 +1,272 @@
+---
+import RichTextEditor from './RichTextEditor';
+import FieldError from './FieldError.astro';
+import type { NewsInput, NewsFieldErrors } from '../../lib/admin-news';
+import { mediaUrl } from '../../lib/media';
+
+interface Props {
+  mode: 'create' | 'edit';
+  values: NewsInput;
+  errors?: NewsFieldErrors;
+  /** R2 key of the stored cover image, when editing an article that has one. */
+  coverKey?: string;
+  /** True when the admin chose a photo but the form came back with errors, so it was not saved. */
+  coverLost?: boolean;
+}
+
+const { mode, values, errors = {}, coverKey = '', coverLost = false } = Astro.props;
+
+const labels: Record<string, string> = {
+  slug: 'Web address',
+  news_date: 'Date',
+  title_en: 'English headline',
+  title_hi: 'Hindi headline',
+  summary_en: 'English summary',
+  summary_hi: 'Hindi summary',
+  body_en: 'English article',
+  body_hi: 'Hindi article',
+  cover: 'Cover photo',
+  cover_alt_en: 'Photo description in English',
+  cover_alt_hi: 'Photo description in Hindi',
+};
+const errorList = Object.entries(errors).filter(([, msg]) => msg) as [string, string][];
+const inputClass = 'mt-1.5 block w-full rounded border border-[#BDB8B8] bg-white px-3 py-2 focus:border-black aria-[invalid=true]:border-red';
+const invalid = (field: keyof NewsFieldErrors) => (errors[field] ? 'true' : undefined);
+---
+
+<form method="post" enctype="multipart/form-data" class="admin-form mt-6 max-w-[56rem]" novalidate>
+  {(errorList.length > 0) && (
+    <div role="alert" tabindex="-1" class="error-summary mb-8 border-l-4 border-red bg-white p-5">
+      <h2 class="text-[1.2rem] font-bold">The article was not saved. Fix {errorList.length === 1 ? 'this' : 'these'} first:</h2>
+      <ul class="mt-2 list-disc pl-5">
+        {errorList.map(([field, msg]) => <li><a href={`#${field}`} class="text-red underline">{labels[field]}: {msg}</a></li>)}
+      </ul>
+      {coverLost && <p class="mt-3">The photo you chose was not saved either. Choose it again before saving.</p>}
+    </div>
+  )}
+
+  <fieldset class="rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">English</legend>
+    <div>
+      <label for="title_en" class="font-semibold">{labels.title_en}</label>
+      <input id="title_en" name="title_en" value={values.title_en} required maxlength="200"
+        aria-invalid={invalid('title_en')} aria-describedby={errors.title_en ? 'title_en-error' : undefined} class={inputClass} />
+      <FieldError field="title_en" errors={errors} />
+    </div>
+    <div class="mt-5">
+      <label for="summary_en" class="font-semibold">{labels.summary_en}</label>
+      <p id="summary_en-hint" class="text-[0.95rem] text-grey">One or two sentences shown in news lists and when the link is shared. Optional.</p>
+      <textarea id="summary_en" name="summary_en" rows="2" maxlength="320" aria-describedby="summary_en-hint"
+        aria-invalid={invalid('summary_en')} class={inputClass}>{values.summary_en}</textarea>
+      <FieldError field="summary_en" errors={errors} />
+    </div>
+    <div class="mt-5" id="body_en">
+      <p id="body_en-label" class="mb-1.5 font-semibold">{labels.body_en}</p>
+      <RichTextEditor client:only="react" name="body_en" initialHtml={values.body_en} lang="en" labelledBy="body_en-label">
+        <p slot="fallback" class="rounded border border-rule p-4 text-grey">Loading the editor…</p>
+      </RichTextEditor>
+      <FieldError field="body_en" errors={errors} />
+    </div>
+  </fieldset>
+
+  <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">Hindi <span lang="hi" class="font-semibold">(हिंदी)</span></legend>
+    <p class="text-[0.95rem] text-grey">Leave these empty to show the English text on the Hindi site until a translation is ready.</p>
+    <div class="mt-4">
+      <label for="title_hi" class="font-semibold">{labels.title_hi}</label>
+      <input id="title_hi" name="title_hi" value={values.title_hi} lang="hi" maxlength="200" aria-invalid={invalid('title_hi')} class={inputClass} />
+      <FieldError field="title_hi" errors={errors} />
+    </div>
+    <div class="mt-5">
+      <label for="summary_hi" class="font-semibold">{labels.summary_hi}</label>
+      <textarea id="summary_hi" name="summary_hi" rows="2" lang="hi" maxlength="320" aria-invalid={invalid('summary_hi')} class={inputClass}>{values.summary_hi}</textarea>
+      <FieldError field="summary_hi" errors={errors} />
+    </div>
+    <div class="mt-5" id="body_hi">
+      <p id="body_hi-label" class="mb-1.5 font-semibold">{labels.body_hi}</p>
+      <RichTextEditor client:only="react" name="body_hi" initialHtml={values.body_hi} lang="hi" labelledBy="body_hi-label">
+        <p slot="fallback" class="rounded border border-rule p-4 text-grey">Loading the editor…</p>
+      </RichTextEditor>
+      <FieldError field="body_hi" errors={errors} />
+    </div>
+  </fieldset>
+
+  <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">{labels.cover}</legend>
+    <p class="text-[0.95rem] text-grey">Optional. Shown at the top of the article and next to it in news lists. Large photos are made smaller automatically before upload.</p>
+
+    {coverKey && (
+      <div class="current-cover mt-4 flex flex-wrap items-start gap-4">
+        <img src={mediaUrl(coverKey)} alt="Current cover photo" class="h-28 w-auto max-w-[14rem] rounded border border-rule object-cover" />
+        <div class="flex items-start gap-3">
+          <input id="remove_cover" name="remove_cover" type="checkbox" class="mt-1 h-5 w-5 accent-red" />
+          <label for="remove_cover" class="font-semibold">Remove this photo</label>
+        </div>
+      </div>
+    )}
+
+    <div class="mt-4" id="cover">
+      <label for="cover-file" class="font-semibold">{coverKey ? 'Replace with a new photo' : 'Choose a photo'}</label>
+      <p id="cover-hint" class="text-[0.95rem] text-grey">JPEG, PNG, WebP or AVIF, up to 10 MB.</p>
+      <input id="cover-file" name="cover" type="file" accept="image/jpeg,image/png,image/webp,image/avif"
+        aria-describedby={errors.cover ? 'cover-hint cover-error' : 'cover-hint'} aria-invalid={invalid('cover')}
+        class="mt-1.5 block w-full text-[0.95rem] file:mr-3 file:rounded-[2px] file:border-0 file:bg-black file:px-4 file:py-2 file:font-semibold file:text-white" />
+      <input type="hidden" name="cover_width" value="" />
+      <input type="hidden" name="cover_height" value="" />
+      <p class="cover-status mt-2 text-[0.95rem] text-grey" role="status"></p>
+      <img class="cover-preview mt-2 hidden h-28 w-auto max-w-[14rem] rounded border border-rule object-cover" alt="Preview of the chosen photo" />
+      <FieldError field="cover" errors={errors} />
+    </div>
+
+    <div class="mt-5">
+      <label for="cover_alt_en" class="font-semibold">{labels.cover_alt_en}</label>
+      <p id="cover_alt_en-hint" class="text-[0.95rem] text-grey">Needed when there is a photo. Say what it shows, for people using screen readers. Example: "Employees marching to the secretariat in Patna".</p>
+      <input id="cover_alt_en" name="cover_alt_en" value={values.cover_alt_en} maxlength="250"
+        aria-describedby={errors.cover_alt_en ? 'cover_alt_en-hint cover_alt_en-error' : 'cover_alt_en-hint'} aria-invalid={invalid('cover_alt_en')} class={inputClass} />
+      <FieldError field="cover_alt_en" errors={errors} />
+    </div>
+    <div class="mt-5">
+      <label for="cover_alt_hi" class="font-semibold">{labels.cover_alt_hi}</label>
+      <input id="cover_alt_hi" name="cover_alt_hi" value={values.cover_alt_hi} lang="hi" maxlength="250" aria-invalid={invalid('cover_alt_hi')} class={inputClass} />
+      <FieldError field="cover_alt_hi" errors={errors} />
+    </div>
+  </fieldset>
+
+  <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">Settings</legend>
+    <div>
+      <label for="news_date" class="font-semibold">{labels.news_date}</label>
+      <p id="news_date-hint" class="text-[0.95rem] text-grey">Shown on the article. News is listed newest first by this date.</p>
+      <input id="news_date" name="news_date" type="date" value={values.news_date} required
+        aria-describedby={errors.news_date ? 'news_date-hint news_date-error' : 'news_date-hint'} aria-invalid={invalid('news_date')} class={inputClass + ' max-w-[12rem]'} />
+      <FieldError field="news_date" errors={errors} />
+    </div>
+
+    <div class="mt-5">
+      {mode === 'create' ? (
+        <>
+          <label for="slug" class="font-semibold">{labels.slug}</label>
+          <p id="slug-hint" class="text-[0.95rem] text-grey">Filled in from the English headline. Lowercase English letters, numbers and hyphens. It can't be changed after the article is created.</p>
+          <div class="mt-1.5 flex items-center gap-1">
+            <span class="text-grey">/news/</span>
+            <input id="slug" name="slug" value={values.slug} maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off" spellcheck="false"
+              aria-describedby={errors.slug ? 'slug-hint slug-error' : 'slug-hint'} aria-invalid={invalid('slug')} class={inputClass + ' mt-0 max-w-[28rem]'} />
+          </div>
+          <FieldError field="slug" errors={errors} />
+        </>
+      ) : (
+        <p><span class="font-semibold">{labels.slug}:</span> /news/{values.slug} and /hi/news/{values.slug}</p>
+      )}
+    </div>
+
+    <div class="mt-5 flex items-start gap-3">
+      <input id="published" name="published" type="checkbox" checked={values.published === 1} class="mt-1 h-5 w-5 accent-red" aria-describedby="published-hint" />
+      <div>
+        <label for="published" class="font-semibold">Published</label>
+        <p id="published-hint" class="text-[0.95rem] text-grey">Untick to keep the article as a draft that only admins can see.</p>
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="sticky bottom-0 mt-6 flex flex-wrap items-center gap-4 border-t border-rule bg-[#F6F5F4]/95 py-4 backdrop-blur">
+    <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">
+      {mode === 'create' ? 'Create article' : 'Save changes'}
+    </button>
+    <a href="/admin/news" class="font-semibold underline-offset-4 hover:underline">Cancel</a>
+  </div>
+</form>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('.admin-form');
+
+  // Warn before leaving with unsaved changes; move focus to the error summary after a failed save.
+  let dirty = false;
+  const markDirty = () => (dirty = true);
+  form?.addEventListener('input', markDirty);
+  window.addEventListener('admin-form-dirty', markDirty);
+  form?.addEventListener('submit', () => (dirty = false));
+  window.addEventListener('beforeunload', (e) => {
+    if (dirty) e.preventDefault();
+  });
+  document.querySelector<HTMLElement>('.error-summary')?.focus();
+
+  // Fill the web address from the English headline until the admin edits it themselves.
+  const title = form?.querySelector<HTMLInputElement>('#title_en');
+  const slug = form?.querySelector<HTMLInputElement>('#slug');
+  if (title && slug) {
+    let slugTouched = slug.value !== '';
+    slug.addEventListener('input', () => (slugTouched = slug.value !== ''));
+    title.addEventListener('input', () => {
+      if (slugTouched) return;
+      slug.value = title.value
+        .normalize('NFKD')
+        .replace(/[̀-ͯ]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 80)
+        .replace(/-+$/, '');
+    });
+  }
+
+  // Shrink large photos in the browser before upload: max 1600 px wide, WebP (JPEG where WebP isn't supported).
+  // This also drops location data stored inside phone photos.
+  const MAX_SIDE = 1600;
+  const fileInput = form?.querySelector<HTMLInputElement>('#cover-file');
+  const status = form?.querySelector<HTMLElement>('.cover-status');
+  const preview = form?.querySelector<HTMLImageElement>('.cover-preview');
+  const widthField = form?.querySelector<HTMLInputElement>('input[name="cover_width"]');
+  const heightField = form?.querySelector<HTMLInputElement>('input[name="cover_height"]');
+  const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+  const toBlob = (canvas: HTMLCanvasElement, type: string) =>
+    new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85));
+
+  fileInput?.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    widthField!.value = '';
+    heightField!.value = '';
+    preview!.classList.add('hidden');
+    status!.textContent = '';
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      status!.textContent = 'This file is too large. Choose a photo under 10 MB.';
+      return;
+    }
+
+    submit!.disabled = true;
+    status!.textContent = 'Preparing the photo…';
+    try {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+      const width = Math.round(bitmap.width * scale);
+      const height = Math.round(bitmap.height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d')!.drawImage(bitmap, 0, 0, width, height);
+      bitmap.close();
+
+      let blob = await toBlob(canvas, 'image/webp');
+      if (!blob || blob.type !== 'image/webp') blob = await toBlob(canvas, 'image/jpeg');
+      let finalFile = file;
+      if (blob && (blob.size < file.size || scale < 1)) {
+        const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+        finalFile = new File([blob], file.name.replace(/\.[^.]+$/, '') + '.' + ext, { type: blob.type });
+        const list = new DataTransfer();
+        list.items.add(finalFile);
+        fileInput.files = list.files;
+      }
+      widthField!.value = String(width);
+      heightField!.value = String(height);
+      preview!.src = URL.createObjectURL(finalFile);
+      preview!.classList.remove('hidden');
+      status!.textContent = `Ready: ${width} × ${height} pixels, ${Math.max(1, Math.round(finalFile.size / 1024))} KB.`;
+    } catch {
+      // The browser couldn't read it; send the original and let the server check it.
+      status!.textContent = 'This photo will be uploaded as it is.';
+    } finally {
+      submit!.disabled = false;
+    }
+  });
+</script>
