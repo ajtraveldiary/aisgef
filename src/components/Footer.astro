@@ -8,44 +8,29 @@ interface Props {
 const { lang } = Astro.props;
 const year = new Date().getFullYear();
 
-const federation = [
+// The header menu has everything; the footer keeps only the federation's name and two short links.
+const links = [
   { key: 'nav.about', path: '/about' },
-  { key: 'nav.history', path: '/history' },
-  { key: 'nav.nationalExecutive', path: '/national-executive' },
-  { key: 'nav.nationalConference', path: '/national-conference' },
-  { key: 'nav.affiliates', path: '/affiliates' },
   { key: 'nav.contact', path: '/contact' },
-] as const;
-
-const readWatch = [
-  { key: 'nav.news', path: '/news' },
-  { key: 'nav.publications', path: '/publications' },
-  { key: 'nav.gallery', path: '/gallery' },
-  { key: 'nav.videos', path: '/videos' },
 ] as const;
 ---
 
-<footer class="mt-8 border-t-[6px] border-oxblood bg-red pt-12 pb-8 text-white">
-  <div class="wrap grid gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
+<footer class="mt-8 border-t-[6px] border-oxblood bg-red py-8 text-white md:py-10">
+  <div class="wrap flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
     <div>
-      <img src="/brand/aisgef-wordmark.webp" alt="AISGEF" width="180" height="46" class="block h-[46px] w-auto" />
-      <p class="mt-3 leading-snug">
+      <img src="/brand/aisgef-wordmark.webp" alt="AISGEF" width="180" height="46" class="block h-9 w-auto md:h-[46px]" />
+      <p class="mt-3 text-[0.95rem] leading-snug text-white/90 md:text-base">
         <span lang="en">{t('en', 'org.name')}</span><br />
         <span lang="hi">{t('hi', 'org.name')}</span>
       </p>
     </div>
-    <div>
-      <h2 class="font-bold">{t(lang, 'footer.federation')}</h2>
-      <ul class="mt-3 space-y-1.5">
-        {federation.map((item) => <li><a href={localize(lang, item.path)} class="hover:underline">{t(lang, item.key)}</a></li>)}
-      </ul>
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.95rem]">
+      <nav aria-label={t(lang, 'footer.federation')}>
+        <ul class="flex gap-5">
+          {links.map((item) => <li><a href={localize(lang, item.path)} class="font-semibold underline-offset-4 hover:underline">{t(lang, item.key)}</a></li>)}
+        </ul>
+      </nav>
+      <p class="text-white/75">© {year} AISGEF</p>
     </div>
-    <div>
-      <h2 class="font-bold">{t(lang, 'footer.readWatch')}</h2>
-      <ul class="mt-3 space-y-1.5">
-        {readWatch.map((item) => <li><a href={localize(lang, item.path)} class="hover:underline">{t(lang, item.key)}</a></li>)}
-      </ul>
-    </div>
-    <p class="border-t border-white/30 pt-4 text-sm text-white/85 md:col-span-3">© {year} AISGEF</p>
   </div>
 </footer>
