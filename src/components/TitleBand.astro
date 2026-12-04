@@ -28,9 +28,11 @@ const titleClass =
       : 'text-[clamp(2rem,4.6vw,3.6rem)] leading-[1.15] font-extrabold [font-stretch:80%]';
 ---
 
-<!-- Title band: same placard voice as the homepage, one step quieter -->
-<section class="bg-red pt-12 pb-14 text-white">
+<!-- Title band: the placard type of the homepage on white, so the full red stays the homepage's.
+     A short red bar marks the start; a hairline closes the band. -->
+<section class="title-band border-b border-rule bg-white pt-10 pb-10 text-black sm:pt-12 sm:pb-12">
   <div class="wrap">
+    <span aria-hidden="true" class="mb-6 block h-1.5 w-16 bg-red"></span>
     <slot name="before" />
     <h1 class="max-w-[60rem]">
       <span lang={titleLang !== lang ? titleLang : undefined} class:list={['block', titleClass]}>{title}</span>
@@ -40,7 +42,14 @@ const titleClass =
         </span>
       )}
     </h1>
-    {intro && <p lang={introLang !== lang ? introLang : undefined} class="mt-6 max-w-[40rem] text-[1.2rem] leading-normal">{intro}</p>}
+    {intro && <p lang={introLang !== lang ? introLang : undefined} class="mt-6 max-w-[40rem] text-[1.2rem] leading-normal text-ink-soft">{intro}</p>}
     <slot name="after" />
   </div>
 </section>
+
+<style>
+  /* Breadcrumb links above the title (the "before" slot) take the site's link red. */
+  .title-band :global(a) {
+    color: var(--color-red);
+  }
+</style>
