@@ -27,7 +27,7 @@ const links = [
     <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.95rem]">
       <nav aria-label={t(lang, 'footer.federation')}>
         <ul class="flex gap-5">
-          {links.map((item) => <li><a href={localize(lang, item.path)} class="font-semibold underline-offset-4 hover:underline">{t(lang, item.key)}</a></li>)}
+          {links.map((item) => <li><a href={localize(lang, item.path)} class="inline-block py-1.5 font-semibold underline-offset-4 hover:underline">{t(lang, item.key)}</a></li>)}
         </ul>
       </nav>
       <p class="text-white/75">© {year} AISGEF</p>

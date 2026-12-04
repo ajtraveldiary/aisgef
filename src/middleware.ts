@@ -13,8 +13,21 @@ function deniedPage(status: number, reason: string): Response {
   });
 }
 
+// Sent with every response: no MIME sniffing, no framing by other sites, and only the origin as referrer.
+function setBaseHeaders(response: Response): Response {
+  try {
+    response.headers.set('x-content-type-options', 'nosniff');
+    if (!response.headers.has('x-frame-options')) response.headers.set('x-frame-options', 'SAMEORIGIN');
+    if (!response.headers.has('referrer-policy')) response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+    response.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=()');
+  } catch {
+    // Some responses (for example Response.redirect) have read-only headers; they need none of these.
+  }
+  return response;
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
-  if (!isAdminPath(context.url.pathname)) return next();
+  if (!isAdminPath(context.url.pathname)) return setBaseHeaders(await next());
 
   const result = await authenticateAdmin(context.request);
   if (!result.ok) return deniedPage(result.status, result.reason);
@@ -27,5 +40,5 @@ export const onRequest = defineMiddleware(async (context, next) => {
   response.headers.set('x-robots-tag', 'noindex, nofollow');
   response.headers.set('x-frame-options', 'DENY');
   response.headers.set('referrer-policy', 'same-origin');
-  return response;
+  return setBaseHeaders(response);
 });

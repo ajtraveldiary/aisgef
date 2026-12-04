@@ -24,14 +24,14 @@ const panelLink = 'block px-4 py-1.5 hover:bg-[#F6F5F4] hover:text-red aria-[cur
 ---
 
 <header class="relative bg-red text-white">
-  <div class="wrap flex min-h-[72px] items-center gap-6">
+  <div class="wrap flex min-h-[72px] items-center gap-3 sm:gap-6">
     <a href={localize(lang, '/')} class="shrink-0" aria-label={`AISGEF, ${t(lang, 'nav.home')}`}>
       <img src="/brand/aisgef-wordmark.webp" alt="" width="140" height="36" class="block h-9 w-auto" />
     </a>
 
     <button
       type="button"
-      class="menu-toggle ml-auto rounded-full whitespace-nowrap border-[1.5px] border-white/70 px-4 pt-1 pb-0.5 font-semibold lg:hidden"
+      class="menu-toggle ml-auto rounded-full whitespace-nowrap border-[1.5px] border-white/70 px-3 pt-1 pb-0.5 font-semibold sm:px-4 lg:hidden"
       aria-expanded="false"
       aria-controls="site-nav"
       data-label-open={t(lang, 'nav.menu')}
@@ -145,7 +145,7 @@ const panelLink = 'block px-4 py-1.5 hover:bg-[#F6F5F4] hover:text-red aria-[cur
       href={other.href}
       lang={other.lang}
       hreflang={other.lang}
-      class="rounded-full border-[1.5px] border-white/70 px-4 pt-1 pb-0.5 font-semibold hover:bg-white hover:text-red"
+      class="rounded-full border-[1.5px] border-white/70 px-3 pt-1 pb-0.5 font-semibold hover:bg-white hover:text-red sm:px-4"
     >
       {languages[other.lang]}
     </a>

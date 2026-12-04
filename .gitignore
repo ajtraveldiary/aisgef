@@ -34,3 +34,6 @@ worker-configuration.d.ts
 
 # PDF.js run-time files, copied from node_modules by scripts/copy-pdfjs-assets.mjs
 public/pdfjs/
+
+# Packaged Claude skill (installed as a plugin; not part of the site)
+*.skill
