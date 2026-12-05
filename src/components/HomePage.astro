@@ -15,14 +15,10 @@ interface Props {
 }
 
 const { lang } = Astro.props;
-const otherLang: Lang = lang === 'en' ? 'hi' : 'en';
 const [campaignRow, latest, latestAlbumRows, latestVideoRows, latestPubRows] = await Promise.all([
   getCampaign(), latestNews(4), latestAlbums(4), latestVideos(10), latestPublications(3),
 ]);
 const campaign = localizeCampaign(campaignRow, lang);
-const { demands } = campaign;
-// Columns for the charter on wide screens: 4 or 8 demands sit in fours, 6 in threes, others in fives.
-const charterCols = demands.length % 4 === 0 ? 'lg:grid-cols-4' : demands.length % 3 === 0 ? 'lg:grid-cols-3' : 'lg:grid-cols-5';
 const news = latest.map((item) => localizeNews(item, lang));
 const albums = latestAlbumRows.map((album) => localizeAlbum(album, lang));
 const publications = latestPubRows.map((p) => localizePublication(p, lang));
@@ -30,26 +26,8 @@ const publications = latestPubRows.map((p) => localizePublication(p, lang));
 const videos = latestVideoRows.map((v) => localizeVideo(v, lang));
 ---
 
-<!-- Hero: the current campaign (Admin → Homepage campaign) -->
+<!-- Hero: the current campaign and its charter of demands (Admin → Homepage campaign) -->
 <HomeHero lang={lang} campaign={campaign} />
-
-<!-- Charter of demands: a genuinely numbered list. On phones it stays hidden
-     until the hero's "Read the charter" button targets #charter. -->
-{demands.length > 0 && (
-<section id="charter" aria-labelledby="charter-h" class="charter-section scroll-mt-4 bg-oxblood py-8 text-white sm:py-12">
-  <div class="wrap grid gap-4 sm:gap-8 lg:grid-cols-[220px_1fr]">
-    <h2 id="charter-h" class="text-[1.4rem] leading-tight font-bold [font-stretch:85%] sm:text-[1.6rem]">
-      {t(lang, 'home.charter')}
-      <span lang={otherLang} class="mt-1 block text-[1.05rem] font-medium opacity-85 sm:text-[1.2rem]">{t(otherLang, 'home.charter')}</span>
-    </h2>
-    <ol lang={campaign.demandsLang !== lang ? campaign.demandsLang : undefined} class:list={['charter grid grid-cols-1 sm:grid-cols-2 sm:gap-6', charterCols]}>
-      {demands.map((d) => (
-        <li class="border-t border-white/35 py-2.5 leading-snug sm:pt-3 sm:pb-0">{d}</li>
-      ))}
-    </ol>
-  </div>
-</section>
-)}
 
 <!-- News and publications -->
 <section class="py-16">
@@ -168,40 +146,6 @@ const videos = latestVideoRows.map((v) => localizeVideo(v, lang));
   @media (max-width: 39.99rem) {
     .video-rows > li:nth-child(n + 7) {
       display: none;
-    }
-  }
-  .charter {
-    counter-reset: demand;
-  }
-  /* Phones: hidden until the hero button links to it */
-  @media (max-width: 39.99rem) {
-    .charter-section:not(:target) {
-      display: none;
-    }
-  }
-  /* Phones: number sits beside the demand, so the list stays short */
-  .charter li {
-    counter-increment: demand;
-    display: grid;
-    grid-template-columns: 2rem 1fr;
-    align-items: baseline;
-  }
-  .charter li::before {
-    content: counter(demand);
-    font-weight: 800;
-    font-stretch: 75%;
-    font-size: 1.6rem;
-    line-height: 1;
-  }
-  /* Wider screens: big number above, in columns */
-  @media (min-width: 40rem) {
-    .charter li {
-      display: block;
-    }
-    .charter li::before {
-      display: block;
-      margin-bottom: 0.4rem;
-      font-size: 2.4rem;
     }
   }
 </style>
