@@ -84,10 +84,11 @@ const videos = latestVideoRows.map((v) => localizeVideo(v, lang));
 
     <div aria-labelledby="pubs-h">
       <SectionHead id="pubs-h" title={t(lang, 'nav.publications')} moreHref={localize(lang, '/publications')} moreLabel={t(lang, 'home.allPublications')} />
+      {/* Three in a row at every width; phones set the covers' words a size smaller to suit the narrow columns. */}
       {publications.length === 0 ? (
         <p class="border-t-[3px] border-black py-4 text-grey">{t(lang, 'pub.empty')}</p>
       ) : (
-        <ul class="grid grid-cols-2 gap-5 sm:grid-cols-3">
+        <ul class="grid grid-cols-3 gap-x-3 gap-y-5 sm:gap-5 max-sm:[&_h3]:text-[0.92rem] max-sm:[&_h3]:line-clamp-4 max-sm:[&_span]:text-[0.8rem] max-sm:[&_strong]:text-[1rem]">
           {publications.map((pub) => <li><BookCover pub={pub} lang={lang} level="h3" /></li>)}
         </ul>
       )}
