@@ -2,7 +2,9 @@
 /**
  * Homepage hero: the current campaign (Admin → Homepage campaign) as a bilingual placard under a
  * small "Charter of demands • 01 / 05" label, with a gold button to the featured event (Admin →
- * Events; once it has passed, the next upcoming one) and that event on a dark glass card beside it.
+ * Events; once it has passed, the next upcoming one) and that event on a dark glass card beside it:
+ * its date and days to go, then (tablets up) when, where with a directions link, who organises it,
+ * and buttons to add it to a calendar and share it on WhatsApp.
  * Behind it all, the optional campaign photograph under a shade that is near-black on the left and
  * opens to the right; the charter of demands runs as a progress bar across its foot.
  * With demands, the placard itself cycles through them, one after another, each rising in word by
@@ -13,7 +15,7 @@
  */
 import { t, type Lang } from '../i18n';
 import type { LocalizedCampaign } from '../lib/campaign';
-import type { LocalizedEvent } from '../lib/events';
+import { calendarUrl, type LocalizedEvent } from '../lib/events';
 
 interface Props {
   lang: Lang;
@@ -68,6 +70,24 @@ const joinLabel = event
     ? t(lang, isRally ? 'home.joinRally' : 'home.joinAt').replace('{place}', venue)
     : t(lang, 'home.actionMore')
   : '';
+// The card's facts and actions, from tablets up: when (the weekday and start time), where (the place,
+// else the venue named in the title, with a directions link), who organises it, and buttons to put it
+// in a calendar and to pass it on over WhatsApp, the way members share news with each other.
+const fullPlace = !event
+  ? ''
+  : (event.place || titleVenue(event.title, event.titleLang)).trim().replace(/[.।]+$/, '');
+const placeShown = fullPlace.length <= 80 ? fullPlace : '';
+const placeShownLang = event ? (event.place ? event.placeLang : event.titleLang) : lang;
+// Shared links point at this site: the event's own page here, else its row on the Events page.
+const eventUrl = event ? new URL(event.link && !event.linkExternal ? event.link : event.href, Astro.url).href : '';
+const mapUrl = placeShown ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(placeShown)}` : '';
+const whenLine = event ? [event.weekday, event.time && t(lang, 'events.from').replace('{time}', event.time)].filter(Boolean).join(', ') : '';
+const calendarLink = event
+  ? calendarUrl(event, { place: placeShown, details: [event.time && t(lang, 'events.from').replace('{time}', event.time), eventUrl].filter(Boolean).join('\n') })
+  : '';
+const shareText = event ? [event.title, [event.when, event.time, placeShown].filter(Boolean).join(' · '), eventUrl].join('\n') : '';
+const whatsappUrl = event ? `https://wa.me/?text=${encodeURIComponent(shareText)}` : '';
+
 // "01 / 05": the eyebrow counts the demand on the placard, padded to two figures.
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -154,17 +174,54 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
           <div class="poster-text">
             <p class="countdown mb-2 inline-block bg-white px-2 pt-1 pb-0.5 text-[0.95rem] font-bold text-red" hidden {...countdownData}></p>
             <h3 lang={event.titleLang !== lang ? event.titleLang : undefined} class="text-[1.05rem] leading-snug font-bold sm:text-[1.15rem]">{event.title}</h3>
+            {/* Phones: one line of time and place under the title (the whole rally line is a link there). */}
             {eventMeta.length > 0 && (
-              <p class="mt-0.5 text-[0.95rem] leading-snug opacity-90 sm:mt-1 sm:text-base">
+              <p class="mt-0.5 text-[0.95rem] leading-snug opacity-90 sm:hidden">
                 {event.time && <span>{event.time}</span>}
                 {event.time && event.place && <span aria-hidden="true"> · </span>}
                 {event.place && <span lang={event.placeLang !== lang ? event.placeLang : undefined}>{event.place}</span>}
               </p>
             )}
+            {/* Tablets up: when, where and who, each on its own line with an icon. */}
+            <ul class="poster-facts mt-3 hidden space-y-1.5 text-[0.95rem] leading-snug sm:block">
+              <li>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                <span><span class="sr-only">{t(lang, 'events.when')}: </span>{whenLine}</span>
+              </li>
+              {placeShown && (
+                <li>
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+                  <span>
+                    <span class="sr-only">{t(lang, 'events.where')}: </span><span lang={placeShownLang !== lang ? placeShownLang : undefined}>{placeShown}</span>
+                    <a href={mapUrl} rel="noopener" target="_blank" class="poster-map ml-1 font-semibold whitespace-nowrap text-marigold underline underline-offset-4 hover:text-white">{t(lang, 'events.directions')}</a>
+                  </span>
+                </li>
+              )}
+              <li>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" /><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" /><path d="M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.4c1.9.6 3.1 2.2 3.5 4.6" /></svg>
+                <span>
+                  {t(lang, 'events.by')}:{' '}
+                  {event.org
+                    ? <a href={event.org.href} class="font-semibold underline underline-offset-4 hover:text-marigold">{event.org.name}</a>
+                    : <span class="font-semibold">AISGEF</span>}
+                </span>
+              </li>
+            </ul>
             <a href={eventLink} rel={event.link && event.linkExternal ? 'noopener' : undefined}
               class="poster-link mt-3 inline-flex items-center gap-1.5 py-1 font-bold underline decoration-marigold decoration-2 underline-offset-4 hover:text-marigold">
               {t(lang, 'home.actionMore')} <span aria-hidden="true">→</span>
             </a>
+            {/* Tablets up: put it in a calendar, or pass it on. */}
+            <div class="poster-actions mt-4 hidden grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid">
+              <a href={calendarLink} rel="noopener" target="_blank" class="poster-action">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="1.5" /><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5" /></svg>
+                {t(lang, 'events.addCalendar')}
+              </a>
+              <a href={whatsappUrl} rel="noopener" target="_blank" class="poster-action" aria-label={t(lang, 'events.shareWhatsApp')}>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8.4 19L4 20z" /><path d="M9 9.5c.3 2 2.5 4.2 4.5 4.5l1-1.2 1.8.8c-.2 1-1 1.6-2 1.6A6 6 0 0 1 8.3 9.2c0-1 .6-1.8 1.6-2l.8 1.8z" /></svg>
+                {t(lang, 'events.share')}
+              </a>
+            </div>
           </div>
         </div>
       </aside>
@@ -710,6 +767,90 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     }
     .poster-text {
       margin-top: 1rem;
+    }
+  }
+  /*
+   * Wide but short screens (768 to 896 high): the card's facts and buttons need the room, so the day
+   * comes down in size and its month and year stand beside it, keeping the hero to one screen.
+   */
+  @media (min-width: 64rem) and (max-height: 56rem) {
+    .poster-date {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.8rem;
+    }
+    .poster-day {
+      font-size: 5.25rem;
+    }
+    .poster-day-range {
+      font-size: 3.8rem;
+    }
+    .poster-date .type-placard.block {
+      margin-top: 0;
+      font-size: 1.9rem;
+      line-height: 0.95;
+    }
+    .poster-text {
+      margin-top: 0.75rem;
+    }
+  }
+  /* The card's facts: a small marigold line icon beside each. */
+  .poster-facts li {
+    display: grid;
+    grid-template-columns: 1.1rem 1fr;
+    gap: 0.6rem;
+    align-items: start;
+  }
+  .poster-facts svg,
+  .poster-action svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .poster-facts svg {
+    margin-top: 0.12em;
+    color: var(--color-marigold);
+  }
+  .poster-facts li > span {
+    opacity: 0.92;
+  }
+  /* Calendar and share: quiet outlined buttons that fill white under the pointer. */
+  .poster-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.6rem 0.4rem;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  }
+  .poster-action:hover {
+    background: #fff;
+    color: var(--ink);
+  }
+  .poster-action:active {
+    transform: translateY(1px);
+  }
+  .poster-action svg {
+    flex: none;
+  }
+  /* Tablets: the card runs the full width, so the buttons stay their own size. */
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .poster-actions {
+      grid-template-columns: repeat(2, max-content);
+    }
+    .poster-action {
+      padding-inline: 1rem;
     }
   }
   .poster-link span {

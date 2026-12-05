@@ -117,6 +117,8 @@ export type LocalizedEvent = {
   when: string;
   /** For date tiles: the day (or "12–14"), and the month and year. */
   tile: { day: string; month: string; year: string };
+  /** The day of the week, e.g. "Saturday", or "Saturday – Monday" for several days. */
+  weekday: string;
   title: string;
   titleLang: Lang;
   place: string;
@@ -140,6 +142,25 @@ function dateParts(iso: string, lang: Lang, month: 'short' | 'long') {
   return { day: get('day'), month: get('month'), year: get('year') };
 }
 
+/**
+ * A Google Calendar "add event" link. The event is entered as whole days (the admin gives a start
+ * time but no end), with the start time, if any, and the link to its details in the description.
+ */
+export function calendarUrl(e: LocalizedEvent, opts: { place: string; details: string }): string {
+  const compact = (iso: string) => iso.replaceAll('-', '');
+  // Google's end date is the day after the last one.
+  const dayAfter = new Date(Date.parse(`${e.endDate || e.date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: e.title,
+    dates: `${compact(e.date)}/${compact(dayAfter)}`,
+    details: opts.details,
+    ctz: 'Asia/Kolkata',
+  });
+  if (opts.place) params.set('location', opts.place);
+  return `https://calendar.google.com/calendar/render?${params}`;
+}
+
 /** Pick one language's text. Hindi falls back to English field by field. */
 export function localizeEvent(e: EventRow, lang: Lang): LocalizedEvent {
   const hi = lang === 'hi';
@@ -161,6 +182,9 @@ export function localizeEvent(e: EventRow, lang: Lang): LocalizedEvent {
   const long = new Intl.DateTimeFormat(locale(lang), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
   const when = end ? long.formatRange(asDate(e.event_date), asDate(e.end_date)) : long.format(asDate(e.event_date));
 
+  const day = new Intl.DateTimeFormat(locale(lang), { weekday: 'long', timeZone: 'Asia/Kolkata' });
+  const weekday = end ? `${day.format(asDate(e.event_date))} – ${day.format(asDate(e.end_date))}` : day.format(asDate(e.event_date));
+
   let time = '';
   if (/^\d{2}:\d{2}$/.test(e.start_time)) {
     time = new Intl.DateTimeFormat(locale(lang), { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'UTC' })
@@ -177,6 +201,7 @@ export function localizeEvent(e: EventRow, lang: Lang): LocalizedEvent {
     startTime: /^\d{2}:\d{2}$/.test(e.start_time) ? e.start_time : '',
     when,
     tile,
+    weekday,
     title: title.text,
     titleLang: title.lang,
     place: place.text,
