@@ -64,8 +64,8 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     </div>
   )}
 
-  <div class:list={['wrap grid flex-1 content-center gap-4 py-4 sm:gap-10 sm:py-12 lg:py-10', event && 'lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-end lg:gap-14 xl:grid-cols-[minmax(0,1fr)_21rem]']}>
-    <div>
+  <div class:list={['hero-grid wrap grid flex-1 content-center gap-4 py-4 sm:gap-10 sm:py-12 lg:py-10', event && 'has-poster lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-end lg:gap-14 xl:grid-cols-[minmax(0,1fr)_21rem]']}>
+    <div class="hero-copy">
       <h1 style={`--fit:${fit};--fit-sm:${fitSm};--word-em:${wordEm}`}>
         {/* Screen readers hear the campaign's headline; the demands are read from the charter below. */}
         {slides.length > 0 && <span lang={headline.lang !== lang ? headline.lang : undefined} class="sr-only">{headline.text}</span>}
@@ -94,7 +94,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
           {campaign.text}
         </p>
       )}
-      <div class="hero-fade mt-3 flex flex-wrap gap-3 sm:mt-8" style="--d: 0.72s">
+      <div class="hero-actions hero-fade mt-5 flex flex-wrap gap-3 sm:mt-8" style="--d: 0.72s">
         {demands.length > 0 && (
           <a href="#charter" class="hero-btn hidden rounded-[2px] bg-white px-6 pt-3.5 pb-3 font-bold text-red hover:bg-marigold hover:text-black sm:inline-block lg:hidden">
             {t(lang, 'home.readCharter')}
@@ -102,12 +102,13 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
         )}
         <a href={localize(lang, '/affiliates')}
           class:list={[
-            'hero-btn rounded-[2px] px-6 font-bold',
+            'hero-btn hero-btn-main rounded-[2px] px-6 font-bold max-sm:flex max-sm:min-h-12 max-sm:w-full max-sm:items-center max-sm:justify-between max-sm:px-5',
             demands.length > 0
               ? 'border-2 border-white pt-2 pb-1.5 max-sm:border-0 max-sm:bg-white max-sm:text-red sm:pt-3 sm:pb-2.5 sm:hover:bg-white/10 lg:border-0 lg:bg-white lg:pt-3.5 lg:pb-3 lg:text-red lg:hover:bg-marigold lg:hover:text-black'
               : 'bg-white pt-2 pb-1.5 text-red hover:bg-marigold hover:text-black sm:pt-3.5 sm:pb-3',
           ]}>
           {t(lang, 'home.findState')}
+          <span class="hero-btn-arrow sm:hidden" aria-hidden="true">→</span>
         </a>
       </div>
     </div>
@@ -342,6 +343,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     const setStopped = (v: boolean) => {
       stopped = v;
       pause.classList.toggle('paused', v);
+      hero.classList.toggle('demands-paused', v);
       pause.setAttribute('aria-label', v ? pause.dataset.play! : pause.dataset.pause!);
       sync();
     };
@@ -354,13 +356,18 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { pointing++; sync(); } });
       el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { pointing = Math.max(0, pointing - 1); sync(); } });
     }
-    // Phones: swipe the placard sideways for the next (leftwards) or previous demand.
+    // Phones: swipe the placard sideways for the next (leftwards) or previous demand; tap it to pause
+    // or play (the band and its pause button are not shown there).
     let x0 = 0;
     let y0 = 0;
     placard.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
     placard.addEventListener('touchend', (e) => {
       const dx = e.changedTouches[0].clientX - x0;
       const dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+        if (phone.matches) setStopped(!stopped);
+        return;
+      }
       if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
       show((at + (dx < 0 ? 1 : slides.length - 1)) % slides.length);
     }, { passive: true });
@@ -466,6 +473,11 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     }
     .placard {
       touch-action: pan-y;
+      cursor: pointer;
+    }
+    /* Paused by a tap: the timer's fill stands dimmed until the next tap. */
+    .demands-paused .rule-fill {
+      opacity: 0.45;
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -546,7 +558,67 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       font-size: 3.4rem;
     }
   }
-  /* Phones: the whole poster is its link (the words stay for screen readers), to keep the poster short. */
+  /*
+   * Phones: the poster is the hero's foot, a full-width band flush with its bottom edge (where the
+   * charter band stands on wider screens), its words on the wrap's lines; the headline and its button
+   * sit centred in the red above it. The whole poster is its link (the words stay for screen
+   * readers), shown by an arrow at its right edge, to keep the poster short.
+   */
+  @media (max-width: 39.99rem) {
+    .hero-grid.has-poster {
+      grid-template-rows: 1fr auto;
+      align-content: stretch;
+      gap: 1.75rem;
+      padding-bottom: 0;
+    }
+    .hero-grid.has-poster .hero-copy {
+      align-self: center;
+    }
+    .poster {
+      margin-inline: -1.25rem;
+      box-shadow: none;
+    }
+    .poster-band,
+    .poster-body {
+      padding-inline: 1.25rem;
+    }
+    .poster-body {
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      padding-top: 0.85rem;
+      padding-bottom: calc(0.95rem + env(safe-area-inset-bottom));
+    }
+    .poster-body::after {
+      content: '→';
+      color: var(--color-marigold);
+      font-size: 1.35rem;
+      font-weight: 700;
+      transition: transform 0.15s ease;
+    }
+    .poster:active .poster-body::after {
+      transform: translateX(3px);
+    }
+    .hero-btn-main:hover .hero-btn-arrow {
+      transform: translateX(3px);
+    }
+    .hero-btn-arrow {
+      display: inline-block;
+      transition: transform 0.15s ease;
+    }
+  }
+  /* Short phones (an SE at 320x568 to 640): tighter air, so the hero comes closer to one screen. */
+  @media (max-width: 39.99rem) and (max-height: 44rem) {
+    .hero-grid.has-poster {
+      gap: 1rem;
+    }
+    .hero-actions {
+      margin-top: 0.75rem;
+    }
+    .poster-body {
+      padding-top: 0.6rem;
+      padding-bottom: calc(0.7rem + env(safe-area-inset-bottom));
+    }
+  }
   @media (max-width: 39.99rem) {
     .poster-link {
       position: absolute;
@@ -724,7 +796,6 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     }
     .poster-band {
       gap: 0.5rem;
-      padding-inline: 0.75rem;
     }
   }
   .cd-digits.roll,
@@ -737,25 +808,12 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     }
   }
   /*
-   * Phones: the placard already shows each demand large, so the band keeps only their numbers, a row
-   * of steps with the active one filling; the words stay there for screen readers.
+   * Phones: no charter band. The placard already shows each demand large, its rule runs the timer and
+   * a tap on it pauses; the band stays in the page, out of sight, so screen readers still read the
+   * list of demands. Its pause button goes altogether, so focus never lands on something unseen.
    */
   @media (max-width: 39.99rem) {
-    .charter {
-      display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: 1fr;
-      gap: 0.4rem;
-    }
-    .charter li {
-      grid-template-columns: 1fr;
-      min-height: 2.75rem;
-      padding: 0.55rem 0 0;
-    }
-    .charter li::before {
-      font-size: 1.45rem;
-    }
-    .demand-text {
+    .hero-charter {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -763,24 +821,15 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       clip-path: inset(50%);
       white-space: nowrap;
     }
-    .charter li {
-      animation: hero-slide 0.75s var(--ease) calc(var(--d, 0.85s) + 0.35s) both;
+    .charter-pause {
+      display: none;
     }
-    /* Top to bottom on phones: headline, poster, then the charter band. */
+    /* Top to bottom on phones: headline, then the poster. */
     .poster {
       animation-delay: 0.65s;
     }
     .poster-band {
       animation-delay: 0.95s;
-    }
-    .hero-charter {
-      animation-delay: 0.9s;
-    }
-  }
-  @keyframes hero-slide {
-    from {
-      opacity: 0;
-      transform: translateX(3rem);
     }
   }
 
