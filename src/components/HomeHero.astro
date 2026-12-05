@@ -51,10 +51,17 @@ const wordEm = (longestWord * (placardLang === 'en' ? 0.42 : 0.32)).toFixed(2);
 const headWords = words(slides.length ? slides[0] : headline.text, 0);
 
 // The primary button names where to go: "Join the Ramlila Maidan Rally" for a rally, "Join us at …"
-// otherwise, the place cut at its first comma (the venue without its city). With no place given, an
-// English title's "… at Ramlila Maidan, New Delhi" supplies it.
-const venueFrom = (s: string) => s.split(/[,،.]/)[0].trim();
-const venue = !event ? '' : event.place ? venueFrom(event.place) : venueFrom(event.title.match(/\bat\s+(.+)$/i)?.[1] ?? '');
+// otherwise, the place cut at its first comma (the venue without its city). With no place given, the
+// title supplies it: an English "… at Ramlila Maidan, New Delhi", a Hindi "रामलीला मैदान, नई दिल्ली में …".
+// Anything longer than a venue name is taken for a wrong guess, and the button says "Read the details".
+const venueFrom = (s: string) => {
+  const v = s.split(/[,،.।]/)[0].trim();
+  return v.length <= 40 ? v : '';
+};
+const titleVenue = (title: string, titleLang: Lang) =>
+  (titleLang === 'hi' ? title.match(/^(.+?)\s+में\s/) : title.match(/\bat\s+(.+)$/i))?.[1] ?? '';
+const venue = !event ? '' : event.place ? venueFrom(event.place) : venueFrom(titleVenue(event.title, event.titleLang));
+const venueLang = event ? (event.place ? event.placeLang : event.titleLang) : lang;
 const isRally = event ? /rally|रैली/i.test(event.title) : false;
 const joinLabel = event
   ? venue
@@ -121,7 +128,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
           {event && (
             <a href={eventLink} rel={event.link && event.linkExternal ? 'noopener' : undefined}
               class="hero-btn hero-cta inline-flex items-center gap-2.5 rounded-[2px] bg-marigold px-6 pt-3.5 pb-3 text-[1.05rem] font-bold text-[#1A0507]">
-              <span lang={event.placeLang !== lang ? event.placeLang : undefined}>{joinLabel}</span> <span class="cta-arrow" aria-hidden="true">→</span>
+              <span lang={venue && venueLang !== lang ? venueLang : undefined}>{joinLabel}</span> <span class="cta-arrow" aria-hidden="true">→</span>
             </a>
           )}
           {demands.length > 0 && (
