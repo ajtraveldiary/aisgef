@@ -360,9 +360,14 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     }
   }
 
-  /* The demands share one grid cell, so the placard is as tall as the longest and never jumps. */
+  /*
+   * The demands share one grid cell, so the placard is as tall as the longest and never jumps. A
+   * shorter demand sits on the cell's foot, right above the rule like the longest one, so the spare
+   * lines become air above the placard instead of a gap between the headline and its rule.
+   */
   .placard > .slide {
     grid-area: 1 / 1;
+    align-self: end;
   }
   .placard > .slide:not(.on) {
     visibility: hidden;
