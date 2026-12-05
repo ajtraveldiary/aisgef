@@ -42,7 +42,6 @@ export function localizePage(page: PageRow, lang: Lang) {
   const hasHindiBody = page.body_hi.trim() !== '';
   return {
     title: (hi && page.title_hi) || page.title_en,
-    otherTitle: hi ? page.title_en : page.title_hi,
     intro: (hi && page.intro_hi) || page.intro_en,
     body: hi && hasHindiBody ? page.body_hi : page.body_en,
     /** Language the body is actually written in (differs from `lang` when falling back). */

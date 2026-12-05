@@ -19,7 +19,7 @@ const listHref = (n: number) => localize(lang, '/news') + (n > 1 ? `?page=${n}` 
 const articleHref = (slug: string) => localize(lang, `/news/${slug}`);
 ---
 
-<TitleBand lang={lang} title={t(lang, 'nav.news')} otherTitle={t(lang === 'en' ? 'hi' : 'en', 'nav.news')} intro={t(lang, 'news.intro')} />
+<TitleBand lang={lang} title={t(lang, 'nav.news')} intro={t(lang, 'news.intro')} />
 
 <div class="wrap py-14">
   {news.length === 0 && <p class="text-[1.2rem]">{t(lang, 'news.empty')}</p>}

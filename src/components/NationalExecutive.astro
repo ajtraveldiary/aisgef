@@ -11,11 +11,10 @@ interface Props {
 }
 
 const { lang, people } = Astro.props;
-const other: Lang = lang === 'en' ? 'hi' : 'en';
 const members = people.map((p) => localizeOfficeBearer(p, lang));
 ---
 
-<TitleBand lang={lang} title={t(lang, 'nav.nationalExecutive')} otherTitle={t(other, 'nav.nationalExecutive')} intro={t(lang, 'ne.intro')} />
+<TitleBand lang={lang} title={t(lang, 'nav.nationalExecutive')} intro={t(lang, 'ne.intro')} />
 
 <div class="wrap grid gap-12 py-14 lg:grid-cols-[1fr_16rem]">
   <div class="min-w-0">

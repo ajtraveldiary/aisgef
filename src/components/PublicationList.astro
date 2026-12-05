@@ -39,7 +39,7 @@ const name = (s: StateInfo) => (lang === 'hi' ? s.hi : s.en);
 const total = states.reduce((sum, s) => sum + s.count, 0);
 ---
 
-<TitleBand lang={lang} title={t(lang, 'nav.publications')} otherTitle={t(lang === 'en' ? 'hi' : 'en', 'nav.publications')} intro={t(lang, 'pub.intro')} />
+<TitleBand lang={lang} title={t(lang, 'nav.publications')} intro={t(lang, 'pub.intro')} />
 
 <div class="wrap py-14">
   {states.length > 1 && (

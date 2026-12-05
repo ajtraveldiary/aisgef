@@ -22,7 +22,7 @@ const icon = 'absolute top-[1.45rem] left-0 h-6 w-6 text-red';
 const link = 'font-semibold underline decoration-rule decoration-2 underline-offset-4 hover:text-red hover:decoration-red';
 ---
 
-<TitleBand lang={lang} title={p?.title ?? t(lang, 'nav.contact')} otherTitle={p?.otherTitle ?? t(lang === 'en' ? 'hi' : 'en', 'nav.contact')}
+<TitleBand lang={lang} title={p?.title ?? t(lang, 'nav.contact')}
   intro={p?.intro || t(lang, 'contact.intro')} />
 
 <div class="wrap grid gap-12 py-14 lg:grid-cols-[1fr_20rem]">

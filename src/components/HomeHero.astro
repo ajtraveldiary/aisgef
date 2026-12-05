@@ -18,7 +18,7 @@ interface Props {
 }
 
 const { lang, campaign, event } = Astro.props;
-const { headline, headlineOther, demands, photo } = campaign;
+const { headline, demands, photo } = campaign;
 // The poster's link: the event's own page or website, else its row on the Events page.
 const eventLink = event ? event.link || event.href : '';
 const eventMeta = event ? [event.time, event.place].filter(Boolean) : [];
@@ -33,9 +33,7 @@ const countdownData = event
 // Each word rises out of its own mask, one after another; --i is its place in the sequence.
 const words = (text: string, from: number) => text.trim().split(/\s+/).map((w, k) => ({ w, i: from + k }));
 const headWords = words(headline.text, 0);
-const otherWords = headlineOther ? words(headlineOther.text, headWords.length + 1) : [];
 
-const otherLang: Lang = lang === 'en' ? 'hi' : 'en';
 // Charter columns on wide screens: 4 or 8 demands sit in fours, 6 in threes, others in fives.
 const charterCols = demands.length % 4 === 0 ? 'lg:grid-cols-4' : demands.length % 3 === 0 ? 'lg:grid-cols-3' : 'lg:grid-cols-5';
 // The demands come up one after another once the band is laid.
@@ -63,19 +61,6 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
         >
           {headWords.map(({ w, i }) => <><span class="hw"><span class="hw-in" style={`--i:${i}`}>{w}</span></span>{' '}</>)}
         </span>
-        {headlineOther && (
-          <span
-            lang={headlineOther.lang !== lang ? headlineOther.lang : undefined}
-            class:list={[
-              'mt-1.5 block text-marigold sm:mt-3',
-              headlineOther.lang === 'hi'
-                ? 'text-[clamp(1.7rem,min(5.6vw,8vh),5rem)] leading-[1.1] font-bold [font-stretch:85%] sm:text-[clamp(2rem,min(5.6vw,8vh),5rem)]'
-                : 'type-placard text-[clamp(1.5rem,min(4.4vw,6.5vh),4rem)] uppercase sm:text-[clamp(1.8rem,min(4.4vw,6.5vh),4rem)]',
-            ]}
-          >
-            {otherWords.map(({ w, i }) => <><span class="hw"><span class="hw-in" style={`--i:${i}`}>{w}</span></span>{' '}</>)}
-          </span>
-        )}
       </h1>
       <span class="hero-rule" aria-hidden="true"></span>
       {campaign.text && (
@@ -118,7 +103,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
         </div>
         <div class="poster-body px-4 pt-2.5 pb-3 sm:px-5 sm:pt-4 sm:pb-5">
           <time datetime={event.date} class="poster-date">
-            <span class:list={['hw poster-day type-placard text-marigold', event.tile.day.length > 3 && 'poster-day-range']}><span class="hw-in" style={`--i:${headWords.length + otherWords.length + 3}`}>{event.tile.day}</span></span>{' '}
+            <span class:list={['hw poster-day type-placard text-marigold', event.tile.day.length > 3 && 'poster-day-range']}><span class="hw-in" style={`--i:${headWords.length + 3}`}>{event.tile.day}</span></span>{' '}
             <span class="type-placard block text-[1.35rem] uppercase sm:text-[1.9rem] lg:mt-1 lg:text-[2.3rem]">{event.tile.month} {event.tile.year}</span>
           </time>
           <div class="poster-text">
@@ -148,7 +133,6 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
         <div class="flex items-baseline justify-between gap-3">
           <h2 id="charter-h" class="text-[1.1rem] leading-tight font-bold [font-stretch:85%] sm:text-[1.3rem]">
             {t(lang, 'home.charter')}
-            <span lang={otherLang} class="font-medium opacity-85 max-sm:ml-1.5 sm:mt-0.5 sm:block sm:text-[1.05rem]">{t(otherLang, 'home.charter')}</span>
           </h2>
           {demands.length > 1 && (
             <p class="charter-count shrink-0 font-bold tabular-nums sm:hidden" aria-hidden="true" title={t(lang, 'home.swipe')}>

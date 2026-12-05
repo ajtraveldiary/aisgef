@@ -28,7 +28,7 @@ const currentName = current ? categoryName(current, lang) : null;
 const chip = 'inline-block rounded-full border-[1.5px] border-black px-4 pt-1.5 pb-1 font-semibold hover:bg-black hover:text-white aria-[current=page]:border-red aria-[current=page]:bg-red aria-[current=page]:text-white';
 ---
 
-<TitleBand lang={lang} title={t(lang, 'nav.videos')} otherTitle={t(lang === 'en' ? 'hi' : 'en', 'nav.videos')} intro={t(lang, 'videos.intro')} />
+<TitleBand lang={lang} title={t(lang, 'nav.videos')} intro={t(lang, 'videos.intro')} />
 
 <div class="wrap py-12">
   {categories.length > 0 && (

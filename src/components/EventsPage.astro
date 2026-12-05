@@ -15,7 +15,6 @@ interface Props {
 }
 
 const { lang, upcoming, past, states, current } = Astro.props;
-const other: Lang = lang === 'en' ? 'hi' : 'en';
 const next = upcoming.map((e) => localizeEvent(e, lang));
 const before = past.map((e) => localizeEvent(e, lang));
 const base = localize(lang, '/events');
@@ -24,7 +23,7 @@ const total = states.reduce((sum, s) => sum + s.count, 0);
 const sectionClass = 'type-heading mb-6 border-b-[3px] border-black pb-2 text-[clamp(1.8rem,3.5vw,2.4rem)]';
 ---
 
-<TitleBand lang={lang} title={t(lang, 'nav.events')} otherTitle={t(other, 'nav.events')} intro={t(lang, 'events.intro')} />
+<TitleBand lang={lang} title={t(lang, 'nav.events')} intro={t(lang, 'events.intro')} />
 
 <div class="wrap space-y-16 py-14">
   {states.length > 1 && (

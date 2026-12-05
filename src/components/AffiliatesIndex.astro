@@ -10,11 +10,10 @@ interface Props {
 }
 
 const { lang, orgs } = Astro.props;
-const other: Lang = lang === 'en' ? 'hi' : 'en';
 const groups = groupByState(orgs);
 ---
 
-<TitleBand lang={lang} title={t(lang, 'nav.affiliates')} otherTitle={t(other, 'nav.affiliates')} intro={t(lang, 'aff.intro')} />
+<TitleBand lang={lang} title={t(lang, 'nav.affiliates')} intro={t(lang, 'aff.intro')} />
 
 <div class="wrap py-14">
   {groups.length === 0 ? (

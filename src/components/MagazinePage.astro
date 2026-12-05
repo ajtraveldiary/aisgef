@@ -22,7 +22,7 @@ const count = issues.length === 1 ? t(lang, 'mag.issue1') : t(lang, 'mag.issues'
 const button = 'inline-flex items-center gap-2 rounded-[2px] px-6 pt-3 pb-2.5 font-bold';
 ---
 
-<TitleBand lang={lang} title={m.title} titleLang={m.titleLang} otherTitle={m.otherTitle || undefined}
+<TitleBand lang={lang} title={m.title} titleLang={m.titleLang}
   intro={m.description || undefined} introLang={m.descriptionLang}>
   <p slot="before" class="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-semibold">
     <a href={localize(lang, '/publications')} class="underline underline-offset-4 hover:no-underline">{t(lang, 'nav.publications')}</a>

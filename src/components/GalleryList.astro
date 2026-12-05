@@ -17,7 +17,7 @@ const albums = items.map((a) => localizeAlbum(a, lang));
 const listHref = (n: number) => localize(lang, '/gallery') + (n > 1 ? `?page=${n}` : '');
 ---
 
-<TitleBand lang={lang} title={t(lang, 'nav.gallery')} otherTitle={t(lang === 'en' ? 'hi' : 'en', 'nav.gallery')} intro={t(lang, 'gallery.intro')} />
+<TitleBand lang={lang} title={t(lang, 'nav.gallery')} intro={t(lang, 'gallery.intro')} />
 
 <div class="wrap py-14">
   {albums.length === 0 ? (

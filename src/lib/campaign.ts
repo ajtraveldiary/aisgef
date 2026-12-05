@@ -50,9 +50,8 @@ export async function getCampaign(): Promise<CampaignRow> {
 const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean);
 
 export type LocalizedCampaign = {
-  /** Headline in the page's language, then the other language's (null when there is no Hindi). */
+  /** Headline in the page's language (English on the Hindi site when there is no Hindi headline). */
   headline: { text: string; lang: Lang };
-  headlineOther: { text: string; lang: Lang } | null;
   text: string;
   textLang: Lang;
   demands: string[];
@@ -64,12 +63,11 @@ export type LocalizedCampaign = {
 export function localizeCampaign(c: CampaignRow, lang: Lang): LocalizedCampaign {
   const en = { text: c.headline_en, lang: 'en' as Lang };
   const hi = c.headline_hi.trim() ? { text: c.headline_hi, lang: 'hi' as Lang } : null;
-  const [headline, headlineOther] = lang === 'hi' && hi ? [hi, en] : [en, hi];
+  const headline = lang === 'hi' && hi ? hi : en;
   const textHi = lang === 'hi' && c.text_hi.trim() !== '';
   const demandsHi = lang === 'hi' && c.demands_hi.trim() !== '';
   return {
     headline,
-    headlineOther,
     text: textHi ? c.text_hi : c.text_en,
     textLang: textHi || lang === 'en' ? lang : 'en',
     demands: lines(demandsHi ? c.demands_hi : c.demands_en),

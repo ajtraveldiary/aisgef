@@ -83,7 +83,6 @@ export type LocalizedMagazine = {
   href: string;
   title: string;
   titleLang: Lang;
-  otherTitle: string;
   description: string;
   descriptionLang: Lang;
   docLang: DocLang;
@@ -100,7 +99,6 @@ export function localizeMagazine(m: MagazineRow, lang: Lang): LocalizedMagazine 
     href: `/magazines/${m.slug}`,
     title: titleHi ? m.title_hi : m.title_en,
     titleLang: titleHi || !hi ? lang : 'en',
-    otherTitle: hi ? m.title_en : m.title_hi,
     description: descHi ? m.description_hi : m.description_en,
     descriptionLang: descHi || !hi ? lang : 'en',
     docLang: m.doc_lang,
