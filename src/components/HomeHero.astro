@@ -25,10 +25,7 @@ const { headline, demands, photo } = campaign;
 // The poster's link: the event's own page or website, else its row on the Events page.
 const eventLink = event ? event.link || event.href : '';
 const eventMeta = event ? [event.time, event.place].filter(Boolean) : [];
-// Phones: a live countdown (days, hours, minutes to the start, India time) in the poster's band.
-const cdTarget = event ? `${event.date}T${event.startTime || '00:00'}:00+05:30` : '';
-const cdUnits = t(lang, 'home.cdUnits').split('|');
-// Wider screens: "5 days to go" under the date (the script fills it).
+// "5 days to go" beside the date (the script fills it).
 const countdownData = event
   ? { 'data-date': event.date, 'data-end': event.endDate || event.date, 'data-today': t(lang, 'home.today'), 'data-tomorrow': t(lang, 'home.tomorrow'), 'data-days': t(lang, 'home.daysToGo') }
   : {};
@@ -102,31 +99,20 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
         )}
         <a href={localize(lang, '/affiliates')}
           class:list={[
-            'hero-btn hero-btn-main rounded-[2px] px-6 font-bold max-sm:flex max-sm:min-h-12 max-sm:w-full max-sm:items-center max-sm:justify-between max-sm:px-5',
+            'hero-btn hero-btn-main inline-block rounded-[2px] px-6 font-bold',
             demands.length > 0
-              ? 'border-2 border-white pt-2 pb-1.5 max-sm:border-0 max-sm:bg-white max-sm:text-red sm:pt-3 sm:pb-2.5 sm:hover:bg-white/10 lg:border-0 lg:bg-white lg:pt-3.5 lg:pb-3 lg:text-red lg:hover:bg-marigold lg:hover:text-black'
-              : 'bg-white pt-2 pb-1.5 text-red hover:bg-marigold hover:text-black sm:pt-3.5 sm:pb-3',
+              ? 'border-2 border-white pt-3 pb-2.5 max-sm:border-0 max-sm:bg-white max-sm:pt-3.5 max-sm:pb-3 max-sm:text-red sm:hover:bg-white/10 lg:border-0 lg:bg-white lg:pt-3.5 lg:pb-3 lg:text-red lg:hover:bg-marigold lg:hover:text-black'
+              : 'bg-white pt-3.5 pb-3 text-red hover:bg-marigold hover:text-black',
           ]}>
           {t(lang, 'home.findState')}
-          <span class="hero-btn-arrow sm:hidden" aria-hidden="true">→</span>
         </a>
       </div>
     </div>
 
     {event && (
       <aside aria-labelledby="next-h" class="poster relative bg-oxblood shadow-[0_24px_60px_-20px_rgb(0_0_0/0.55)]">
-        <div class="poster-band flex items-center justify-between gap-3 bg-marigold px-4 py-1.5 text-black sm:px-5 sm:pt-2.5 sm:pb-2">
+        <div class="poster-band bg-marigold px-4 py-1.5 text-black sm:px-5 sm:pt-2.5 sm:pb-2">
           <h2 id="next-h" class="font-bold">{t(lang, 'home.next')}</h2>
-          <p class="cd sm:hidden" role="timer" hidden data-target={cdTarget} data-end={event.endDate || event.date}
-            data-today={t(lang, 'home.today')} data-label={t(lang, 'home.cdLabel')}>
-            {cdUnits.map((u, k) => (
-              <span class="cd-cell" aria-hidden="true">
-                <span class="cd-num"><span class="cd-digits" style={`--k:${k}`}>00</span></span>
-                <span class="cd-unit">{u}</span>
-              </span>
-            ))}
-            <span class="cd-text font-bold" hidden></span>
-          </p>
         </div>
         <div class="poster-body px-4 pt-2.5 pb-3 sm:px-5 sm:pt-4 sm:pb-5">
           <time datetime={event.date} class="poster-date">
@@ -134,7 +120,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
             <span class="type-placard block text-[1.35rem] uppercase sm:text-[1.9rem] lg:mt-1 lg:text-[2.3rem]">{event.tile.month} {event.tile.year}</span>
           </time>
           <div class="poster-text">
-            <p class="countdown mb-2 inline-block bg-white px-2 pt-1 pb-0.5 text-[0.95rem] font-bold text-red max-sm:!hidden" hidden {...countdownData}></p>
+            <p class="countdown mb-2 inline-block bg-white px-2 pt-1 pb-0.5 text-[0.95rem] font-bold text-red" hidden {...countdownData}></p>
             <h3 lang={event.titleLang !== lang ? event.titleLang : undefined} class="text-[1.05rem] leading-snug font-bold sm:text-[1.15rem]">{event.title}</h3>
             {eventMeta.length > 0 && (
               <p class="mt-0.5 text-[0.95rem] leading-snug opacity-90 sm:mt-1 sm:text-base">
@@ -225,39 +211,6 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     void el.offsetWidth; // restart the roll
     el.classList.add('roll');
   };
-
-  // Phones: the live countdown in the poster's band, to the start time in India. It changes once a
-  // minute; from the start until the last day is over it reads "Today".
-  const cd = document.querySelector<HTMLElement>('.poster .cd');
-  if (cd?.dataset.target) {
-    const target = Date.parse(cd.dataset.target);
-    const digits = [...cd.querySelectorAll<HTMLElement>('.cd-digits')];
-    const cells = [...cd.querySelectorAll<HTMLElement>('.cd-cell')];
-    const text = cd.querySelector<HTMLElement>('.cd-text')!;
-    let first = true;
-    const tick = () => {
-      const left = target - Date.now();
-      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
-      if (left <= 0) {
-        // Started: "Today" while it lasts; after its last day the poster simply holds the date.
-        cells.forEach((c) => (c.hidden = true));
-        text.textContent = cd.dataset.today!;
-        text.hidden = cd.dataset.end! < today;
-        cd.removeAttribute('aria-label');
-        cd.hidden = text.hidden;
-        return;
-      }
-      const mins = Math.floor(left / 60_000);
-      const parts = [Math.floor(mins / 1440), Math.floor((mins % 1440) / 60), mins % 60];
-      parts.forEach((n, k) => setRolling(digits[k], String(n).padStart(2, '0'), first));
-      cd.setAttribute('aria-label', cd.dataset.label!.replace('{d}', String(parts[0])).replace('{h}', String(parts[1])).replace('{m}', String(parts[2])));
-      cd.hidden = false;
-      first = false;
-      // Next change: just after the next whole minute.
-      setTimeout(tick, (left % 60_000) + 200);
-    };
-    tick();
-  }
 
   // The placard cycles through the demands. Each one holds for HOLD ms while its line in the charter
   // band fills; then its words lift out of their masks and the next demand's words rise in. The band's
@@ -559,76 +512,89 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     }
   }
   /*
-   * Phones: the poster is the hero's foot, a full-width band flush with its bottom edge (where the
-   * charter band stands on wider screens), its words on the wrap's lines; the headline and its button
-   * sit centred in the red above it. The whole poster is its link (the words stay for screen
-   * readers), shown by an arrow at its right edge, to keep the poster short.
+   * Phones: the hero is one printed poster, read in a single column on the wrap's left edge: the
+   * slogan, its timer rule, then the rally line printed straight onto the red (no panel, no band):
+   * the date large in marigold, the event's words beside it, the days to go and its link; then the
+   * button, sized to its words, as the poster's sign-off. The whole rally line is its link.
    */
   @media (max-width: 39.99rem) {
     .hero-grid.has-poster {
-      grid-template-rows: 1fr auto;
-      align-content: stretch;
-      gap: 1.75rem;
-      padding-bottom: 0;
+      gap: 0;
     }
     .hero-grid.has-poster .hero-copy {
-      align-self: center;
+      display: contents;
+    }
+    .hero-grid.has-poster .hero-actions {
+      order: 2;
+      margin-top: 1.75rem;
     }
     .poster {
-      margin-inline: -1.25rem;
+      order: 1;
+      margin-top: 1.75rem;
+      background: none;
       box-shadow: none;
     }
-    .poster-band,
-    .poster-body {
-      padding-inline: 1.25rem;
+    /* The band's heading stays for screen readers; the date says what it is. */
+    .poster-band {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
     .poster-body {
-      grid-template-columns: auto 1fr auto;
-      align-items: center;
-      padding-top: 0.85rem;
-      padding-bottom: calc(0.95rem + env(safe-area-inset-bottom));
+      gap: 0 1rem;
+      padding: 0;
     }
-    .poster-body::after {
-      content: '→';
+    .poster-day {
+      font-size: 4.25rem;
+    }
+    .poster-day-range {
+      font-size: 3rem;
+    }
+    .poster-date .type-placard.block {
+      margin-top: 0.15rem;
+      font-size: 1.15rem;
+    }
+    .poster-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    /* The days to go follow the event's words, in marigold, with no chip. */
+    .countdown {
+      order: 3;
+      margin: 0.3rem 0 0;
+      padding: 0;
+      background: none;
       color: var(--color-marigold);
-      font-size: 1.35rem;
-      font-weight: 700;
-      transition: transform 0.15s ease;
     }
-    .poster:active .poster-body::after {
-      transform: translateX(3px);
+    .poster-link {
+      order: 4;
+      margin-top: 0.35rem;
     }
-    .hero-btn-main:hover .hero-btn-arrow {
-      transform: translateX(3px);
+    .poster-link::after {
+      content: '';
+      position: absolute;
+      inset: -0.5rem -0.5rem;
     }
-    .hero-btn-arrow {
-      display: inline-block;
-      transition: transform 0.15s ease;
+    .poster-link:focus-visible {
+      outline: none;
+    }
+    .poster:has(.poster-link:focus-visible) {
+      outline: 3px solid var(--color-marigold);
+      outline-offset: 0.6rem;
     }
   }
   /* Short phones (an SE at 320x568 to 640): tighter air, so the hero comes closer to one screen. */
   @media (max-width: 39.99rem) and (max-height: 44rem) {
-    .hero-grid.has-poster {
-      gap: 1rem;
+    .hero-grid.has-poster .hero-actions,
+    .poster {
+      margin-top: 1.1rem;
     }
-    .hero-actions {
-      margin-top: 0.75rem;
-    }
-    .poster-body {
-      padding-top: 0.6rem;
-      padding-bottom: calc(0.7rem + env(safe-area-inset-bottom));
-    }
-  }
-  @media (max-width: 39.99rem) {
     .poster-link {
-      position: absolute;
-      inset: 0;
-      margin: 0;
-      font-size: 0;
-    }
-    .poster-link:focus-visible {
-      outline: 3px solid var(--color-marigold);
-      outline-offset: 2px;
+      display: none;
     }
   }
   /*
@@ -737,68 +703,6 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     outline: 3px solid var(--color-marigold);
     outline-offset: 0;
   }
-  /* Phones: the countdown chips in the poster's band; each number rises in once, then rolls when it changes. */
-  @media (max-width: 39.99rem) {
-    .cd {
-      display: flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
-  }
-  .cd[hidden],
-  .cd [hidden] {
-    display: none;
-  }
-  .cd-cell {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.15rem;
-  }
-  .cd-num {
-    display: inline-block;
-    overflow: hidden;
-    min-width: 1.75rem;
-    padding: 0.18rem 0.25rem 0.05rem;
-    border-radius: 2px;
-    background: var(--color-black, #111);
-    color: #fff;
-    font-weight: 800;
-    font-size: 0.95rem;
-    line-height: 1.1;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-  }
-  .cd-digits {
-    display: inline-block;
-    animation: hero-rise 0.7s var(--ease) both;
-    animation-delay: calc(1.15s + var(--k) * 0.09s);
-  }
-  .cd-unit {
-    font-size: 0.78rem;
-    font-weight: 700;
-    text-transform: none;
-  }
-  /* The narrowest phones (320 px): tighter chips so the band stays one line. */
-  @media (max-width: 22rem) {
-    .cd {
-      gap: 0.2rem;
-    }
-    .cd-cell {
-      gap: 0.08rem;
-    }
-    .cd-num {
-      min-width: 1.55rem;
-      padding-inline: 0.15rem;
-      font-size: 0.88rem;
-    }
-    .cd-unit {
-      font-size: 0.72rem;
-    }
-    .poster-band {
-      gap: 0.5rem;
-    }
-  }
-  .cd-digits.roll,
   .charter-pos-in.roll {
     animation: cd-roll 0.45s var(--ease) both;
   }
@@ -827,9 +731,6 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     /* Top to bottom on phones: headline, then the poster. */
     .poster {
       animation-delay: 0.65s;
-    }
-    .poster-band {
-      animation-delay: 0.95s;
     }
   }
 
