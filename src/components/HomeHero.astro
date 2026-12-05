@@ -149,7 +149,8 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   <!-- Charter of demands: a genuinely numbered list, laid across the foot of the placard -->
   {demands.length > 0 && (
     <div id="charter" class="hero-charter scroll-mt-4 bg-oxblood">
-      <div class="wrap grid gap-1.5 py-3 sm:gap-6 sm:py-6 lg:grid-cols-[11rem_1fr] lg:gap-8 lg:py-7">
+      {/* 1024 to 1280: a narrower heading column and tighter, smaller demands, so each wraps to fewer lines and the hero fits a 768-high screen. */}
+      <div class="wrap grid gap-1.5 py-3 sm:gap-6 sm:py-6 lg:grid-cols-[8.5rem_1fr] lg:gap-6 lg:py-7 xl:grid-cols-[11rem_1fr] xl:gap-8">
         <div class="flex items-center justify-between gap-3 lg:flex-col lg:items-start lg:justify-start">
           <h2 id="charter-h" class="text-[1.1rem] leading-tight font-bold [font-stretch:85%] sm:text-[1.3rem]">
             {t(lang, 'home.charter')}
@@ -169,7 +170,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
           )}
         </div>
         <ol lang={campaign.demandsLang !== lang ? campaign.demandsLang : undefined} aria-labelledby="charter-h"
-          class:list={['charter grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6', charterCols]}>
+          class:list={['charter grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6 lg:gap-x-4 lg:text-[0.95rem] xl:gap-x-6 xl:text-base', charterCols]}>
           {demands.map((d, k) => (
             <li class:list={['hero-fade relative py-2.5 leading-snug', k === 0 && 'on']} style={demandDelay(k)}>
               <span class="demand-line" aria-hidden="true"><span class="demand-bar"></span></span>
@@ -473,9 +474,22 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       outline-offset: 2px;
     }
   }
+  /*
+   * Wide screens: the poster stands as tall as the placard's column, its top level with the top of a
+   * three-line demand and its foot level with the button; the date stays at the top and the event's
+   * words settle at the foot.
+   */
   @media (min-width: 64rem) {
+    .poster {
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+    }
     .poster-body {
-      display: block;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      justify-content: space-between;
     }
     .poster-day {
       font-size: 8rem;
