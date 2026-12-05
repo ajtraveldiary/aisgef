@@ -1,6 +1,7 @@
 ---
 import TitleBand from './TitleBand.astro';
 import AlbumCard from './AlbumCard.astro';
+import Lightbox from './Lightbox.astro';
 import { t, localize, type Lang } from '../i18n';
 import { localizeAlbum, type AlbumRow } from '../lib/gallery';
 
@@ -22,7 +23,7 @@ const listHref = (n: number) => localize(lang, '/gallery') + (n > 1 ? `?page=${n
   {albums.length === 0 ? (
     <p class="text-[1.2rem]">{t(lang, 'gallery.empty')}</p>
   ) : (
-    <ul class="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+    <ul class="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3" data-lightbox data-title={t(lang, 'nav.gallery')}>
       {albums.map((album) => <li><AlbumCard lang={lang} album={album} /></li>)}
     </ul>
   )}
@@ -39,3 +40,5 @@ const listHref = (n: number) => localize(lang, '/gallery') + (n > 1 ? `?page=${n
     </nav>
   )}
 </div>
+
+<Lightbox lang={lang} />

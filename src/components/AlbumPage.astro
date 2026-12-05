@@ -1,6 +1,7 @@
 ---
 import TitleBand from './TitleBand.astro';
 import AlbumCard from './AlbumCard.astro';
+import Lightbox from './Lightbox.astro';
 import { t, localize, formatDate, type Lang } from '../i18n';
 import { localizeAlbum, localizePhoto, type AlbumRow, type PhotoRow } from '../lib/gallery';
 
@@ -16,16 +17,6 @@ const a = localizeAlbum(album, lang);
 const items = photos.map((p) => localizePhoto(p, lang));
 const moreAlbums = more.map((m) => localizeAlbum(m, lang));
 const count = a.count === 1 ? t(lang, 'gallery.photo1') : t(lang, 'gallery.photos').replace('{n}', String(a.count));
-// Lightbox button labels and messages in the page's language.
-const labels = {
-  closeTitle: t(lang, 'lb.close'),
-  zoomTitle: t(lang, 'lb.zoom'),
-  arrowPrevTitle: t(lang, 'lb.prev'),
-  arrowNextTitle: t(lang, 'lb.next'),
-  errorMsg: t(lang, 'lb.error'),
-  indexIndicatorSep: ' / ',
-  readNews: t(lang, 'gallery.readNews'),
-};
 ---
 
 <TitleBand lang={lang} title={a.title} titleLang={a.titleLang} intro={a.description} introLang={a.descriptionLang} size="medium">
@@ -39,7 +30,7 @@ const labels = {
 </TitleBand>
 
 <div class="wrap py-12">
-  <ul id="album-photos" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" data-labels={JSON.stringify(labels)} data-title={a.title}>
+  <ul id="album-photos" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" data-lightbox data-title={a.title}>
     {items.map((p, i) => {
       const label = p.caption || t(lang, 'gallery.photoN').replace('{n}', String(i + 1));
       return (
@@ -50,10 +41,9 @@ const labels = {
             data-pswp-height={p.height ?? 1200}
             data-caption={p.caption}
             data-caption-lang={p.captionLang}
-            data-href={p.href || undefined}
             class="block aspect-[4/3] overflow-hidden bg-[#EEE] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-red"
           >
-            <img src={p.thumb} alt={p.alt || label} lang={!p.alt && p.caption && p.captionLang !== lang ? p.captionLang : undefined}
+            <img src={p.thumb} alt={label} lang={p.caption && p.captionLang !== lang ? p.captionLang : undefined}
               width={p.width ?? undefined} height={p.height ?? undefined}
               class="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]"
               loading={i < 8 ? 'eager' : 'lazy'} fetchpriority={i < 2 ? 'high' : undefined} decoding="async" />
@@ -79,79 +69,4 @@ const labels = {
   </section>
 )}
 
-<script>
-  import PhotoSwipeLightbox from 'photoswipe/lightbox';
-  import 'photoswipe/style.css';
-
-  const gallery = document.querySelector<HTMLElement>('#album-photos');
-  if (gallery) {
-    const { readNews, ...labels } = JSON.parse(gallery.dataset.labels ?? '{}');
-    const lightbox = new PhotoSwipeLightbox({
-      gallery: '#album-photos',
-      children: 'a',
-      pswpModule: () => import('photoswipe'),
-      bgOpacity: 0.94,
-      ...labels,
-    });
-
-    // Show each photo's caption under it in the full-screen view.
-    lightbox.on('uiRegister', () => {
-      lightbox.pswp?.ui?.registerElement({
-        name: 'album-caption',
-        order: 9,
-        isButton: false,
-        appendTo: 'root',
-        onInit: (el, pswp) => {
-          pswp.on('change', () => {
-            const link = pswp.currSlide?.data.element as HTMLElement | undefined;
-            const caption = link?.dataset.caption ?? '';
-            const text = document.createElement('span');
-            text.textContent = caption;
-            text.lang = link?.dataset.captionLang ?? '';
-            el.replaceChildren(text);
-            // A photo from a news article links to it.
-            if (link?.dataset.href) {
-              const more = document.createElement('a');
-              more.href = link.dataset.href;
-              more.textContent = `${readNews} →`;
-              el.appendChild(document.createTextNode(' '));
-              el.appendChild(more);
-            }
-            el.hidden = !caption && !link?.dataset.href;
-          });
-        },
-      });
-    });
-    // Name the full-screen view for screen readers ("dialog: <album title>").
-    lightbox.on('afterInit', () => {
-      lightbox.pswp?.element?.setAttribute('aria-label', gallery.dataset.title ?? '');
-    });
-    lightbox.init();
-  }
-</script>
-
-<style is:global>
-  .pswp__album-caption {
-    position: absolute;
-    left: 50%;
-    bottom: 1.25rem;
-    transform: translateX(-50%);
-    max-width: min(46rem, calc(100% - 2rem));
-    padding: 0.5rem 0.9rem;
-    background: rgb(0 0 0 / 0.75);
-    color: #fff;
-    font-size: 1rem;
-    line-height: 1.45;
-    text-align: center;
-  }
-  .pswp__album-caption a {
-    color: var(--color-marigold);
-    font-weight: 700;
-    white-space: nowrap;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .pswp__album-caption[hidden] {
-    display: none;
-  }
-</style>
+<Lightbox lang={lang} />

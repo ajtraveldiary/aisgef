@@ -1,0 +1,102 @@
+---
+/**
+ * Full-screen photo viewer (PhotoSwipe) for every list on the page marked data-lightbox: its links that carry
+ * data-pswp-width open the photo large, with data-caption under it and, for a news photo (data-href),
+ * a link to its article. Other links in the list (album cards) work as normal links.
+ */
+import { t, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+// Button labels and messages in the page's language.
+const labels = {
+  closeTitle: t(lang, 'lb.close'),
+  zoomTitle: t(lang, 'lb.zoom'),
+  arrowPrevTitle: t(lang, 'lb.prev'),
+  arrowNextTitle: t(lang, 'lb.next'),
+  errorMsg: t(lang, 'lb.error'),
+  indexIndicatorSep: ' / ',
+  readNews: t(lang, 'gallery.readNews'),
+};
+---
+
+<template id="lightbox-labels" data-labels={JSON.stringify(labels)}></template>
+
+<script>
+  import PhotoSwipeLightbox from 'photoswipe/lightbox';
+  import 'photoswipe/style.css';
+
+  const { readNews, ...labels } = JSON.parse(document.querySelector<HTMLElement>('#lightbox-labels')?.dataset.labels ?? '{}');
+  document.querySelectorAll<HTMLElement>('[data-lightbox]').forEach((gallery) => {
+    const lightbox = new PhotoSwipeLightbox({
+      gallery,
+      children: 'a[data-pswp-width]',
+      pswpModule: () => import('photoswipe'),
+      bgOpacity: 0.94,
+      ...labels,
+    });
+
+    // Show each photo's caption under it in the full-screen view.
+    lightbox.on('uiRegister', () => {
+      lightbox.pswp?.ui?.registerElement({
+        name: 'album-caption',
+        order: 9,
+        isButton: false,
+        appendTo: 'root',
+        onInit: (el, pswp) => {
+          pswp.on('change', () => {
+            const link = pswp.currSlide?.data.element as HTMLElement | undefined;
+            const caption = link?.dataset.caption ?? '';
+            const text = document.createElement('span');
+            text.textContent = caption;
+            text.lang = link?.dataset.captionLang ?? '';
+            el.replaceChildren(text);
+            // A photo from a news article links to it.
+            if (link?.dataset.href) {
+              const more = document.createElement('a');
+              more.href = link.dataset.href;
+              more.textContent = `${readNews} →`;
+              el.appendChild(document.createTextNode(' '));
+              el.appendChild(more);
+            }
+            el.hidden = !caption && !link?.dataset.href;
+          });
+        },
+      });
+    });
+    // Name the full-screen view for screen readers ("dialog: <album title>", or the gallery's name).
+    lightbox.on('afterInit', () => {
+      lightbox.pswp?.element?.setAttribute('aria-label', gallery.dataset.title ?? '');
+    });
+    lightbox.init();
+  });
+</script>
+
+<style is:global>
+  .pswp__album-caption {
+    position: absolute;
+    left: 50%;
+    bottom: 1.25rem;
+    transform: translateX(-50%);
+    max-width: min(46rem, calc(100% - 2rem));
+    padding: 0.5rem 0.9rem;
+    background: rgb(0 0 0 / 0.75);
+    color: #fff;
+    font-size: 1rem;
+    line-height: 1.45;
+    text-align: center;
+  }
+  .pswp__album-caption a {
+    color: var(--color-marigold);
+    font-weight: 700;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .pswp__album-caption[hidden] {
+    display: none;
+  }
+</style>

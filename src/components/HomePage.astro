@@ -4,6 +4,7 @@ import SectionHead from './SectionHead.astro';
 import EventItem from './EventItem.astro';
 import BookCover from './BookCover.astro';
 import VideoPlayer from './VideoPlayer.astro';
+import Lightbox from './Lightbox.astro';
 import { t, localize, formatDate, type Lang } from '../i18n';
 import { getCampaign, localizeCampaign } from '../lib/campaign';
 import { getHeroEvent, upcomingEvents, localizeEvent } from '../lib/events';
@@ -121,10 +122,17 @@ const videos = latestVideoRows.map((v) => localizeVideo(v, lang));
     {albums.length === 0 ? (
       <p class="text-grey">{t(lang, 'gallery.empty')}</p>
     ) : (
-      <ul class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <ul class="grid grid-cols-2 gap-2 lg:grid-cols-4" data-lightbox data-title={t(lang, 'nav.gallery')}>
         {albums.map((album) => (
           <li>
-            <a href={localize(lang, `/gallery/${album.slug}`)} class="group relative block aspect-[4/3] overflow-hidden bg-oxblood">
+            {/* An album opens its page; a news photo opens full-screen, with a link to its article. */}
+            <a href={album.news && album.cover ? album.cover.src : album.href}
+              data-pswp-width={album.news ? (album.cover?.width ?? 1600) : undefined}
+              data-pswp-height={album.news ? (album.cover?.height ?? 1200) : undefined}
+              data-caption={album.news ? album.title : undefined}
+              data-caption-lang={album.news ? album.titleLang : undefined}
+              data-href={album.news?.href}
+              class="group relative block aspect-[4/3] overflow-hidden bg-oxblood">
               {album.cover && (
                 <img src={album.cover.src} alt="" width={album.cover.width ?? undefined} height={album.cover.height ?? undefined}
                   class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" decoding="async" />
@@ -140,6 +148,8 @@ const videos = latestVideoRows.map((v) => localizeVideo(v, lang));
     )}
   </div>
 </section>
+
+<Lightbox lang={lang} />
 
 <style>
   /*

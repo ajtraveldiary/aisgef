@@ -11,9 +11,7 @@ export const GET: APIRoute = async ({ url }) => {
   const [pages, news, albums, pubs, mags, issues, orgs] = await env.DB.batch([
     env.DB.prepare(`SELECT slug, updated_at FROM pages WHERE published = 1`),
     env.DB.prepare(`SELECT slug, updated_at FROM news WHERE published = 1`),
-    // Real albums, then the news album (/gallery/news) when any article has a photo.
-    env.DB.prepare(`SELECT slug, updated_at FROM albums a WHERE published = 1 AND EXISTS (SELECT 1 FROM photos WHERE album_id = a.id)
-                    UNION ALL SELECT 'news', MAX(updated_at) FROM news WHERE published = 1 AND cover_key != '' HAVING COUNT(*) > 0`),
+    env.DB.prepare(`SELECT slug, updated_at FROM albums a WHERE published = 1 AND EXISTS (SELECT 1 FROM photos WHERE album_id = a.id)`),
     env.DB.prepare(`SELECT slug, updated_at FROM publications WHERE ${VISIBLE} AND magazine_id IS NULL`),
     env.DB.prepare(`SELECT m.slug, MAX(p.updated_at) AS updated_at FROM magazines m JOIN publications p ON p.magazine_id = m.id
                      WHERE m.published = 1 AND p.published = 1 AND p.pdf_key != '' GROUP BY m.id`),

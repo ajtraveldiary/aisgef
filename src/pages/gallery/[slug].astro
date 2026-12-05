@@ -7,7 +7,7 @@ import { getPublishedAlbum, latestAlbums, localizeAlbum } from '../../lib/galler
 
 const lang = 'en';
 const found = await getPublishedAlbum(Astro.params.slug ?? '');
-const more = found ? await latestAlbums(4, found.album.slug) : [];
+const more = found ? await latestAlbums(4, found.album.slug, true) : [];
 const a = found ? localizeAlbum(found.album, lang) : null;
 if (!found) Astro.response.status = 404;
 ---
