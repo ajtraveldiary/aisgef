@@ -15,7 +15,7 @@ export type CampaignRow = {
   action_link: string;
   demands_en: string;
   demands_hi: string;
-  /** Optional photograph behind the event poster (R2 key under campaign/, '' = none). */
+  /** Optional photograph behind the whole hero, clearest on the right (R2 key under campaign/, '' = none). */
   photo_key: string;
   photo_width: number | null;
   photo_height: number | null;

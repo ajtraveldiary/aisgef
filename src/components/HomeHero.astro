@@ -1,8 +1,10 @@
 ---
 /**
- * Homepage hero: the current campaign (Admin → Homepage campaign) as a bilingual placard, with the
- * featured event (Admin → Events; once it has passed, the next upcoming one) as a rally poster beside it, an optional photograph in red behind the poster, and the
- * charter of demands as a numbered band across its foot.
+ * Homepage hero: the current campaign (Admin → Homepage campaign) as a bilingual placard under a
+ * small "Charter of demands • 01 / 05" label, with a gold button to the featured event (Admin →
+ * Events; once it has passed, the next upcoming one) and that event on a dark glass card beside it.
+ * Behind it all, the optional campaign photograph under a shade that is near-black on the left and
+ * opens to the right; the charter of demands runs as a progress bar across its foot.
  * With demands, the placard itself cycles through them, one after another, each rising in word by
  * word as the last one lifts away; the band below marks which one is up and how long it stays, and
  * has a pause button. It fills the first screen and enters once on load (CSS, see the styles below);
@@ -358,10 +360,10 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
 
 <style>
   /*
-   * The entrance, once on load, about 1.5 s: the headline's words rise out of their masks one after
-   * another, the marigold rule draws, the text and buttons come up, the poster rises with its band
-   * wiping in and its day rising, the charter band is laid across the foot and its demands come up in
-   * turn, and the photograph settles.
+   * The entrance, once on load, about 1.5 s: the label comes up, the headline's words rise out of
+   * their masks one after another, the marigold rule draws, the text and buttons come up, the event
+   * card rises with its gold bar drawing across and its day rising, the charter band is laid across
+   * the foot and its demands come up in turn, and the photograph settles.
    * Every element's resting style is its final state, so reduced motion (global.css turns animations
    * off) and a failed stylesheet animation both leave the hero whole.
    */
@@ -536,7 +538,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     outline-color: #fff;
   }
 
-  /* The rally poster */
+  /* The event card */
   .poster {
     animation: hero-poster 1s var(--ease) 0.3s both;
   }
@@ -601,7 +603,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   }
   /*
    * Phones: the hero is one printed poster, read in a single column on the wrap's left edge: the
-   * slogan, its timer rule, then the rally line printed straight onto the red (no panel, no band):
+   * slogan, its timer rule, then the rally line set straight onto the shade (no glass card, no bar):
    * the date large in marigold, the event's words beside it, the days to go and its link. The whole
    * rally line is its link.
    */
@@ -834,9 +836,8 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   }
 
   /*
-   * The optional photograph, in red: greyscale multiplied onto the red ground. Phones: faintly behind
-   * everything. Wide screens: the right half, fading into the red towards the headline. Multiplying
-   * only darkens, so white and marigold text stay readable over it.
+   * The optional photograph, full bleed and in colour (a little desaturated, a little more contrast);
+   * the shade below decides how much of it shows. Without one, the shade lies over the red.
    */
   .hero-photo {
     position: absolute;
@@ -856,8 +857,8 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   /*
    * Phones: with each demand the photograph drifts to a new spot across its width (--pan, 0 to 1).
    * The image is laid at its full width for the hero's height and slid sideways with a transform,
-   * which the GPU moves as it is; animating object-position instead repainted the whole filtered,
-   * blended photograph on every frame of the drift, and scrolling stuttered while it ran.
+   * which the GPU moves as it is; animating object-position instead repainted the whole filtered
+   * photograph on every frame of the drift, and scrolling stuttered while it ran.
    */
   @media (max-width: 39.99rem) {
     .hero-photo {
