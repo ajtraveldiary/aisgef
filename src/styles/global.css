@@ -61,6 +61,12 @@
   html {
     -webkit-text-size-adjust: 100%;
   }
+  /* Wide screens: in-page links stop below the 44px bar that stays at the top. */
+  @media (min-width: 1024px) {
+    html {
+      scroll-padding-top: 4.25rem;
+    }
+  }
   body {
     font-family: var(--font-sans);
     font-size: 1.0625rem;

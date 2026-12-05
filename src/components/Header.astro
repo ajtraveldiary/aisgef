@@ -23,10 +23,10 @@ const activeState = affiliateGroups.find((g) => g.state.code === currentState)?.
 const panelLink = 'block px-4 py-1.5 hover:bg-[#F6F5F4] hover:text-red aria-[current=page]:font-bold aria-[current=page]:text-red';
 ---
 
-<header class="relative bg-red text-white">
-  <div class="wrap flex min-h-[72px] items-center gap-3 sm:gap-6 lg:gap-3 xl:gap-6">
+<header class="site-header relative bg-red text-white">
+  <div class="header-row wrap flex min-h-[72px] items-center gap-3 sm:gap-6 lg:gap-3 xl:gap-6">
     <a href={localize(lang, '/')} class="shrink-0" aria-label={`AISGEF, ${t(lang, 'nav.home')}`}>
-      <img src="/brand/aisgef-wordmark.webp" alt="" width="140" height="36" class="block h-9 w-auto" />
+      <img src="/brand/aisgef-wordmark.webp" alt="" width="140" height="36" class="header-logo block h-9 w-auto" />
     </a>
 
     <button
@@ -177,6 +177,28 @@ const panelLink = 'block px-4 py-1.5 hover:bg-[#F6F5F4] hover:text-red aria-[cur
   }
 
   @media (min-width: 1024px) {
+    /* The bar stays at the top while scrolling. It keeps its 72px in the page (so nothing jumps),
+       but sticks 28px above the window edge; once scrolled, the row drops into the 44px left showing. */
+    .site-header {
+      position: sticky;
+      top: -28px;
+      z-index: 40;
+    }
+    .header-row {
+      transition: padding-top 0.2s ease;
+    }
+    .header-logo {
+      transition: height 0.2s ease;
+    }
+    .site-header[data-stuck] {
+      box-shadow: 0 2px 12px rgb(0 0 0 / 0.25);
+    }
+    .site-header[data-stuck] .header-row {
+      padding-top: 28px;
+    }
+    .site-header[data-stuck] .header-logo {
+      height: 1.75rem;
+    }
     .submenu {
       display: none;
     }
@@ -203,6 +225,14 @@ const panelLink = 'block px-4 py-1.5 hover:bg-[#F6F5F4] hover:text-red aria-[cur
 </style>
 
 <script>
+  // Wide screens: mark the bar once the page has scrolled, so it slims to one line.
+  const header = document.querySelector<HTMLElement>('.site-header');
+  if (header) {
+    const update = () => header.toggleAttribute('data-stuck', window.scrollY > 0);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+  }
+
   const toggle = document.querySelector<HTMLButtonElement>('.menu-toggle');
   const nav = document.getElementById('site-nav');
   if (toggle && nav) {
