@@ -1,10 +1,12 @@
 ---
 import HomeHero from './HomeHero.astro';
 import SectionHead from './SectionHead.astro';
+import EventItem from './EventItem.astro';
 import BookCover from './BookCover.astro';
 import VideoPlayer from './VideoPlayer.astro';
 import { t, localize, formatDate, type Lang } from '../i18n';
 import { getCampaign, localizeCampaign } from '../lib/campaign';
+import { getHeroEvent, upcomingEvents, localizeEvent } from '../lib/events';
 import { latestNews, localizeNews } from '../lib/news';
 import { latestAlbums, localizeAlbum } from '../lib/gallery';
 import { latestVideos, localizeVideo } from '../lib/videos';
@@ -15,9 +17,12 @@ interface Props {
 }
 
 const { lang } = Astro.props;
-const [campaignRow, latest, latestAlbumRows, latestVideoRows, latestPubRows] = await Promise.all([
-  getCampaign(), latestNews(4), latestAlbums(4), latestVideos(10), latestPublications(3),
+const [campaignRow, heroEventRow, latest, latestAlbumRows, latestVideoRows, latestPubRows] = await Promise.all([
+  getCampaign(), getHeroEvent(), latestNews(4), latestAlbums(4), latestVideos(10), latestPublications(3),
 ]);
+// The poster shows one event; the block under the hero lists the next three others.
+const heroEvent = heroEventRow ? localizeEvent(heroEventRow, lang) : null;
+const moreEvents = (await upcomingEvents(3, { excludeId: heroEventRow?.id ?? 0 })).map((e) => localizeEvent(e, lang));
 const campaign = localizeCampaign(campaignRow, lang);
 const news = latest.map((item) => localizeNews(item, lang));
 const albums = latestAlbumRows.map((album) => localizeAlbum(album, lang));
@@ -27,7 +32,19 @@ const videos = latestVideoRows.map((v) => localizeVideo(v, lang));
 ---
 
 <!-- Hero: the current campaign and its charter of demands (Admin → Homepage campaign) -->
-<HomeHero lang={lang} campaign={campaign} />
+<HomeHero lang={lang} campaign={campaign} event={heroEvent} />
+
+<!-- Upcoming events other than the one on the poster; left out when there are none -->
+{moreEvents.length > 0 && (
+<section aria-labelledby="events-h" class="border-b border-rule py-16">
+  <div class="wrap">
+    <SectionHead id="events-h" title={t(lang, 'events.upcoming')} moreHref={localize(lang, '/events')} moreLabel={t(lang, 'events.all')} />
+    <ul class="grid gap-x-8 gap-y-6 border-t-[3px] border-black pt-6 md:grid-cols-2 lg:grid-cols-3">
+      {moreEvents.map((e) => <li><EventItem lang={lang} event={e} compact /></li>)}
+    </ul>
+  </div>
+</section>
+)}
 
 <!-- News and publications -->
 <section class="py-16">

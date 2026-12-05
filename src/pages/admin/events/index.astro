@@ -1,0 +1,86 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { listAllEvents, eventHasPassed } from '../../../lib/admin-events';
+import { getHeroEvent } from '../../../lib/events';
+import { formatDate } from '../../../i18n';
+
+const [items, hero] = await Promise.all([listAllEvents(), getHeroEvent()]);
+const saved = Astro.url.searchParams.get('saved');
+const deleted = Astro.url.searchParams.get('deleted');
+const featured = items.find((e) => e.featured === 1);
+const toIso = (d: string) => d.replace(' ', 'T') + 'Z';
+const when = (e: { event_date: string; end_date: string; start_time: string }) =>
+  formatDate(e.event_date, 'en') + (e.end_date ? ` – ${formatDate(e.end_date, 'en')}` : '') + (e.start_time ? `, ${e.start_time}` : '');
+---
+
+<AdminLayout title="Events">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="type-heading text-[2.6rem]">Events</h1>
+      <p class="mt-2 max-w-[44rem] text-grey">Rallies, strikes, conferences and meetings, by AISGEF or an affiliate. Shown on the Events page, on the homepage and on the organisation’s page.</p>
+    </div>
+    <a href="/admin/events/new" class="rounded-[2px] bg-red px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">New event</a>
+  </div>
+
+  {saved && <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">Event saved.</p>}
+  {deleted && <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">Event deleted.</p>}
+
+  <div class="mt-6 max-w-[64rem] rounded border border-rule bg-white p-5">
+    <p class="font-semibold">On the homepage now</p>
+    <p class="mt-1 text-grey">
+      {hero ? (
+        <>
+          <a href={`/admin/events/${hero.id}`} class="font-semibold text-red hover:underline">{hero.title_en}</a>, {formatDate(hero.event_date, 'en', 'long')}.
+          {hero.featured === 1
+            ? ' It is the featured event.'
+            : featured
+              ? ` The featured event (“${featured.title_en}”) has passed or is a draft, so the next upcoming event shows instead.`
+              : ' No event is featured, so the next upcoming event shows.'}
+        </>
+      ) : (
+        'No upcoming events, so the homepage shows the campaign without a date. Add an event to show one.'
+      )}
+    </p>
+  </div>
+
+  {items.length === 0 ? (
+    <div class="mt-6 max-w-[64rem] rounded border border-rule bg-white p-6">
+      <p class="font-semibold">No events yet.</p>
+      <p class="mt-1 text-grey">Events you add appear here.</p>
+    </div>
+  ) : (
+    <div class="mt-6 max-w-[64rem] overflow-x-auto rounded border border-rule bg-white">
+      <table class="w-full text-left">
+        <thead class="border-b-2 border-black text-[0.95rem]">
+          <tr>
+            <th scope="col" class="px-4 py-3">Event</th>
+            <th scope="col" class="px-4 py-3">When</th>
+            <th scope="col" class="px-4 py-3">Organiser</th>
+            <th scope="col" class="px-4 py-3">Status</th>
+            <th scope="col" class="px-4 py-3">Last saved</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-rule">
+          {items.map((e) => (
+            <tr class:list={[eventHasPassed(e) && 'text-grey']}>
+              <td class="px-4 py-3">
+                <a href={`/admin/events/${e.id}`} class="font-semibold text-red hover:underline">{e.title_en}</a>
+                {e.place_en && <span class="block text-[0.9rem] text-grey">{e.place_en}</span>}
+              </td>
+              <td class="px-4 py-3 text-[0.95rem] whitespace-nowrap">{when(e)}</td>
+              <td class="px-4 py-3 text-[0.95rem]">{e.org_name ?? 'AISGEF'}</td>
+              <td class="px-4 py-3 text-[0.95rem]">
+                {e.published ? (eventHasPassed(e) ? 'Passed' : 'Upcoming') : <span class="font-semibold text-[#8A5A00]">Draft</span>}
+                {e.featured === 1 && <span class="mt-1 block w-fit rounded-[2px] bg-marigold px-2 pt-0.5 text-[0.85rem] font-bold text-black">Featured</span>}
+              </td>
+              <td class="px-4 py-3 text-[0.95rem]">
+                <time datetime={toIso(e.updated_at)}>{formatDate(toIso(e.updated_at), 'en')}</time>
+                {e.updated_by && <span class="block text-grey">{e.updated_by}</span>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</AdminLayout>

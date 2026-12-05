@@ -1,0 +1,32 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { getEventForEdit, deleteEvent } from '../../../../lib/admin-events';
+import { formatDate } from '../../../../i18n';
+
+const item = await getEventForEdit(Astro.params.id);
+if (!item) return new Response('Event not found', { status: 404 });
+
+if (Astro.request.method === 'POST') {
+  await deleteEvent(item.id);
+  return Astro.redirect('/admin/events?deleted=1', 303);
+}
+---
+
+<AdminLayout title={`Delete ${item.title_en}`}>
+  <p><a href={`/admin/events/${item.id}`} class="font-semibold text-red hover:underline">Back to the event</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Delete this event?</h1>
+
+  <div class="mt-6 max-w-[44rem] rounded border border-rule bg-white p-6">
+    <p class="text-[1.2rem] font-semibold">{item.title_en}</p>
+    <p class="mt-1 text-grey">
+      <time datetime={item.event_date}>{formatDate(item.event_date, 'en', 'long')}</time>{item.place_en ? ` · ${item.place_en}` : ''} · {item.published ? 'Published' : 'Draft'}
+    </p>
+    <p class="mt-4">The English and Hindi versions will be removed. This can’t be undone.</p>
+    {item.featured === 1 && <p class="mt-2 text-grey">It is the featured event: the homepage will show the next upcoming event instead.</p>}
+
+    <form method="post" class="mt-6 flex flex-wrap items-center gap-4">
+      <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Delete event</button>
+      <a href={`/admin/events/${item.id}`} class="font-semibold underline-offset-4 hover:underline">Keep it</a>
+    </form>
+  </div>
+</AdminLayout>

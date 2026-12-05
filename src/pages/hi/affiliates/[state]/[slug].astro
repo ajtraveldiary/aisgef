@@ -7,15 +7,16 @@ import { getPublishedOrg, listPublishedOrgs, localizeOrgSummary, orgPath } from 
 import { listOfficeBearers } from '../../../../lib/office-bearers';
 import { listOrgPublications } from '../../../../lib/publications';
 import { listOrgNews } from '../../../../lib/news';
+import { orgUpcomingEvents } from '../../../../lib/events';
 
 const lang = 'hi';
 const org = await getPublishedOrg(Astro.params.slug ?? '');
 // The organisation moved to another state: send visitors to its current address.
 if (org && org.state !== Astro.params.state) return Astro.redirect(localize(lang, orgPath(org)), 301);
 
-const [people, publications, news, all] = org
-  ? await Promise.all([listOfficeBearers(org.id), listOrgPublications(org.id, 8), listOrgNews(org.id, 6), listPublishedOrgs()])
-  : [[], [], [], []];
+const [people, publications, news, events, all] = org
+  ? await Promise.all([listOfficeBearers(org.id), listOrgPublications(org.id, 8), listOrgNews(org.id, 6), orgUpcomingEvents(org.id, 6), listPublishedOrgs()])
+  : [[], [], [], [], []];
 const siblings = org ? all.filter((o) => o.state === org.state && o.id !== org.id) : [];
 if (!org) Astro.response.status = 404;
 const summary = org ? localizeOrgSummary(org, lang) : null;
@@ -23,7 +24,7 @@ const summary = org ? localizeOrgSummary(org, lang) : null;
 
 {org && summary ? (
   <Layout lang={lang} title={`${summary.shortName}: ${summary.name}`} description={summary.name}>
-    <AffiliatePage lang={lang} org={org} people={people} publications={publications} news={news} siblings={siblings} />
+    <AffiliatePage lang={lang} org={org} people={people} publications={publications} news={news} events={events} siblings={siblings} />
   </Layout>
 ) : (
   <Layout lang={lang} title={t(lang, 'nf.title')}>

@@ -1,0 +1,29 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import EventForm from '../../../components/admin/EventForm.astro';
+import { listOrgOptions } from '../../../lib/admin-organisations';
+import { parseEventForm, createEvent, emptyEvent, listAllEvents, type EventInput, type EventErrors } from '../../../lib/admin-events';
+
+let values: EventInput = emptyEvent();
+let errors: EventErrors = {};
+
+if (Astro.request.method === 'POST') {
+  const parsed = await parseEventForm(await Astro.request.formData());
+  values = parsed.input;
+  errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    await createEvent(values, Astro.locals.admin!.email);
+    return Astro.redirect('/admin/events?saved=1', 303);
+  }
+  Astro.response.status = 422;
+}
+
+const [orgs, all] = await Promise.all([listOrgOptions(), listAllEvents()]);
+const featuredOther = all.find((e) => e.featured === 1)?.title_en ?? null;
+---
+
+<AdminLayout title="New event">
+  <p><a href="/admin/events" class="font-semibold text-red hover:underline">Events</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">New event</h1>
+  <EventForm mode="create" values={values} errors={errors} orgs={orgs} featuredOther={featuredOther} />
+</AdminLayout>

@@ -1,0 +1,71 @@
+---
+/**
+ * One event: a date tile (oxblood, the day in marigold, like the hero's poster), then its name, time,
+ * place, organiser and, in full mode, its description and link. Past events get a grey tile.
+ */
+import { t, type Lang } from '../i18n';
+import type { LocalizedEvent } from '../lib/events';
+
+interface Props {
+  lang: Lang;
+  event: LocalizedEvent;
+  level?: 'h2' | 'h3';
+  /** Compact: name, time and place only, the whole card linking to the event (homepage, organisation pages). */
+  compact?: boolean;
+  past?: boolean;
+}
+
+const { lang, event: e, level = 'h3', compact = false, past = false } = Astro.props;
+const Heading = level;
+const meta = [e.time, e.place].filter(Boolean);
+---
+
+<article id={compact ? undefined : e.anchor} class:list={['event grid scroll-mt-6 grid-cols-[4.75rem_1fr] gap-4 sm:grid-cols-[5.5rem_1fr] sm:gap-5', compact && 'group relative']}>
+  <time datetime={e.date} class:list={['flex flex-col items-center justify-center self-start px-1 pt-2.5 pb-2 text-center text-white', past ? 'bg-ink-soft' : 'bg-oxblood']}>
+    <span class:list={['type-placard text-[2.2rem] sm:text-[2.6rem]', past ? 'text-white' : 'text-marigold', e.tile.day.length > 3 && '!text-[1.6rem] sm:!text-[1.9rem]']}>{e.tile.day}</span>
+    <span class="type-placard mt-1 text-[0.95rem] uppercase sm:text-[1.05rem]">{e.tile.month}</span>
+    <span class="text-[0.8rem] font-semibold opacity-80">{e.tile.year}</span>
+  </time>
+  <div class="min-w-0">
+    <Heading lang={e.titleLang !== lang ? e.titleLang : undefined} class:list={['leading-snug font-bold', compact ? 'text-[1.2rem] group-hover:text-red' : 'text-[1.35rem]']}>
+      {compact ? <a href={e.href} class="after:absolute after:inset-0">{e.title}</a> : e.title}
+    </Heading>
+    <p class="mt-1 text-[0.98rem] text-ink-soft">
+      {!compact && <span class="font-semibold">{e.when}</span>}
+      {meta.length > 0 && !compact && <span aria-hidden="true"> · </span>}
+      {e.time && <span>{e.time}</span>}
+      {e.time && e.place && <span aria-hidden="true"> · </span>}
+      {e.place && <span lang={e.placeLang !== lang ? e.placeLang : undefined}>{e.place}</span>}
+    </p>
+    {!compact && e.org && (
+      <p class="mt-1 text-[0.95rem] text-grey">
+        {t(lang, 'events.by')}: <a href={e.org.href} class="font-semibold text-black underline underline-offset-4 hover:text-red">{e.org.name}</a>
+      </p>
+    )}
+    {!compact && e.about.length > 0 && (
+      <div lang={e.aboutLang !== lang ? e.aboutLang : undefined} class="mt-3 max-w-[44rem] space-y-3 leading-normal">
+        {e.about.map((p) => <p class="whitespace-pre-line">{p}</p>)}
+      </div>
+    )}
+    {!compact && e.link && (
+      <a href={e.link} rel={e.linkExternal ? 'noopener' : undefined}
+        class="event-link mt-3 inline-flex items-center gap-1.5 py-1 font-bold text-red underline decoration-2 underline-offset-4 hover:text-black">
+        {t(lang, 'events.details')} <span aria-hidden="true">→</span>
+      </a>
+    )}
+  </div>
+</article>
+
+<style>
+  .event-link span {
+    transition: transform 0.15s ease;
+  }
+  .event-link:hover span {
+    transform: translateX(3px);
+  }
+  /* The row a link from the hero or the homepage lands on */
+  .event:target {
+    outline: 3px solid var(--color-marigold);
+    outline-offset: 0.75rem;
+  }
+</style>

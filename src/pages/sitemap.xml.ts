@@ -26,7 +26,7 @@ export const GET: APIRoute = async ({ url }) => {
     if (prev === undefined || (updated && (!prev || updated > prev))) entries.set(path, updated);
   };
 
-  for (const path of ['/', '/national-executive', '/affiliates', '/news', '/gallery', '/videos', '/publications', '/contact']) add(path);
+  for (const path of ['/', '/national-executive', '/affiliates', '/news', '/events', '/gallery', '/videos', '/publications', '/contact']) add(path);
   for (const r of pages.results as Row[]) add(`/${r.slug}`, r.updated_at);
   for (const r of news.results as Row[]) add(`/news/${r.slug}`, r.updated_at);
   for (const r of albums.results as Row[]) add(`/gallery/${r.slug}`, r.updated_at);

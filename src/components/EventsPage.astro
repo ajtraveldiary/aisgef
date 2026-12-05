@@ -1,0 +1,62 @@
+---
+import TitleBand from './TitleBand.astro';
+import EventItem from './EventItem.astro';
+import { t, localize, type Lang } from '../i18n';
+import { localizeEvent, type EventRow } from '../lib/events';
+import type { StateInfo } from '../data/states';
+
+interface Props {
+  lang: Lang;
+  upcoming: EventRow[];
+  past: EventRow[];
+  states: (StateInfo & { count: number })[];
+  /** The state being shown, if any. */
+  current: StateInfo | null;
+}
+
+const { lang, upcoming, past, states, current } = Astro.props;
+const other: Lang = lang === 'en' ? 'hi' : 'en';
+const next = upcoming.map((e) => localizeEvent(e, lang));
+const before = past.map((e) => localizeEvent(e, lang));
+const base = localize(lang, '/events');
+const name = (s: StateInfo) => (lang === 'hi' ? s.hi : s.en);
+const total = states.reduce((sum, s) => sum + s.count, 0);
+const sectionClass = 'type-heading mb-6 border-b-[3px] border-black pb-2 text-[clamp(1.8rem,3.5vw,2.4rem)]';
+---
+
+<TitleBand lang={lang} title={t(lang, 'nav.events')} otherTitle={t(other, 'nav.events')} intro={t(lang, 'events.intro')} />
+
+<div class="wrap space-y-16 py-14">
+  {states.length > 1 && (
+    <form method="get" action={base} class="flex flex-wrap items-center gap-3">
+      <label for="state" class="text-[1.1rem] font-semibold">{t(lang, 'events.filter')}</label>
+      <select id="state" name="state" class="max-w-full min-w-[16rem] rounded-[2px] border-2 border-black bg-white px-3 py-2 text-[1.05rem] font-semibold">
+        <option value="">{t(lang, 'events.allStates')} ({total})</option>
+        {states.map((s) => <option value={s.code} selected={current?.code === s.code}>{name(s)} ({s.count})</option>)}
+      </select>
+      <button type="submit" class="rounded-[2px] bg-black px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red">{t(lang, 'pub.show')}</button>
+    </form>
+  )}
+
+  {current && <p class="-mt-8 text-[1.3rem] font-bold">{t(lang, 'events.stateEvents').replace('{state}', name(current))}</p>}
+
+  <section aria-labelledby="upcoming-h">
+    <h2 id="upcoming-h" class={sectionClass}>{t(lang, 'events.upcoming')}</h2>
+    {next.length === 0 ? (
+      <p class="text-[1.15rem] text-grey">{t(lang, 'events.noUpcoming')}</p>
+    ) : (
+      <ul class="divide-y divide-rule">
+        {next.map((e) => <li class="py-7 first:pt-1"><EventItem lang={lang} event={e} /></li>)}
+      </ul>
+    )}
+  </section>
+
+  {before.length > 0 && (
+    <section aria-labelledby="past-h">
+      <h2 id="past-h" class={sectionClass}>{t(lang, 'events.past')}</h2>
+      <ul class="divide-y divide-rule">
+        {before.map((e) => <li class="py-7 first:pt-1"><EventItem lang={lang} event={e} past /></li>)}
+      </ul>
+    </section>
+  )}
+</div>

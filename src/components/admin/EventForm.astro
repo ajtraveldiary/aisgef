@@ -1,0 +1,147 @@
+---
+import FieldError from './FieldError.astro';
+import OrgSelect from './OrgSelect.astro';
+import { EVENT_LIMITS as L, type EventInput, type EventErrors } from '../../lib/admin-events';
+import type { OrgOption } from '../../lib/admin-organisations';
+
+interface Props {
+  mode: 'create' | 'edit';
+  values: EventInput;
+  errors: EventErrors;
+  orgs: OrgOption[];
+  /** Title of the event featured now, when it is another one (shown beside the "Feature" box). */
+  featuredOther?: string | null;
+}
+
+const { mode, values, errors, orgs, featuredOther } = Astro.props;
+const labels: Record<keyof EventInput, string> = {
+  title_en: 'Name in English', title_hi: 'Name in Hindi', event_date: 'Date', end_date: 'Last day', start_time: 'Starts at',
+  place_en: 'Place in English', place_hi: 'Place in Hindi', about_en: 'About it, in English', about_hi: 'About it, in Hindi',
+  link: 'Link', org_id: 'Organisation', featured: 'Feature on the homepage', published: 'Published',
+};
+const errorList = Object.entries(errors).filter(([, m]) => m) as [keyof EventInput, string][];
+const inputClass = 'mt-1.5 block w-full rounded border border-[#BDB8B8] bg-white px-3 py-2 focus:border-black aria-[invalid=true]:border-red';
+const invalid = (f: keyof EventErrors) => (errors[f] ? 'true' : undefined);
+const describedBy = (f: keyof EventErrors, hint?: string) => [hint, errors[f] ? `${f}-error` : ''].filter(Boolean).join(' ') || undefined;
+---
+
+<form method="post" class="admin-dirty-form mt-6 max-w-[56rem]" novalidate>
+  {errorList.length > 0 && (
+    <div role="alert" tabindex="-1" class="error-summary mb-8 border-l-4 border-red bg-white p-5">
+      <h2 class="text-[1.2rem] font-bold">The event was not saved. Fix {errorList.length === 1 ? 'this' : 'these'} first:</h2>
+      <ul class="mt-2 list-disc pl-5">
+        {errorList.map(([f, m]) => <li><a href={`#${f}`} class="text-red underline">{labels[f]}: {m}</a></li>)}
+      </ul>
+    </div>
+  )}
+
+  <fieldset class="rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">Event</legend>
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div>
+        <label for="title_en" class="font-semibold">{labels.title_en}</label>
+        <p id="title_en-hint" class="text-[0.95rem] text-grey">For example: Karmachari Aakrosh Rally.</p>
+        <input id="title_en" name="title_en" value={values.title_en} maxlength={L.title} required aria-describedby={describedBy('title_en', 'title_en-hint')} aria-invalid={invalid('title_en')} class={inputClass} />
+        <FieldError field="title_en" errors={errors} />
+      </div>
+      <div>
+        <label for="title_hi" class="font-semibold">{labels.title_hi} <span class="font-normal text-grey">(optional)</span></label>
+        <p id="title_hi-hint" class="text-[0.95rem] text-grey">Leave empty to show the English name on the Hindi site.</p>
+        <input id="title_hi" name="title_hi" value={values.title_hi} lang="hi" maxlength={L.title} aria-describedby={describedBy('title_hi', 'title_hi-hint')} aria-invalid={invalid('title_hi')} class={inputClass} />
+        <FieldError field="title_hi" errors={errors} />
+      </div>
+    </div>
+
+    <div class="mt-6 grid gap-6 sm:grid-cols-3">
+      <div>
+        <label for="event_date" class="font-semibold">{labels.event_date}</label>
+        <input id="event_date" name="event_date" type="date" value={values.event_date} required aria-describedby={describedBy('event_date')} aria-invalid={invalid('event_date')} class={inputClass} />
+        <FieldError field="event_date" errors={errors} />
+      </div>
+      <div>
+        <label for="end_date" class="font-semibold">{labels.end_date} <span class="font-normal text-grey">(optional)</span></label>
+        <input id="end_date" name="end_date" type="date" value={values.end_date} aria-describedby={describedBy('end_date', 'end_date-hint')} aria-invalid={invalid('end_date')} class={inputClass} />
+        <p id="end_date-hint" class="mt-1 text-[0.95rem] text-grey">Only for events over several days.</p>
+        <FieldError field="end_date" errors={errors} />
+      </div>
+      <div>
+        <label for="start_time" class="font-semibold">{labels.start_time} <span class="font-normal text-grey">(optional)</span></label>
+        <input id="start_time" name="start_time" type="time" value={values.start_time} aria-describedby={describedBy('start_time')} aria-invalid={invalid('start_time')} class={inputClass} />
+        <FieldError field="start_time" errors={errors} />
+      </div>
+    </div>
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+      <div>
+        <label for="place_en" class="font-semibold">{labels.place_en}</label>
+        <p id="place_en-hint" class="text-[0.95rem] text-grey">Venue and town, for example: Ramlila Maidan, New Delhi.</p>
+        <input id="place_en" name="place_en" value={values.place_en} maxlength={L.place} required aria-describedby={describedBy('place_en', 'place_en-hint')} aria-invalid={invalid('place_en')} class={inputClass} />
+        <FieldError field="place_en" errors={errors} />
+      </div>
+      <div>
+        <label for="place_hi" class="font-semibold">{labels.place_hi} <span class="font-normal text-grey">(optional)</span></label>
+        <p id="place_hi-hint" class="text-[0.95rem] text-grey">For example: रामलीला मैदान, नई दिल्ली।</p>
+        <input id="place_hi" name="place_hi" value={values.place_hi} lang="hi" maxlength={L.place} aria-describedby={describedBy('place_hi', 'place_hi-hint')} aria-invalid={invalid('place_hi')} class={inputClass} />
+        <FieldError field="place_hi" errors={errors} />
+      </div>
+      <div>
+        <label for="about_en" class="font-semibold">{labels.about_en} <span class="font-normal text-grey">(optional)</span></label>
+        <p id="about_en-hint" class="text-[0.95rem] text-grey">A few sentences: what it is for and who should come. A blank line starts a new paragraph.</p>
+        <textarea id="about_en" name="about_en" rows="5" maxlength={L.about} aria-describedby={describedBy('about_en', 'about_en-hint')} aria-invalid={invalid('about_en')} class={inputClass}>{values.about_en}</textarea>
+        <FieldError field="about_en" errors={errors} />
+      </div>
+      <div>
+        <label for="about_hi" class="font-semibold">{labels.about_hi} <span class="font-normal text-grey">(optional)</span></label>
+        <p id="about_hi-hint" class="text-[0.95rem] text-grey">Leave empty to show the English text on the Hindi site.</p>
+        <textarea id="about_hi" name="about_hi" rows="5" lang="hi" maxlength={L.about} aria-describedby={describedBy('about_hi', 'about_hi-hint')} aria-invalid={invalid('about_hi')} class={inputClass}>{values.about_hi}</textarea>
+        <FieldError field="about_hi" errors={errors} />
+      </div>
+    </div>
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+      <div>
+        <label for="link" class="font-semibold">{labels.link} <span class="font-normal text-grey">(optional)</span></label>
+        <p id="link-hint" class="text-[0.95rem] text-grey">A news article about it, like /news/rally-on-12-december, or another website.</p>
+        <input id="link" name="link" value={values.link} inputmode="url" spellcheck="false" aria-describedby={describedBy('link', 'link-hint')} aria-invalid={invalid('link')} class={inputClass} />
+        <FieldError field="link" errors={errors} />
+      </div>
+      <OrgSelect orgs={orgs} value={values.org_id} hint="Who organises it. Its events also show on that organisation's page." class={inputClass} />
+    </div>
+  </fieldset>
+
+  <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">On the website</legend>
+    <div class="flex items-start gap-3">
+      <input id="published" name="published" type="checkbox" checked={values.published === 1} class="mt-1 h-5 w-5 accent-red" />
+      <div>
+        <label for="published" class="font-semibold">{labels.published}</label>
+        <p class="text-[0.95rem] text-grey">Untick to keep it as a draft that visitors can’t see.</p>
+      </div>
+    </div>
+    <div class="mt-5 flex items-start gap-3">
+      <input id="featured" name="featured" type="checkbox" checked={values.featured === 1} aria-describedby={describedBy('featured', 'featured-hint')} aria-invalid={invalid('featured')} class="mt-1 h-5 w-5 accent-red" />
+      <div>
+        <label for="featured" class="font-semibold">{labels.featured}</label>
+        <p id="featured-hint" class="text-[0.95rem] text-grey">
+          Shows it large beside the campaign headline, with a countdown. One event at a time{featuredOther ? <>: this replaces “{featuredOther}”</> : ''}.
+          Once it has passed, the homepage shows the next upcoming event by itself.
+        </p>
+        <FieldError field="featured" errors={errors} />
+      </div>
+    </div>
+  </fieldset>
+
+  <button type="submit" class="mt-6 rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">{mode === 'create' ? 'Add event' : 'Save changes'}</button>
+</form>
+
+<script>
+  let dirty = false;
+  document.querySelectorAll<HTMLFormElement>('.admin-dirty-form').forEach((form) => {
+    form.addEventListener('input', () => (dirty = true));
+    form.addEventListener('submit', () => (dirty = false));
+  });
+  window.addEventListener('beforeunload', (e) => {
+    if (dirty) e.preventDefault();
+  });
+  document.querySelector<HTMLElement>('.error-summary')?.focus();
+</script>

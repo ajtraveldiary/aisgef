@@ -1,37 +1,32 @@
 ---
 /**
  * Homepage hero: the current campaign (Admin → Homepage campaign) as a bilingual placard, with the
- * next action as a rally poster beside it, an optional photograph in red behind the poster, and the
+ * featured event (Admin → Events; once it has passed, the next upcoming one) as a rally poster beside it, an optional photograph in red behind the poster, and the
  * charter of demands as a numbered band across its foot.
  * It fills the first screen and enters once on load (CSS only, see the styles below); under reduced
  * motion everything simply stands. Nothing moves on scroll and nothing loops.
  */
 import { t, localize, type Lang } from '../i18n';
 import type { LocalizedCampaign } from '../lib/campaign';
+import type { LocalizedEvent } from '../lib/events';
 
 interface Props {
   lang: Lang;
   campaign: LocalizedCampaign;
+  /** The event on the poster, or null for none. */
+  event: LocalizedEvent | null;
 }
 
-const { lang, campaign } = Astro.props;
-const { headline, headlineOther, action, demands, photo } = campaign;
-const actionExternal = action?.href.startsWith('http') ?? false;
+const { lang, campaign, event } = Astro.props;
+const { headline, headlineOther, demands, photo } = campaign;
+// The poster's link: the event's own page or website, else its row on the Events page.
+const eventLink = event ? event.link || event.href : '';
+const eventMeta = event ? [event.time, event.place].filter(Boolean) : [];
 
 // Each word rises out of its own mask, one after another; --i is its place in the sequence.
 const words = (text: string, from: number) => text.trim().split(/\s+/).map((w, k) => ({ w, i: from + k }));
 const headWords = words(headline.text, 0);
 const otherWords = headlineOther ? words(headlineOther.text, headWords.length + 1) : [];
-
-// The poster's date in parts: a huge day, then month and year.
-const dateParts = (iso: string) => {
-  const parts = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', {
-    day: 'numeric', month: lang === 'hi' ? 'long' : 'short', year: 'numeric', timeZone: 'Asia/Kolkata',
-  }).formatToParts(new Date(iso));
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
-  return { day: get('day'), month: get('month'), year: get('year') };
-};
-const date = action ? dateParts(action.date) : null;
 
 const otherLang: Lang = lang === 'en' ? 'hi' : 'en';
 // Charter columns on wide screens: 4 or 8 demands sit in fours, 6 in threes, others in fives.
@@ -47,7 +42,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     </div>
   )}
 
-  <div class:list={['wrap grid flex-1 content-center gap-8 py-9 sm:gap-10 sm:py-12 lg:py-10', action && 'lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-end lg:gap-14 xl:grid-cols-[minmax(0,1fr)_21rem]']}>
+  <div class:list={['wrap grid flex-1 content-center gap-8 py-9 sm:gap-10 sm:py-12 lg:py-10', event && 'lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-end lg:gap-14 xl:grid-cols-[minmax(0,1fr)_21rem]']}>
     <div>
       <h1>
         <span
@@ -99,25 +94,29 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       </div>
     </div>
 
-    {action && date && (
+    {event && (
       <aside aria-labelledby="next-h" class="poster bg-oxblood shadow-[0_24px_60px_-20px_rgb(0_0_0/0.55)]">
         <h2 id="next-h" class="poster-band bg-marigold px-5 pt-2.5 pb-2 font-bold text-black">{t(lang, 'home.next')}</h2>
         <div class="poster-body px-5 pt-4 pb-5">
-          <time datetime={action.date} class="poster-date">
-            <span class="hw poster-day type-placard text-marigold"><span class="hw-in" style={`--i:${headWords.length + otherWords.length + 3}`}>{date.day}</span></span>{' '}
-            <span class="type-placard block text-[1.9rem] uppercase lg:mt-1 lg:text-[2.3rem]">{date.month} {date.year}</span>
+          <time datetime={event.date} class="poster-date">
+            <span class:list={['hw poster-day type-placard text-marigold', event.tile.day.length > 3 && 'poster-day-range']}><span class="hw-in" style={`--i:${headWords.length + otherWords.length + 3}`}>{event.tile.day}</span></span>{' '}
+            <span class="type-placard block text-[1.9rem] uppercase lg:mt-1 lg:text-[2.3rem]">{event.tile.month} {event.tile.year}</span>
           </time>
           <div class="poster-text">
             <p class="countdown mb-2 inline-block bg-white px-2 pt-1 pb-0.5 text-[0.95rem] font-bold text-red" hidden
-              data-date={action.date} data-today={t(lang, 'home.today')} data-tomorrow={t(lang, 'home.tomorrow')} data-days={t(lang, 'home.daysToGo')}></p>
-            <p lang={action.lang !== lang ? action.lang : undefined} class="leading-snug">{action.text}</p>
-            {action.href && (
-              <a href={action.href.startsWith('/') ? localize(lang, action.href) : action.href}
-                rel={actionExternal ? 'noopener' : undefined}
-                class="poster-link mt-3 inline-flex items-center gap-1.5 py-1 font-bold underline decoration-marigold decoration-2 underline-offset-4 hover:text-marigold">
-                {t(lang, 'home.actionMore')} <span aria-hidden="true">→</span>
-              </a>
+              data-date={event.date} data-end={event.endDate || event.date} data-today={t(lang, 'home.today')} data-tomorrow={t(lang, 'home.tomorrow')} data-days={t(lang, 'home.daysToGo')}></p>
+            <h3 lang={event.titleLang !== lang ? event.titleLang : undefined} class="text-[1.15rem] leading-snug font-bold">{event.title}</h3>
+            {eventMeta.length > 0 && (
+              <p class="mt-1 leading-snug opacity-90">
+                {event.time && <span>{event.time}</span>}
+                {event.time && event.place && <span aria-hidden="true"> · </span>}
+                {event.place && <span lang={event.placeLang !== lang ? event.placeLang : undefined}>{event.place}</span>}
+              </p>
             )}
+            <a href={eventLink} rel={event.link && event.linkExternal ? 'noopener' : undefined}
+              class="poster-link mt-3 inline-flex items-center gap-1.5 py-1 font-bold underline decoration-marigold decoration-2 underline-offset-4 hover:text-marigold">
+              {t(lang, 'home.actionMore')} <span aria-hidden="true">→</span>
+            </a>
           </div>
         </div>
       </aside>
@@ -145,8 +144,10 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   const line = document.querySelector<HTMLElement>('.poster .countdown');
   if (line?.dataset.date) {
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
-    const days = Math.round((Date.parse(line.dataset.date) - Date.parse(today)) / 86_400_000);
-    if (days >= 0) {
+    // A multi-day event counts as "Today" until its last day is over.
+    const ongoing = line.dataset.end! >= today;
+    const days = Math.max(0, Math.round((Date.parse(line.dataset.date) - Date.parse(today)) / 86_400_000));
+    if (ongoing) {
       line.textContent =
         days === 0 ? line.dataset.today! : days === 1 ? line.dataset.tomorrow! : line.dataset.days!.replace('{n}', String(days));
       line.hidden = false;
@@ -257,12 +258,18 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     font-size: 4.6rem;
     line-height: 0.8;
   }
+  .poster-day-range {
+    font-size: 3.4rem;
+  }
   @media (min-width: 64rem) {
     .poster-body {
       display: block;
     }
     .poster-day {
       font-size: 8rem;
+    }
+    .poster-day-range {
+      font-size: 5.6rem;
     }
     .poster-text {
       margin-top: 1rem;

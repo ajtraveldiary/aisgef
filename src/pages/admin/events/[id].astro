@@ -1,0 +1,55 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import EventForm from '../../../components/admin/EventForm.astro';
+import { listOrgOptions } from '../../../lib/admin-organisations';
+import {
+  getEventForEdit, parseEventForm, updateEvent, eventInput, listAllEvents, eventHasPassed,
+  type EventInput, type EventErrors,
+} from '../../../lib/admin-events';
+import { formatDate } from '../../../i18n';
+
+const item = await getEventForEdit(Astro.params.id);
+if (!item) return new Response('Event not found', { status: 404 });
+
+let values: EventInput = eventInput(item);
+let errors: EventErrors = {};
+
+if (Astro.request.method === 'POST') {
+  const parsed = await parseEventForm(await Astro.request.formData());
+  values = parsed.input;
+  errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    await updateEvent(item.id, values, Astro.locals.admin!.email);
+    return Astro.redirect(`/admin/events/${item.id}?saved=1`, 303);
+  }
+  Astro.response.status = 422;
+}
+
+const [orgs, all] = await Promise.all([listOrgOptions(), listAllEvents()]);
+const featuredOther = all.find((e) => e.featured === 1 && e.id !== item.id)?.title_en ?? null;
+const updatedIso = item.updated_at.replace(' ', 'T') + 'Z';
+const saved = Astro.url.searchParams.get('saved') === '1';
+---
+
+<AdminLayout title={`Edit ${item.title_en}`}>
+  <p><a href="/admin/events" class="font-semibold text-red hover:underline">Events</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Edit event</h1>
+  <p class="mt-2 text-grey">
+    {item.published ? (eventHasPassed(item) ? 'Passed' : 'Upcoming') : 'Draft'}. Last saved {formatDate(updatedIso, 'en', 'long')}{item.updated_by ? ` by ${item.updated_by}` : ''}.
+  </p>
+
+  {saved && (
+    <p role="status" class="mt-6 max-w-[56rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">
+      Changes saved.
+      {item.published ? <> <a href={`/events#event-${item.id}`} class="font-semibold underline">See it on the Events page</a>.</> : ' The event is a draft, so visitors can’t see it yet.'}
+    </p>
+  )}
+
+  <EventForm mode="edit" values={values} errors={errors} orgs={orgs} featuredOther={featuredOther} />
+
+  <section aria-labelledby="delete-h" class="mt-10 max-w-[56rem] border-t border-rule pt-6">
+    <h2 id="delete-h" class="text-[1.2rem] font-bold">Delete this event</h2>
+    <p class="mt-1 text-grey">Removes it from the website for good. A past event can stay: it moves to “Past events” by itself.</p>
+    <a href={`/admin/events/${item.id}/delete`} class="mt-3 inline-block rounded-[2px] border-2 border-red px-5 pt-2 pb-1.5 font-bold text-red hover:bg-red hover:text-white">Delete event…</a>
+  </section>
+</AdminLayout>

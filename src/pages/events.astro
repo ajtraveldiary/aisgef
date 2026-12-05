@@ -1,0 +1,23 @@
+---
+import Layout from '../layouts/Layout.astro';
+import EventsPage from '../components/EventsPage.astro';
+import NotFound from '../components/NotFound.astro';
+import { t } from '../i18n';
+import { loadEventsPage } from '../lib/events';
+import { stateName } from '../data/states';
+
+const lang = 'en';
+const data = await loadEventsPage(Astro.url);
+if (!data) Astro.response.status = 404;
+const title = [t(lang, 'nav.events'), data?.state ? stateName(data.state.code, lang) : ''].filter(Boolean).join(': ');
+---
+
+{data ? (
+  <Layout lang={lang} title={title} description={t(lang, 'events.intro')} search={data.state ? `?state=${data.state.code}` : ''}>
+    <EventsPage lang={lang} upcoming={data.upcoming} past={data.past} states={data.states} current={data.state} />
+  </Layout>
+) : (
+  <Layout lang={lang} title={t(lang, 'nf.title')}>
+    <NotFound lang={lang} />
+  </Layout>
+)}
