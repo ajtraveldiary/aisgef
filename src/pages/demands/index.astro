@@ -1,0 +1,13 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import DemandsList from '../../components/DemandsList.astro';
+import { t } from '../../i18n';
+import { listPublishedDemands } from '../../lib/demands';
+
+const lang = 'en';
+const items = await listPublishedDemands();
+---
+
+<Layout lang={lang} title={t(lang, 'nav.demands')} description={t(lang, 'demands.intro')}>
+  <DemandsList lang={lang} items={items} />
+</Layout>

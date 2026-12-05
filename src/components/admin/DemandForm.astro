@@ -1,0 +1,163 @@
+---
+import RichTextEditor from './RichTextEditor';
+import FieldError from './FieldError.astro';
+import type { DemandInput, DemandFieldErrors } from '../../lib/admin-demands';
+
+interface Props {
+  mode: 'create' | 'edit';
+  values: DemandInput;
+  errors?: DemandFieldErrors;
+}
+
+const { mode, values, errors = {} } = Astro.props;
+
+const labels: Record<string, string> = {
+  slug: 'Web address',
+  sort_order: 'Number on the list',
+  title_en: 'The demand in English',
+  title_hi: 'The demand in Hindi',
+  summary_en: 'English summary',
+  summary_hi: 'Hindi summary',
+  body_en: 'English page',
+  body_hi: 'Hindi page',
+};
+const errorList = Object.entries(errors).filter(([, msg]) => msg) as [string, string][];
+const inputClass = 'mt-1.5 block w-full rounded border border-[#BDB8B8] bg-white px-3 py-2 focus:border-black aria-[invalid=true]:border-red';
+const invalid = (field: keyof DemandFieldErrors) => (errors[field] ? 'true' : undefined);
+---
+
+<form method="post" class="admin-form mt-6 max-w-[56rem]" novalidate>
+  {(errorList.length > 0) && (
+    <div role="alert" tabindex="-1" class="error-summary mb-8 border-l-4 border-red bg-white p-5">
+      <h2 class="text-[1.2rem] font-bold">The demand was not saved. Fix {errorList.length === 1 ? 'this' : 'these'} first:</h2>
+      <ul class="mt-2 list-disc pl-5">
+        {errorList.map(([field, msg]) => <li><a href={`#${field}`} class="text-red underline">{labels[field]}: {msg}</a></li>)}
+      </ul>
+    </div>
+  )}
+
+  <fieldset class="rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">English</legend>
+    <div>
+      <label for="title_en" class="font-semibold">{labels.title_en}</label>
+      <p id="title_en-hint" class="text-[0.95rem] text-grey">Short and direct, as on a placard. Example: "Restore the Old Pension Scheme".</p>
+      <input id="title_en" name="title_en" value={values.title_en} required maxlength="160"
+        aria-describedby={errors.title_en ? 'title_en-hint title_en-error' : 'title_en-hint'} aria-invalid={invalid('title_en')} class={inputClass} />
+      <FieldError field="title_en" errors={errors} />
+    </div>
+    <div class="mt-5">
+      <label for="summary_en" class="font-semibold">{labels.summary_en}</label>
+      <p id="summary_en-hint" class="text-[0.95rem] text-grey">Two or three sentences shown on the list of demands and when the link is shared.</p>
+      <textarea id="summary_en" name="summary_en" rows="3" maxlength="400" aria-describedby="summary_en-hint"
+        aria-invalid={invalid('summary_en')} class={inputClass}>{values.summary_en}</textarea>
+      <FieldError field="summary_en" errors={errors} />
+    </div>
+    <div class="mt-5" id="body_en">
+      <p id="body_en-label" class="mb-1.5 font-semibold">{labels.body_en}</p>
+      <p class="mb-1.5 text-[0.95rem] text-grey">Why the federation makes this demand, and exactly what it asks for.</p>
+      <RichTextEditor client:only="react" name="body_en" initialHtml={values.body_en} lang="en" labelledBy="body_en-label">
+        <p slot="fallback" class="rounded border border-rule p-4 text-grey">Loading the editor…</p>
+      </RichTextEditor>
+      <FieldError field="body_en" errors={errors} />
+    </div>
+  </fieldset>
+
+  <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">Hindi <span lang="hi" class="font-semibold">(हिंदी)</span></legend>
+    <p class="text-[0.95rem] text-grey">Leave these empty to show the English text on the Hindi site until a translation is ready.</p>
+    <div class="mt-4">
+      <label for="title_hi" class="font-semibold">{labels.title_hi}</label>
+      <input id="title_hi" name="title_hi" value={values.title_hi} lang="hi" maxlength="160" aria-invalid={invalid('title_hi')} class={inputClass} />
+      <FieldError field="title_hi" errors={errors} />
+    </div>
+    <div class="mt-5">
+      <label for="summary_hi" class="font-semibold">{labels.summary_hi}</label>
+      <textarea id="summary_hi" name="summary_hi" rows="3" lang="hi" maxlength="400" aria-invalid={invalid('summary_hi')} class={inputClass}>{values.summary_hi}</textarea>
+      <FieldError field="summary_hi" errors={errors} />
+    </div>
+    <div class="mt-5" id="body_hi">
+      <p id="body_hi-label" class="mb-1.5 font-semibold">{labels.body_hi}</p>
+      <RichTextEditor client:only="react" name="body_hi" initialHtml={values.body_hi} lang="hi" labelledBy="body_hi-label">
+        <p slot="fallback" class="rounded border border-rule p-4 text-grey">Loading the editor…</p>
+      </RichTextEditor>
+      <FieldError field="body_hi" errors={errors} />
+    </div>
+  </fieldset>
+
+  <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+    <legend class="px-1 text-[1.3rem] font-bold">Settings</legend>
+    <div>
+      <label for="sort_order" class="font-semibold">{labels.sort_order}</label>
+      <p id="sort_order-hint" class="text-[0.95rem] text-grey">Demands are listed by this number, smallest first. Visitors see them numbered 01, 02, 03 … in that order.</p>
+      <input id="sort_order" name="sort_order" type="number" min="1" max="999" step="1" inputmode="numeric" value={values.sort_order || ''} required
+        aria-describedby={errors.sort_order ? 'sort_order-hint sort_order-error' : 'sort_order-hint'} aria-invalid={invalid('sort_order')} class={inputClass + ' max-w-[8rem]'} />
+      <FieldError field="sort_order" errors={errors} />
+    </div>
+
+    <div class="mt-5">
+      {mode === 'create' ? (
+        <>
+          <label for="slug" class="font-semibold">{labels.slug}</label>
+          <p id="slug-hint" class="text-[0.95rem] text-grey">Filled in from the English demand. Lowercase English letters, numbers and hyphens. It can't be changed after the demand is created.</p>
+          <div class="mt-1.5 flex items-center gap-1">
+            <span class="text-grey">/demands/</span>
+            <input id="slug" name="slug" value={values.slug} maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off" spellcheck="false"
+              aria-describedby={errors.slug ? 'slug-hint slug-error' : 'slug-hint'} aria-invalid={invalid('slug')} class={inputClass + ' mt-0 max-w-[28rem]'} />
+          </div>
+          <FieldError field="slug" errors={errors} />
+        </>
+      ) : (
+        <p><span class="font-semibold">{labels.slug}:</span> /demands/{values.slug} and /hi/demands/{values.slug}</p>
+      )}
+    </div>
+
+    <div class="mt-5 flex items-start gap-3">
+      <input id="published" name="published" type="checkbox" checked={values.published === 1} class="mt-1 h-5 w-5 accent-red" aria-describedby="published-hint" />
+      <div>
+        <label for="published" class="font-semibold">Published</label>
+        <p id="published-hint" class="text-[0.95rem] text-grey">Untick to keep the demand as a draft that only admins can see.</p>
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="sticky bottom-0 mt-6 flex flex-wrap items-center gap-4 border-t border-rule bg-[#F6F5F4]/95 py-4 backdrop-blur">
+    <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">
+      {mode === 'create' ? 'Create demand' : 'Save changes'}
+    </button>
+    <a href="/admin/demands" class="font-semibold underline-offset-4 hover:underline">Cancel</a>
+  </div>
+</form>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('.admin-form');
+
+  // Warn before leaving with unsaved changes; move focus to the error summary after a failed save.
+  let dirty = false;
+  const markDirty = () => (dirty = true);
+  form?.addEventListener('input', markDirty);
+  window.addEventListener('admin-form-dirty', markDirty);
+  form?.addEventListener('submit', () => (dirty = false));
+  window.addEventListener('beforeunload', (e) => {
+    if (dirty) e.preventDefault();
+  });
+  document.querySelector<HTMLElement>('.error-summary')?.focus();
+
+  // Fill the web address from the English demand until the admin edits it themselves.
+  const title = form?.querySelector<HTMLInputElement>('#title_en');
+  const slug = form?.querySelector<HTMLInputElement>('#slug');
+  if (title && slug) {
+    let slugTouched = slug.value !== '';
+    slug.addEventListener('input', () => (slugTouched = slug.value !== ''));
+    title.addEventListener('input', () => {
+      if (slugTouched) return;
+      slug.value = title.value
+        .normalize('NFKD')
+        .replace(/[̀-ͯ]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 80)
+        .replace(/-+$/, '');
+    });
+  }
+</script>

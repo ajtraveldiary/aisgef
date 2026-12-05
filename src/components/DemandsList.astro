@@ -1,0 +1,50 @@
+---
+/**
+ * /demands: the federation's demands as a numbered list, each linking to its own page.
+ * The page belongs to the AISGEF section and shares its side menu.
+ */
+import TitleBand from './TitleBand.astro';
+import SectionNav from './SectionNav.astro';
+import { t, localize, aisgefSection, type Lang } from '../i18n';
+import { localizeDemand, demandNumber, type DemandListRow } from '../lib/demands';
+
+interface Props {
+  lang: Lang;
+  items: DemandListRow[];
+}
+
+const { lang, items } = Astro.props;
+const demands = items.map((item, k) => localizeDemand(item, k + 1, lang));
+---
+
+<TitleBand lang={lang} title={t(lang, 'nav.demands')} intro={t(lang, 'demands.intro')} />
+
+<div class="wrap grid gap-12 py-14 lg:grid-cols-[1fr_16rem]">
+  <div class="min-w-0">
+    {demands.length === 0 ? (
+      <p class="text-[1.2rem]">{t(lang, 'demands.empty')}</p>
+    ) : (
+      <ol class="border-t-[3px] border-black">
+        {demands.map((d) => (
+          <li class="grid grid-cols-[3.25rem_1fr] gap-x-4 border-b border-rule py-7 sm:grid-cols-[4.5rem_1fr] sm:gap-x-6">
+            <span aria-hidden="true" class="type-heading text-[2.4rem] leading-none text-red sm:text-[3.2rem]">{demandNumber(d.number)}</span>
+            <div class="min-w-0">
+              <h2 lang={d.titleLang !== lang ? d.titleLang : undefined}
+                class:list={['leading-snug font-bold', d.titleLang === 'en' ? 'text-[1.5rem] [font-stretch:85%]' : 'text-[1.45rem]']}>
+                <a href={localize(lang, `/demands/${d.slug}`)} class="underline-offset-[3px] hover:text-red hover:underline">{d.title}</a>
+              </h2>
+              {d.summary && (
+                <p lang={d.summaryLang !== lang ? d.summaryLang : undefined} class="mt-2 max-w-[44rem] leading-normal text-ink-soft">{d.summary}</p>
+              )}
+              <a href={localize(lang, `/demands/${d.slug}`)} class="mt-3 inline-block font-semibold text-red underline-offset-4 hover:underline" aria-hidden="true" tabindex="-1">
+                {t(lang, 'demands.readMore')} →
+              </a>
+            </div>
+          </li>
+        ))}
+      </ol>
+    )}
+  </div>
+
+  <SectionNav lang={lang} title={t(lang, 'nav.aisgef')} items={aisgefSection} current="/demands" />
+</div>

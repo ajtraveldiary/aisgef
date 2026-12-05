@@ -1,0 +1,58 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import DemandForm from '../../../components/admin/DemandForm.astro';
+import { getDemandForEdit, parseDemandForm, updateDemand, type DemandInput, type DemandFieldErrors } from '../../../lib/admin-demands';
+import { formatDate } from '../../../i18n';
+
+const item = await getDemandForEdit(Astro.params.slug ?? '');
+if (!item) return new Response('Demand not found', { status: 404 });
+
+let values: DemandInput = {
+  slug: item.slug, sort_order: item.sort_order, title_en: item.title_en, title_hi: item.title_hi,
+  summary_en: item.summary_en, summary_hi: item.summary_hi, body_en: item.body_en, body_hi: item.body_hi,
+  published: item.published,
+};
+let errors: DemandFieldErrors = {};
+
+if (Astro.request.method === 'POST') {
+  const parsed = await parseDemandForm(await Astro.request.formData(), 'edit', item);
+  values = parsed.input;
+  errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    await updateDemand(item, values, Astro.locals.admin!.email);
+    return Astro.redirect(`/admin/demands/${item.slug}?saved=1`, 303);
+  }
+  Astro.response.status = 422;
+}
+
+const saved = Astro.url.searchParams.get('saved') === '1';
+const updatedIso = item.updated_at.replace(' ', 'T') + 'Z';
+---
+
+<AdminLayout title={`Edit ${item.title_en}`}>
+  <p><a href="/admin/demands" class="font-semibold text-red hover:underline">Demands</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Edit demand</h1>
+  <p class="mt-2 text-grey">
+    {item.published ? 'Published' : 'Draft'}. Last saved {formatDate(updatedIso, 'en', 'long')}{item.updated_by ? ` by ${item.updated_by}` : ''}.
+  </p>
+
+  {saved && (
+    <p role="status" class="mt-6 max-w-[56rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">
+      Changes saved.
+      {item.published ? (
+        <>
+          <a href={`/demands/${item.slug}`} class="font-semibold underline">View the English page</a> or
+          <a href={`/hi/demands/${item.slug}`} class="font-semibold underline">the Hindi page</a>.
+        </>
+      ) : ' The demand is a draft, so visitors can’t see it yet.'}
+    </p>
+  )}
+
+  <DemandForm mode="edit" values={values} errors={errors} />
+
+  <section aria-labelledby="delete-h" class="mt-10 max-w-[56rem] border-t border-rule pt-6">
+    <h2 id="delete-h" class="text-[1.2rem] font-bold">Delete this demand</h2>
+    <p class="mt-1 text-grey">Removes the demand and its page from the website for good.</p>
+    <a href={`/admin/demands/${item.slug}/delete`} class="mt-3 inline-block rounded-[2px] border-2 border-red px-5 pt-2 pb-1.5 font-bold text-red hover:bg-red hover:text-white">Delete demand…</a>
+  </section>
+</AdminLayout>

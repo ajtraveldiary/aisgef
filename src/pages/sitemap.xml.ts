@@ -8,7 +8,7 @@ import { VISIBLE } from '../lib/publications';
  */
 export const GET: APIRoute = async ({ url }) => {
   const site = url.origin;
-  const [pages, news, albums, pubs, mags, issues, orgs] = await env.DB.batch([
+  const [pages, news, albums, pubs, mags, issues, orgs, demands] = await env.DB.batch([
     env.DB.prepare(`SELECT slug, updated_at FROM pages WHERE published = 1`),
     env.DB.prepare(`SELECT slug, updated_at FROM news WHERE published = 1`),
     env.DB.prepare(`SELECT slug, updated_at FROM albums a WHERE published = 1 AND EXISTS (SELECT 1 FROM photos WHERE album_id = a.id)`),
@@ -18,6 +18,7 @@ export const GET: APIRoute = async ({ url }) => {
     env.DB.prepare(`SELECT m.slug AS mag, p.issue_key, p.updated_at FROM publications p JOIN magazines m ON m.id = p.magazine_id
                      WHERE m.published = 1 AND p.published = 1 AND p.pdf_key != ''`),
     env.DB.prepare(`SELECT slug, state, updated_at FROM organisations WHERE published = 1`),
+    env.DB.prepare(`SELECT slug, updated_at FROM demands WHERE published = 1`),
   ]);
   type Row = { slug: string; updated_at: string | null };
   const entries = new Map<string, string | null>();
@@ -26,9 +27,13 @@ export const GET: APIRoute = async ({ url }) => {
     if (prev === undefined || (updated && (!prev || updated > prev))) entries.set(path, updated);
   };
 
-  for (const path of ['/', '/national-executive', '/affiliates', '/news', '/events', '/gallery', '/videos', '/publications', '/contact']) add(path);
+  for (const path of ['/', '/demands', '/national-executive', '/affiliates', '/news', '/events', '/gallery', '/videos', '/publications', '/contact']) add(path);
   for (const r of pages.results as Row[]) add(`/${r.slug}`, r.updated_at);
   for (const r of news.results as Row[]) add(`/news/${r.slug}`, r.updated_at);
+  for (const r of demands.results as Row[]) {
+    add(`/demands/${r.slug}`, r.updated_at);
+    add('/demands', r.updated_at);
+  }
   for (const r of albums.results as Row[]) add(`/gallery/${r.slug}`, r.updated_at);
   for (const r of pubs.results as Row[]) add(`/publications/${r.slug}`, r.updated_at);
   for (const r of mags.results as Row[]) add(`/magazines/${r.slug}`, r.updated_at);

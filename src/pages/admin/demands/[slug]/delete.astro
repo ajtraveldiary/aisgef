@@ -1,0 +1,31 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { getDemandForEdit, deleteDemand } from '../../../../lib/admin-demands';
+
+const item = await getDemandForEdit(Astro.params.slug ?? '');
+if (!item) return new Response('Demand not found', { status: 404 });
+
+if (Astro.request.method === 'POST') {
+  await deleteDemand(item);
+  return Astro.redirect('/admin/demands?deleted=1', 303);
+}
+---
+
+<AdminLayout title={`Delete ${item.title_en}`}>
+  <p><a href={`/admin/demands/${item.slug}`} class="font-semibold text-red hover:underline">Back to the demand</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">Delete this demand?</h1>
+
+  <div class="mt-6 max-w-[44rem] rounded border border-rule bg-white p-6">
+    <p class="text-[1.2rem] font-semibold">{item.title_en}</p>
+    <p class="mt-1 text-grey">Number {item.sort_order} · {item.published ? 'Published' : 'Draft'}</p>
+    <p class="mt-4">The English and Hindi pages will be removed. This can’t be undone.</p>
+    {item.published === 1 && (
+      <p class="mt-2 text-grey">To hide it for now instead, open the demand, untick "Published" and save.</p>
+    )}
+
+    <form method="post" class="mt-6 flex flex-wrap items-center gap-4">
+      <button type="submit" class="rounded-[2px] bg-red px-6 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">Delete demand</button>
+      <a href={`/admin/demands/${item.slug}`} class="font-semibold underline-offset-4 hover:underline">Keep it</a>
+    </form>
+  </div>
+</AdminLayout>

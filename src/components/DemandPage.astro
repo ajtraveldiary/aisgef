@@ -1,0 +1,81 @@
+---
+/**
+ * /demands/<slug>: one demand. Its number and title on top, then the federation's case for it, then
+ * links to the previous and next demand. Beside it (below on phones), every demand in order.
+ */
+import TitleBand from './TitleBand.astro';
+import { t, localize, type Lang } from '../i18n';
+import { localizeDemand, localizeDemandBody, demandNumber, type DemandRow, type DemandListRow } from '../lib/demands';
+
+interface Props {
+  lang: Lang;
+  item: DemandRow;
+  /** Every published demand, in order (this one included). */
+  all: DemandListRow[];
+}
+
+const { lang, item, all } = Astro.props;
+const list = all.map((row, k) => localizeDemand(row, k + 1, lang));
+const index = Math.max(0, all.findIndex((row) => row.id === item.id));
+const d = localizeDemand(item, index + 1, lang);
+const { body, bodyLang } = localizeDemandBody(item, lang);
+const prev = index > 0 ? list[index - 1] : null;
+const next = index < list.length - 1 ? list[index + 1] : null;
+const notTranslated = lang === 'hi' && (bodyLang !== lang || d.titleLang !== lang);
+const href = (slug: string) => localize(lang, `/demands/${slug}`);
+---
+
+<TitleBand lang={lang} title={d.title} titleLang={d.titleLang} intro={d.summary} introLang={d.summaryLang} size="medium">
+  <p slot="before" class="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-semibold">
+    <a href={localize(lang, '/demands')} class="underline underline-offset-4 hover:no-underline">{t(lang, 'nav.demands')}</a>
+    <span aria-hidden="true">·</span>
+    <span>{t(lang, 'demands.position').replace('{n}', String(d.number)).replace('{total}', String(list.length))}</span>
+  </p>
+</TitleBand>
+
+<div class="wrap grid gap-12 py-14 lg:grid-cols-[1fr_18rem]">
+  <article class="min-w-0">
+    {notTranslated && (
+      <p class="mb-8 border-l-4 border-marigold bg-[#FFF6DD] px-4 py-3">{t(lang, 'demands.noHindi')}</p>
+    )}
+    {body && <div class="prose-page" lang={bodyLang !== lang ? bodyLang : undefined} set:html={body} />}
+
+    {(prev || next) && (
+      <nav aria-label={t(lang, 'nav.demands')} class="mt-12 grid gap-4 border-t-[3px] border-black pt-5 sm:grid-cols-2">
+        <div>
+          {prev && (
+            <a href={href(prev.slug)} rel="prev" class="group block">
+              <span class="text-[0.95rem] text-grey">← {t(lang, 'demands.previous')}</span>
+              <span lang={prev.titleLang !== lang ? prev.titleLang : undefined} class="mt-1 block leading-snug font-bold group-hover:text-red group-hover:underline">{prev.title}</span>
+            </a>
+          )}
+        </div>
+        <div class="sm:text-right">
+          {next && (
+            <a href={href(next.slug)} rel="next" class="group block">
+              <span class="text-[0.95rem] text-grey">{t(lang, 'demands.next')} →</span>
+              <span lang={next.titleLang !== lang ? next.titleLang : undefined} class="mt-1 block leading-snug font-bold group-hover:text-red group-hover:underline">{next.title}</span>
+            </a>
+          )}
+        </div>
+      </nav>
+    )}
+  </article>
+
+  <aside aria-labelledby="all-demands-h" class="lg:sticky lg:top-[4.25rem] lg:self-start">
+    <h2 id="all-demands-h" class="border-b-[3px] border-black pb-2 font-bold">
+      <a href={localize(lang, '/demands')} class="hover:text-red hover:underline">{t(lang, 'demands.all')}</a>
+    </h2>
+    <ol>
+      {list.map((m) => (
+        <li class="border-b border-rule">
+          <a href={href(m.slug)} aria-current={m.slug === item.slug ? 'page' : undefined}
+            class="grid grid-cols-[1.9rem_1fr] gap-x-2 py-2.5 leading-snug font-semibold hover:text-red aria-[current=page]:text-red">
+            <span aria-hidden="true" class="tabular-nums text-grey">{demandNumber(m.number)}</span>
+            <span lang={m.titleLang !== lang ? m.titleLang : undefined}>{m.title}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </aside>
+</div>

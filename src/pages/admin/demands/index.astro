@@ -1,0 +1,73 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { listAllDemands } from '../../../lib/admin-demands';
+import { formatDate } from '../../../i18n';
+
+const items = await listAllDemands();
+const created = Astro.url.searchParams.get('created');
+const deleted = Astro.url.searchParams.get('deleted');
+const toIso = (d: string) => d.replace(' ', 'T') + 'Z';
+---
+
+<AdminLayout title="Demands">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="type-heading text-[2.6rem]">Demands</h1>
+      <p class="mt-2 max-w-[44rem] text-grey">The federation's demands, each with its own page, listed on <a href="/demands" class="font-semibold text-red hover:underline">Our demands</a> in the order of their numbers.</p>
+    </div>
+    <a href="/admin/demands/new" class="rounded-[2px] bg-red px-5 pt-2.5 pb-2 font-bold text-white hover:bg-red-dark">New demand</a>
+  </div>
+
+  {created && (
+    <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">
+      Demand created. <a href={`/admin/demands/${encodeURIComponent(created)}`} class="font-semibold underline">Open it again</a> to make changes.
+    </p>
+  )}
+  {deleted && (
+    <p role="status" class="mt-6 max-w-[64rem] border-l-4 border-[#1E7A3C] bg-[#E8F5EC] px-4 py-3">
+      Demand deleted.
+    </p>
+  )}
+
+  {items.length === 0 ? (
+    <div class="mt-6 max-w-[64rem] rounded border border-rule bg-white p-6">
+      <p class="font-semibold">No demands yet.</p>
+      <p class="mt-1 text-grey">Demands you create appear here. Drafts stay hidden from visitors until you publish them.</p>
+    </div>
+  ) : (
+    <div class="mt-6 max-w-[64rem] overflow-x-auto rounded border border-rule bg-white">
+      <table class="w-full text-left">
+        <thead class="border-b-2 border-black text-[0.95rem]">
+          <tr>
+            <th scope="col" class="px-4 py-3">No.</th>
+            <th scope="col" class="px-4 py-3">Demand</th>
+            <th scope="col" class="px-4 py-3">Hindi</th>
+            <th scope="col" class="px-4 py-3">Status</th>
+            <th scope="col" class="px-4 py-3">Last saved</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-rule">
+          {items.map((d) => (
+            <tr>
+              <td class="px-4 py-3 tabular-nums">{d.sort_order}</td>
+              <td class="px-4 py-3">
+                <a href={`/admin/demands/${d.slug}`} class="font-semibold text-red hover:underline">{d.title_en}</a>
+                <span class="block text-[0.9rem] text-grey">/demands/{d.slug}</span>
+              </td>
+              <td class="px-4 py-3">
+                {d.has_hindi ? <span lang="hi">{d.title_hi}</span> : <span class="text-grey">Not translated</span>}
+              </td>
+              <td class="px-4 py-3">
+                {d.published ? 'Published' : <span class="font-semibold text-[#8A5A00]">Draft</span>}
+              </td>
+              <td class="px-4 py-3 text-[0.95rem]">
+                <time datetime={toIso(d.updated_at)}>{formatDate(toIso(d.updated_at), 'en')}</time>
+                {d.updated_by && <span class="block text-grey">{d.updated_by}</span>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</AdminLayout>

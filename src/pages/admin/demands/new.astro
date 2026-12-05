@@ -1,0 +1,29 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import DemandForm from '../../../components/admin/DemandForm.astro';
+import { parseDemandForm, createDemand, nextDemandOrder, type DemandInput, type DemandFieldErrors } from '../../../lib/admin-demands';
+
+let values: DemandInput = {
+  slug: '', sort_order: await nextDemandOrder(), title_en: '', title_hi: '', summary_en: '', summary_hi: '',
+  body_en: '', body_hi: '', published: 0,
+};
+let errors: DemandFieldErrors = {};
+
+if (Astro.request.method === 'POST') {
+  const parsed = await parseDemandForm(await Astro.request.formData(), 'create');
+  values = parsed.input;
+  errors = parsed.errors;
+  if (Object.keys(errors).length === 0) {
+    await createDemand(values, Astro.locals.admin!.email);
+    return Astro.redirect(`/admin/demands?created=${encodeURIComponent(values.slug)}`, 303);
+  }
+  Astro.response.status = 422;
+}
+---
+
+<AdminLayout title="New demand">
+  <p><a href="/admin/demands" class="font-semibold text-red hover:underline">Demands</a></p>
+  <h1 class="type-heading mt-1 text-[2.6rem]">New demand</h1>
+  <p class="mt-2 max-w-[44rem] text-grey">New demands start as drafts. Tick "Published" when the page is ready for visitors.</p>
+  <DemandForm mode="create" values={values} errors={errors} />
+</AdminLayout>

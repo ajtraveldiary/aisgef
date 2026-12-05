@@ -9,13 +9,14 @@ import { countNationalExecutive } from '../../lib/admin-office-bearers';
 import { countOrgs } from '../../lib/admin-organisations';
 import { getCampaign } from '../../lib/campaign';
 import { countEvents } from '../../lib/admin-events';
+import { countDemands } from '../../lib/admin-demands';
 import { getHeroEvent } from '../../lib/events';
 import { formatDate } from '../../i18n';
 
 const [pages, news, gallery, videos, pubs, exec, orgs, campaign] = await Promise.all([
   listAllPages(), countNews(), countAlbums(), countVideos(), countPublications(), countNationalExecutive(), countOrgs(), getCampaign(),
 ]);
-const [events, heroEvent] = await Promise.all([countEvents(), getHeroEvent()]);
+const [events, heroEvent, demands] = await Promise.all([countEvents(), getHeroEvent(), countDemands()]);
 const drafts = pages.filter((p) => !p.published).length;
 const withPlaceholders = pages.filter((p) => p.body_en.includes('class="placeholder"') || p.body_hi.includes('class="placeholder"'));
 const missingHindi = pages.filter((p) => !p.body_hi.trim() || !p.title_hi.trim());
@@ -62,6 +63,13 @@ const missingHindi = pages.filter((p) => !p.body_hi.trim() || !p.title_hi.trim()
         <dd class="mt-1 text-grey">
           {events.upcoming === 0 ? 'No upcoming events.' : `${events.upcoming} upcoming.`}{events.drafts ? ` ${events.drafts} ${events.drafts === 1 ? 'draft' : 'drafts'}.` : ''}
           <a href="/admin/events/new" class="ml-1 font-semibold text-red hover:underline">Add an event</a>
+        </dd>
+      </div>
+      <div class="bg-white p-5">
+        <dt class="font-bold"><a href="/admin/demands" class="text-red hover:underline">Demands</a></dt>
+        <dd class="mt-1 text-grey">
+          {demands.total === 0 ? 'No demands yet.' : `${demands.total} ${demands.total === 1 ? 'demand' : 'demands'}${demands.drafts ? `, ${demands.drafts} ${demands.drafts === 1 ? 'draft' : 'drafts'}` : ''}.`}
+          <a href="/admin/demands/new" class="ml-1 font-semibold text-red hover:underline">Add a demand</a>
         </dd>
       </div>
       <div class="bg-white p-5">

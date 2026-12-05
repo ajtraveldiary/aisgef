@@ -1,0 +1,24 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import DemandPage from '../../../components/DemandPage.astro';
+import NotFound from '../../../components/NotFound.astro';
+import { t } from '../../../i18n';
+import { getPublishedDemand, listPublishedDemands, localizeDemand } from '../../../lib/demands';
+
+const lang = 'hi';
+const item = await getPublishedDemand(Astro.params.slug ?? '');
+const all = item ? await listPublishedDemands() : [];
+const d = item ? localizeDemand(item, 0, lang) : null;
+if (!item) Astro.response.status = 404;
+---
+
+{item && d ? (
+  <Layout lang={lang} title={d.title} description={d.summary || undefined}>
+    <meta slot="head" property="og:type" content="article" />
+    <DemandPage lang={lang} item={item} all={all} />
+  </Layout>
+) : (
+  <Layout lang={lang} title={t(lang, 'nf.title')}>
+    <NotFound lang={lang} />
+  </Layout>
+)}

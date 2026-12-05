@@ -4,6 +4,26 @@ Collected from facebook.com/aisgef on 5 December 2026: 40 posts, 20 Nov to 5 Dec
 
 **About tab:** Category: Digital creator. Address: Faridabad, 121001. Mobile: 081370 80383. Email: aisgef3@gmail.com. No description is filled in.
 
+## Index: what each post could become on the site
+
+| Use on the site | Posts (English / Hindi) |
+| --- | --- |
+| Demand page: Old pension, repeal PFRDA Act | 32 / 33 |
+| Demand page: Pay revision every 5 years, 20% interim relief | 27 / 28 |
+| Demand page: Regular jobs, end contract work, fill vacancies | 35 / 36 |
+| Demand page: Cashless health insurance | 19 / 20 |
+| Demand page: Repeal the four Labour Codes | 21 / 22 |
+| Demand page: Stop privatisation of PSUs | 23 / 24 |
+| Demand page: Save government schools, TET exemption | 16 / 17 |
+| Demand page: Repeal Articles 310 and 311(2) | 12 / 14 |
+| Demand page: Defend secularism | 10 / 13 |
+| Demand (one line, English only): Release pending DA/DR and 18 months' COVID-period arrears | 11 |
+| History: 12 Dec 2024 rally, about 2 lakh employees, 17 demands | 18 |
+| News not yet on the site (video posts, but the text is enough) | 2 West Bengal press conference (EN+HI), 3 Kerala struggle-awareness meetings (HI), 4 Kozhikode meeting with M. A. Ajith Kumar (EN), 8 Delhi municipal employees' meeting (one line) |
+| Already news on the site | 5, 6, 26, 29, 34 (7 is the same event as 26) |
+| Rally appeal / slogans for the 12 Dec event page | 1, 25, 30, 31, 37, 38 |
+| Nothing to use | 9 (hashtags only), 15 ("See Part 9"), 39, 40 (profile pictures) |
+
 ---
 
 ## 1. Saturday 5 December 2026, 8:32 PM · video

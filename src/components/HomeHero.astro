@@ -13,7 +13,7 @@
  * under reduced motion the demands do not advance on their own and nothing animates. Nothing moves
  * on scroll.
  */
-import { t, type Lang } from '../i18n';
+import { t, localize, type Lang } from '../i18n';
 import type { LocalizedCampaign } from '../lib/campaign';
 import { calendarUrl, type LocalizedEvent } from '../lib/events';
 
@@ -250,7 +250,10 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       <div class="wrap grid gap-1.5 py-3 sm:gap-6 sm:py-6 lg:grid-cols-[8.5rem_1fr] lg:gap-6 lg:py-7 xl:grid-cols-[11rem_1fr] xl:gap-8">
         <div class="flex items-center justify-between gap-3 lg:flex-col lg:items-start lg:justify-start">
           <h2 id="charter-h" class="text-[1.1rem] leading-tight font-bold [font-stretch:85%] sm:text-[1.3rem]">
-            {t(lang, 'home.charter')}
+            {/* Each demand is explained on its own page under Our demands. */}
+            <a href={localize(lang, '/demands')} class="underline decoration-white/40 underline-offset-4 hover:decoration-marigold">
+              {t(lang, 'home.charter')}<span aria-hidden="true" class="ml-1.5 text-marigold">→</span>
+            </a>
           </h2>
           {demands.length > 1 && (
             <div class="flex shrink-0 items-center gap-1 lg:-ml-2.5">
