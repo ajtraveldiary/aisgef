@@ -111,6 +111,8 @@ export type LocalizedEvent = {
   endDate: string;
   /** "11:00 am", or '' when no time is given. */
   time: string;
+  /** The start time as HH:MM (India time), or '' (for the countdown). */
+  startTime: string;
   /** The whole date in words, e.g. "12 December 2026" or "12–14 December 2026". */
   when: string;
   /** For date tiles: the day (or "12–14"), and the month and year. */
@@ -172,6 +174,7 @@ export function localizeEvent(e: EventRow, lang: Lang): LocalizedEvent {
     date: e.event_date,
     endDate: e.end_date,
     time,
+    startTime: /^\d{2}:\d{2}$/.test(e.start_time) ? e.start_time : '',
     when,
     tile,
     title: title.text,

@@ -22,7 +22,10 @@ const { headline, headlineOther, demands, photo } = campaign;
 // The poster's link: the event's own page or website, else its row on the Events page.
 const eventLink = event ? event.link || event.href : '';
 const eventMeta = event ? [event.time, event.place].filter(Boolean) : [];
-// The countdown: in the poster's band on phones, under the date on wider screens (the script fills both).
+// Phones: a live countdown (days, hours, minutes to the start, India time) in the poster's band.
+const cdTarget = event ? `${event.date}T${event.startTime || '00:00'}:00+05:30` : '';
+const cdUnits = t(lang, 'home.cdUnits').split('|');
+// Wider screens: "5 days to go" under the date (the script fills it).
 const countdownData = event
   ? { 'data-date': event.date, 'data-end': event.endDate || event.date, 'data-today': t(lang, 'home.today'), 'data-tomorrow': t(lang, 'home.tomorrow'), 'data-days': t(lang, 'home.daysToGo') }
   : {};
@@ -100,11 +103,20 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
 
     {event && (
       <aside aria-labelledby="next-h" class="poster relative bg-oxblood shadow-[0_24px_60px_-20px_rgb(0_0_0/0.55)]">
-        <div class="poster-band flex items-baseline justify-between gap-3 bg-marigold px-4 pt-2 pb-1.5 text-black sm:px-5 sm:pt-2.5 sm:pb-2">
+        <div class="poster-band flex items-center justify-between gap-3 bg-marigold px-4 py-1.5 text-black sm:px-5 sm:pt-2.5 sm:pb-2">
           <h2 id="next-h" class="font-bold">{t(lang, 'home.next')}</h2>
-          <p class="countdown font-bold sm:hidden" hidden {...countdownData}></p>
+          <p class="cd sm:hidden" role="timer" hidden data-target={cdTarget} data-end={event.endDate || event.date}
+            data-today={t(lang, 'home.today')} data-label={t(lang, 'home.cdLabel')}>
+            {cdUnits.map((u, k) => (
+              <span class="cd-cell" aria-hidden="true">
+                <span class="cd-num"><span class="cd-digits" style={`--k:${k}`}>00</span></span>
+                <span class="cd-unit">{u}</span>
+              </span>
+            ))}
+            <span class="cd-text font-bold" hidden></span>
+          </p>
         </div>
-        <div class="poster-body px-4 pt-3 pb-3.5 sm:px-5 sm:pt-4 sm:pb-5">
+        <div class="poster-body px-4 pt-2.5 pb-3 sm:px-5 sm:pt-4 sm:pb-5">
           <time datetime={event.date} class="poster-date">
             <span class:list={['hw poster-day type-placard text-marigold', event.tile.day.length > 3 && 'poster-day-range']}><span class="hw-in" style={`--i:${headWords.length + otherWords.length + 3}`}>{event.tile.day}</span></span>{' '}
             <span class="type-placard block text-[1.35rem] uppercase sm:text-[1.9rem] lg:mt-1 lg:text-[2.3rem]">{event.tile.month} {event.tile.year}</span>
@@ -132,15 +144,24 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   <!-- Charter of demands: a genuinely numbered list, laid across the foot of the placard -->
   {demands.length > 0 && (
     <div id="charter" class="hero-charter scroll-mt-4 bg-oxblood">
-      <div class="wrap grid gap-2 py-3 sm:gap-6 sm:py-6 lg:grid-cols-[11rem_1fr] lg:gap-8 lg:py-7">
-        <h2 id="charter-h" class="text-[1.1rem] leading-tight font-bold [font-stretch:85%] sm:text-[1.3rem]">
-          {t(lang, 'home.charter')}
-          <span lang={otherLang} class="font-medium opacity-85 max-sm:ml-1.5 sm:mt-0.5 sm:block sm:text-[1.05rem]">{t(otherLang, 'home.charter')}</span>
-        </h2>
+      <div class="wrap grid gap-1.5 py-3 sm:gap-6 sm:py-6 lg:grid-cols-[11rem_1fr] lg:gap-8 lg:py-7">
+        <div class="flex items-baseline justify-between gap-3">
+          <h2 id="charter-h" class="text-[1.1rem] leading-tight font-bold [font-stretch:85%] sm:text-[1.3rem]">
+            {t(lang, 'home.charter')}
+            <span lang={otherLang} class="font-medium opacity-85 max-sm:ml-1.5 sm:mt-0.5 sm:block sm:text-[1.05rem]">{t(otherLang, 'home.charter')}</span>
+          </h2>
+          {demands.length > 1 && (
+            <p class="charter-count shrink-0 font-bold tabular-nums sm:hidden" aria-hidden="true" title={t(lang, 'home.swipe')}>
+              <span class="charter-pos inline-block overflow-hidden align-bottom"><span class="charter-pos-in inline-block text-marigold">1</span></span>
+              <span class="opacity-70"> / {demands.length}</span>
+            </p>
+          )}
+        </div>
         <ol lang={campaign.demandsLang !== lang ? campaign.demandsLang : undefined} tabindex="0" aria-labelledby="charter-h"
           class:list={['charter grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6', charterCols]}>
           {demands.map((d, k) => <li class="hero-fade border-t border-white/35 py-2.5 leading-snug" style={demandDelay(k)}>{d}</li>)}
         </ol>
+        {demands.length > 1 && <div class="charter-track sm:hidden" aria-hidden="true"><span class="charter-thumb"></span></div>}
       </div>
     </div>
   )}
@@ -160,6 +181,71 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       line.hidden = false;
     }
   });
+
+  /** Swap a number in its mask; when it changes after the first showing it rolls in from above. */
+  const setRolling = (el: HTMLElement, value: string, first: boolean) => {
+    if (el.textContent === value) return;
+    el.textContent = value;
+    if (first) return;
+    el.classList.remove('roll');
+    void el.offsetWidth; // restart the roll
+    el.classList.add('roll');
+  };
+
+  // Phones: the live countdown in the poster's band, to the start time in India. It changes once a
+  // minute; from the start until the last day is over it reads "Today".
+  const cd = document.querySelector<HTMLElement>('.poster .cd');
+  if (cd?.dataset.target) {
+    const target = Date.parse(cd.dataset.target);
+    const digits = [...cd.querySelectorAll<HTMLElement>('.cd-digits')];
+    const cells = [...cd.querySelectorAll<HTMLElement>('.cd-cell')];
+    const text = cd.querySelector<HTMLElement>('.cd-text')!;
+    let first = true;
+    const tick = () => {
+      const left = target - Date.now();
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+      if (left <= 0) {
+        // Started: "Today" while it lasts; after its last day the poster simply holds the date.
+        cells.forEach((c) => (c.hidden = true));
+        text.textContent = cd.dataset.today!;
+        text.hidden = cd.dataset.end! < today;
+        cd.removeAttribute('aria-label');
+        cd.hidden = text.hidden;
+        return;
+      }
+      const mins = Math.floor(left / 60_000);
+      const parts = [Math.floor(mins / 1440), Math.floor((mins % 1440) / 60), mins % 60];
+      parts.forEach((n, k) => setRolling(digits[k], String(n).padStart(2, '0'), first));
+      cd.setAttribute('aria-label', cd.dataset.label!.replace('{d}', String(parts[0])).replace('{h}', String(parts[1])).replace('{m}', String(parts[2])));
+      cd.hidden = false;
+      first = false;
+      // Next change: just after the next whole minute.
+      setTimeout(tick, (left % 60_000) + 200);
+    };
+    tick();
+  }
+
+  // Phones: the charter is a row of cards to swipe; "2 / 5" and the bar under it follow the swipe.
+  const row = document.querySelector<HTMLElement>('.hero .charter');
+  const pos = document.querySelector<HTMLElement>('.hero .charter-pos-in');
+  const thumb = document.querySelector<HTMLElement>('.hero .charter-thumb');
+  if (row && pos && thumb) {
+    const cards = row.children;
+    let frame = 0;
+    const follow = () => {
+      frame = 0;
+      const max = row.scrollWidth - row.clientWidth;
+      if (max <= 0) return;
+      const step = (cards[1] as HTMLElement).offsetLeft - (cards[0] as HTMLElement).offsetLeft;
+      const at = row.scrollLeft >= max - 4 ? cards.length : Math.min(cards.length, Math.round(row.scrollLeft / step) + 1);
+      setRolling(pos, String(at), false);
+      thumb.style.width = `${(row.clientWidth / row.scrollWidth) * 100}%`;
+      thumb.style.left = `${(row.scrollLeft / row.scrollWidth) * 100}%`;
+    };
+    row.addEventListener('scroll', () => (frame ||= requestAnimationFrame(follow)), { passive: true });
+    window.addEventListener('resize', () => (frame ||= requestAnimationFrame(follow)));
+    follow();
+  }
 </script>
 
 <style>
@@ -336,6 +422,94 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     font-size: 1.9rem;
     line-height: 1;
   }
+  /* Phones: the countdown chips in the poster's band; each number rises in once, then rolls when it changes. */
+  @media (max-width: 39.99rem) {
+    .cd {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+  }
+  .cd[hidden],
+  .cd [hidden] {
+    display: none;
+  }
+  .cd-cell {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.15rem;
+  }
+  .cd-num {
+    display: inline-block;
+    overflow: hidden;
+    min-width: 1.75rem;
+    padding: 0.18rem 0.25rem 0.05rem;
+    border-radius: 2px;
+    background: var(--color-black, #111);
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.95rem;
+    line-height: 1.1;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .cd-digits {
+    display: inline-block;
+    animation: hero-rise 0.7s var(--ease) both;
+    animation-delay: calc(1.15s + var(--k) * 0.09s);
+  }
+  .cd-unit {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: none;
+  }
+  /* The narrowest phones (320 px): tighter chips so the band stays one line. */
+  @media (max-width: 22rem) {
+    .cd {
+      gap: 0.2rem;
+    }
+    .cd-cell {
+      gap: 0.08rem;
+    }
+    .cd-num {
+      min-width: 1.55rem;
+      padding-inline: 0.15rem;
+      font-size: 0.88rem;
+    }
+    .cd-unit {
+      font-size: 0.72rem;
+    }
+    .poster-band {
+      gap: 0.5rem;
+      padding-inline: 0.75rem;
+    }
+  }
+  .cd-digits.roll,
+  .charter-pos-in.roll {
+    animation: cd-roll 0.45s var(--ease) both;
+  }
+  @keyframes cd-roll {
+    from {
+      transform: translateY(-105%);
+    }
+  }
+  .charter-track {
+    position: relative;
+    height: 3px;
+    margin-top: 0.15rem;
+    overflow: hidden;
+    background: rgb(255 255 255 / 0.2);
+  }
+  .charter-thumb {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 30%;
+    background: var(--color-marigold);
+    transition: left 0.12s linear;
+    animation: hero-draw 0.9s var(--ease) 1.5s both;
+    transform-origin: left;
+  }
   .charter:focus-visible {
     outline: 3px solid var(--color-marigold);
     outline-offset: 4px;
@@ -368,6 +542,33 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     }
     .charter li::before {
       font-size: 1.5rem;
+    }
+    /* The cards slide in from the right one after another, then the row nudges once to show it swipes. */
+    .charter li {
+      animation:
+        hero-slide 0.75s var(--ease) calc(var(--d, 0.85s) + 0.35s) both,
+        charter-nudge 1s var(--ease) 2.3s;
+    }
+    /* Top to bottom on phones: headline, poster, then the charter band. */
+    .poster {
+      animation-delay: 0.65s;
+    }
+    .poster-band {
+      animation-delay: 0.95s;
+    }
+    .hero-charter {
+      animation-delay: 0.9s;
+    }
+  }
+  @keyframes hero-slide {
+    from {
+      opacity: 0;
+      transform: translateX(3rem);
+    }
+  }
+  @keyframes charter-nudge {
+    40% {
+      transform: translateX(-2.25rem);
     }
   }
 
