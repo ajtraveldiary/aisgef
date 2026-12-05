@@ -158,6 +158,29 @@ const panelLink = 'block px-4 py-1.5 hover:bg-[#F6F5F4] hover:text-red aria-[cur
 </header>
 
 <style>
+  /* The bar stays at the top while scrolling. It keeps its 72px in the page (so nothing jumps),
+     but sticks 28px above the window edge; once scrolled, the row drops into the 44px left showing. */
+  .site-header {
+    position: sticky;
+    top: -28px;
+    z-index: 40;
+  }
+  .header-row {
+    transition: padding-top 0.2s ease;
+  }
+  .header-logo {
+    transition: height 0.2s ease;
+  }
+  .site-header[data-stuck] {
+    box-shadow: 0 2px 12px rgb(0 0 0 / 0.25);
+  }
+  .site-header[data-stuck] .header-row {
+    padding-top: 28px;
+  }
+  .site-header[data-stuck] .header-logo {
+    height: 1.75rem;
+  }
+
   @media (max-width: 1023.98px) {
     .site-nav[data-open] {
       display: block;
@@ -174,31 +197,13 @@ const panelLink = 'block px-4 py-1.5 hover:bg-[#F6F5F4] hover:text-red aria-[cur
       border-bottom: 4px solid var(--color-marigold);
       box-shadow: 0 18px 30px rgb(0 0 0 / 0.3);
     }
+    /* Once the bar has slimmed, only 44px of it shows, so the open menu can run 28px longer. */
+    .site-header[data-stuck] .site-nav[data-open] {
+      max-height: calc(100dvh - 44px);
+    }
   }
 
   @media (min-width: 1024px) {
-    /* The bar stays at the top while scrolling. It keeps its 72px in the page (so nothing jumps),
-       but sticks 28px above the window edge; once scrolled, the row drops into the 44px left showing. */
-    .site-header {
-      position: sticky;
-      top: -28px;
-      z-index: 40;
-    }
-    .header-row {
-      transition: padding-top 0.2s ease;
-    }
-    .header-logo {
-      transition: height 0.2s ease;
-    }
-    .site-header[data-stuck] {
-      box-shadow: 0 2px 12px rgb(0 0 0 / 0.25);
-    }
-    .site-header[data-stuck] .header-row {
-      padding-top: 28px;
-    }
-    .site-header[data-stuck] .header-logo {
-      height: 1.75rem;
-    }
     .submenu {
       display: none;
     }
@@ -225,7 +230,7 @@ const panelLink = 'block px-4 py-1.5 hover:bg-[#F6F5F4] hover:text-red aria-[cur
 </style>
 
 <script>
-  // Wide screens: mark the bar once the page has scrolled, so it slims to one line.
+  // Mark the bar once the page has scrolled, so it slims to one line.
   const header = document.querySelector<HTMLElement>('.site-header');
   if (header) {
     const update = () => header.toggleAttribute('data-stuck', window.scrollY > 0);
