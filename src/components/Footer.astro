@@ -1,10 +1,7 @@
 ---
 /**
- * Site footer, set like the banner carried at the front of a rally: the federation's full name in
- * placard type across the width, then two lines on who the federation is and the international
- * movement it belongs to, and an oxblood strip with the copyright.
- * It holds no links: the header menu stays at the top of every page and has them all.
- * Contact details are deliberately not here either (the user's decision): they live on the Contact page.
+ * Site footer, kept minimal: one red band with the wordmark, the federation's full name and the copyright.
+ * No links: the header menu has them all. Contact details live on the Contact page.
  */
 import { t, type Lang } from '../i18n';
 
@@ -16,32 +13,10 @@ const { lang } = Astro.props;
 const year = new Date().getFullYear();
 ---
 
-<footer class="mt-8 border-t-[6px] border-oxblood bg-red text-white">
-  <div class="wrap pt-12 pb-10 md:pt-16 md:pb-14">
-    <p class="footer-name type-placard">{t(lang, 'org.name')}</p>
-
-    <div class="mt-8 grid gap-x-16 gap-y-3 border-t border-white/35 pt-5 md:mt-12 md:grid-cols-2 md:pt-6">
-      <p class="max-w-[46ch] text-[1.05rem] leading-snug md:text-lg">{t(lang, 'footer.who')}</p>
-      <p class="max-w-[46ch] text-[1.05rem] leading-snug text-white/80 md:text-lg">{t(lang, 'footer.tui')}</p>
-    </div>
-  </div>
-
-  <div class="bg-oxblood">
-    <p class="wrap py-3 text-[0.95rem] text-white/75">© {year} AISGEF</p>
+<footer class="mt-8 bg-red text-white">
+  <div class="wrap flex flex-col gap-4 py-8 md:flex-row md:items-center md:gap-6 md:py-6">
+    <img src="/brand/aisgef-wordmark.webp" alt="AISGEF" width="140" height="36" class="block h-8 w-auto self-start md:self-auto" loading="lazy" />
+    <p class="max-w-[52ch] text-[0.95rem] leading-snug text-white/85 md:border-l md:border-white/35 md:pl-6">{t(lang, 'org.name')}</p>
+    <p class="text-[0.95rem] text-white/70 md:ml-auto md:shrink-0">© {year} AISGEF</p>
   </div>
 </footer>
-
-<style>
-  /* The name runs the width of the page in as few balanced lines as fit: two on wide screens,
-     three or four on phones. */
-  .footer-name {
-    font-size: clamp(2.6rem, 10.2vw, 7.6rem);
-    text-transform: uppercase;
-    text-wrap: balance;
-  }
-  /* Devanagari needs room above and below the line for its vowel signs. */
-  .footer-name:lang(hi) {
-    line-height: 1.1;
-    font-size: clamp(2.4rem, 10vw, 8.4rem);
-  }
-</style>
