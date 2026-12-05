@@ -138,9 +138,8 @@ const videos = latestVideoRows.map((v) => localizeVideo(v, lang));
                 <img src={album.cover.src} alt="" width={album.cover.width ?? undefined} height={album.cover.height ?? undefined}
                   class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" decoding="async" />
               )}
-              {/* On phones the tile is the photo alone; the title shows in the full-screen view (kept for screen readers). */}
-              <span lang={album.titleLang !== lang ? album.titleLang : undefined}
-                class="max-sm:sr-only absolute bottom-0 left-0 max-w-[calc(100%-0.5rem)] bg-white px-2.5 py-1 text-[0.9rem] font-medium text-black group-hover:text-red">
+              {/* The tile is the photo alone; the title shows in the full-screen view (kept for screen readers). */}
+              <span lang={album.titleLang !== lang ? album.titleLang : undefined} class="sr-only">
                 {album.title}
               </span>
             </a>
