@@ -21,6 +21,7 @@ export const ui = {
     'nav.nationalExecutive': 'National Executive',
     'nav.nationalConference': 'National Conference',
     'nav.affiliates': 'Affiliate Organisations',
+    'nav.organisations': 'Organisations',
     'nav.tui': 'TUI',
     'nav.tuiFull': 'Trade Union International',
     'nav.history': 'History',
@@ -185,6 +186,7 @@ export const ui = {
     'nav.nationalExecutive': 'राष्ट्रीय कार्यकारिणी',
     'nav.nationalConference': 'राष्ट्रीय सम्मेलन',
     'nav.affiliates': 'संबद्ध संगठन',
+    'nav.organisations': 'संगठन',
     'nav.tui': 'TUI',
     'nav.tuiFull': 'ट्रेड यूनियन इंटरनेशनल',
     'nav.history': 'इतिहास',
@@ -406,7 +408,8 @@ export const aisgefSection: NavItem[] = [
 export const navItems: NavItem[] = [
   { key: 'nav.home', path: '/' },
   { key: 'nav.aisgef', path: '/about', children: aisgefSection },
-  { key: 'nav.affiliates', path: '/affiliates', affiliates: true },
+  // The menu says just "Organisations"; the page itself keeps the full "Affiliate Organisations" (nav.affiliates).
+  { key: 'nav.organisations', path: '/affiliates', affiliates: true },
   { key: 'nav.tui', path: '/tui', title: 'nav.tuiFull' },
   { key: 'nav.news', path: '/news' },
   { key: 'nav.events', path: '/events' },
