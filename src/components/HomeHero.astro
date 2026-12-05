@@ -39,7 +39,8 @@ const words = (text: string, from: number) => text.trim().split(/\s+/).map((w, k
 // All of them share one size, fitted to the longest, so the placard never changes height.
 const slides = demands.map((d) => d.replace(/[.।]+$/, ''));
 const longest = Math.max(headline.text.length, ...slides.map((d) => d.length));
-// Phones fit more loosely: the band there is only a row of numbers, which leaves the placard room.
+// Phones fit more loosely: there the placard is the hero's main element, set by the screen's width
+// (and, on short screens, its height), with the campaign text left to the poster and the charter.
 const fit = Math.min(1, Math.sqrt(32 / longest)).toFixed(3);
 const fitSm = Math.min(1, Math.sqrt(46 / longest)).toFixed(3);
 const placardLang = slides.length ? campaign.demandsLang : headline.lang;
@@ -69,8 +70,8 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
           class:list={[
             'placard grid',
             placardLang === 'en'
-              ? 'type-placard text-[calc(var(--fit-sm)*clamp(2.4rem,min(9.6vw,13vh),8.75rem))] uppercase sm:text-[calc(var(--fit)*clamp(3.2rem,min(9.6vw,13vh),8.75rem))]'
-              : 'text-[calc(var(--fit-sm)*clamp(2.3rem,min(7.6vw,10vh),6.8rem))] leading-[1.08] font-extrabold [font-stretch:80%] sm:text-[calc(var(--fit)*clamp(2.8rem,min(7.6vw,10vh),6.8rem))]',
+              ? 'type-placard text-[calc(var(--fit-sm)*min(14vw,calc(16vh-3.4rem)))] uppercase sm:text-[calc(var(--fit)*clamp(3.2rem,min(9.6vw,13vh),8.75rem))]'
+              : 'text-[calc(var(--fit-sm)*min(12.8vw,calc(14.5vh-3rem)))] leading-[1.08] font-extrabold [font-stretch:80%] sm:text-[calc(var(--fit)*clamp(2.8rem,min(7.6vw,10vh),6.8rem))]',
           ]}
         >
           {slides.length > 0
@@ -82,9 +83,9 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
             : <span class="slide on">{headWords.map(({ w, i }) => <><span class="hw"><span class="hw-in" style={`--i:${i}`}>{w}</span></span>{' '}</>)}</span>}
         </span>
       </h1>
-      <span class="hero-rule" aria-hidden="true"></span>
+      <span class="hero-rule" aria-hidden="true"><span class="rule-fill"></span></span>
       {campaign.text && (
-        <p lang={campaign.textLang !== lang ? campaign.textLang : undefined} class="hero-fade mt-3 max-w-[40rem] text-[1rem] leading-[1.45] max-sm:line-clamp-3 sm:mt-6 sm:text-[1.2rem]" style="--d: 0.6s">
+        <p lang={campaign.textLang !== lang ? campaign.textLang : undefined} class:list={['hero-fade mt-3 max-w-[40rem] text-[1rem] leading-[1.45] max-sm:line-clamp-3 sm:mt-6 sm:text-[1.2rem]', slides.length > 0 && 'max-sm:hidden']} style="--d: 0.6s">
           {campaign.text}
         </p>
       )}
@@ -245,6 +246,9 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   // band fills; then its words lift out of their masks and the next demand's words rise in. The band's
   // lines and the pause button steer it; pointing at the placard or the band holds it, as does a
   // hidden tab. Under reduced motion nothing advances on its own and the swaps are instant.
+  // Phones add three things: the marigold rule under the placard fills as the demand's timer, the
+  // incoming words rise in marigold and settle to white, and a sideways swipe on the placard moves to
+  // the next or previous demand; the photograph behind drifts to a new spot with each demand.
   const slides = [...document.querySelectorAll<HTMLElement>('.hero .placard .slide')];
   const items = [...document.querySelectorAll<HTMLElement>('.hero .charter li')];
   const pos = document.querySelector<HTMLElement>('.hero .charter-pos-in');
@@ -254,8 +258,14 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     const ease = 'cubic-bezier(0.16, 1, 0.3, 1)';
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     const bars = items.map((li) => li.querySelector<HTMLElement>('.demand-bar')!);
+    const hero = slides[0].closest<HTMLElement>('.hero')!;
+    const placard = slides[0].parentElement!;
+    const ruleFill = hero.querySelector<HTMLElement>('.rule-fill');
+    const phone = matchMedia('(max-width: 39.99rem)');
+    const marigold = getComputedStyle(hero).getPropertyValue('--color-marigold').trim() || '#f5b51b';
     let at = 0;
     let timer: Animation | null = null;
+    let ruleTimer: Animation | null = null;
     let stopped = still.matches; // the pause button's state
     let pointing = 0; // the placard and the band, while the pointer is over them
 
@@ -279,12 +289,15 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
           });
           if (j === out.length - 1) a.onfinish = () => { from.classList.remove('on'); out.forEach((x) => x.getAnimations().forEach((b) => b.cancel())); };
         });
-        wordsOf(to).forEach((w, j) =>
-          w.animate([{ transform: 'translateY(135%)' }, { transform: 'none' }], {
-            duration: 850, delay: 220 + Math.min(j, 12) * 45, easing: ease, fill: 'backwards',
-          }),
-        );
+        wordsOf(to).forEach((w, j) => {
+          const delay = 220 + Math.min(j, 12) * 45;
+          w.animate([{ transform: 'translateY(135%)' }, { transform: 'none' }], { duration: 850, delay, easing: ease, fill: 'backwards' });
+          if (phone.matches) {
+            w.animate([{ color: marigold }, { color: marigold, offset: 0.45 }, { color: '#fff' }], { duration: 1500, delay, easing: 'ease-out', fill: 'backwards' });
+          }
+        });
       }
+      hero.style.setProperty('--pan', `${Math.round((k / (slides.length - 1)) * 100)}%`);
       at = k;
       items.forEach((li, j) => {
         li.classList.toggle('on', j === k);
@@ -297,15 +310,18 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     // The active line fills over HOLD; when it is full the next demand comes up.
     const arm = () => {
       timer?.cancel();
+      ruleTimer?.cancel();
       bars.forEach((b) => b.getAnimations().forEach((a) => a.cancel()));
-      timer = bars[at].animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: HOLD, fill: 'forwards' });
+      const fill = [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }];
+      timer = bars[at].animate(fill, { duration: HOLD, fill: 'forwards' });
+      ruleTimer = ruleFill?.animate(fill, { duration: HOLD, fill: 'forwards' }) ?? null;
       timer.onfinish = () => show((at + 1) % slides.length);
       sync();
     };
     const sync = () => {
       if (!timer) return;
-      if (stopped || pointing > 0 || document.hidden) timer.pause();
-      else timer.play();
+      const hold = stopped || pointing > 0 || document.hidden;
+      for (const a of [timer, ruleTimer]) if (a) hold ? a.pause() : a.play();
     };
     const setStopped = (v: boolean) => {
       stopped = v;
@@ -322,6 +338,16 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { pointing++; sync(); } });
       el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { pointing = Math.max(0, pointing - 1); sync(); } });
     }
+    // Phones: swipe the placard sideways for the next (leftwards) or previous demand.
+    let x0 = 0;
+    let y0 = 0;
+    placard.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    placard.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - x0;
+      const dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      show((at + (dx < 0 ? 1 : slides.length - 1)) % slides.length);
+    }, { passive: true });
     document.addEventListener('visibilitychange', sync);
     still.addEventListener('change', () => setStopped(still.matches));
     // The first demand's line starts filling once the entrance has settled.
@@ -386,6 +412,36 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   @media (min-width: 40rem) {
     .hero-rule {
       margin-top: 1.75rem;
+    }
+  }
+  /* Phones, with script: the rule runs the full width as the demand's timer, filling in marigold. */
+  .rule-fill {
+    display: none;
+  }
+  @media (max-width: 39.99rem) {
+    .hero:has(.charter-pause:not([hidden])) .hero-rule {
+      position: relative;
+      width: 100%;
+      height: 4px;
+      margin-top: 1.1rem;
+      overflow: hidden;
+      background: rgb(255 255 255 / 0.22);
+    }
+    .hero:has(.charter-pause:not([hidden])) .rule-fill {
+      display: block;
+      position: absolute;
+      inset: 0;
+      background: var(--color-marigold);
+      transform: scaleX(0);
+      transform-origin: left;
+    }
+    .placard {
+      touch-action: pan-y;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rule-fill {
+      transform: none !important;
     }
   }
   @keyframes hero-draw {
@@ -718,6 +774,13 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     mix-blend-mode: multiply;
     opacity: 0.4;
     animation: hero-photo 1.8s var(--ease) both;
+  }
+  /* Phones: with each demand the photograph drifts to a new spot across its width. */
+  @media (max-width: 39.99rem) {
+    .hero-photo img {
+      object-position: var(--pan, 0%) 50%;
+      transition: object-position 2.4s var(--ease);
+    }
   }
   @media (min-width: 64rem) {
     .hero-photo {
