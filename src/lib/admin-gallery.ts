@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { ALBUM_SELECT, listAlbumPhotos, type AlbumRow, type PhotoRow } from './gallery';
+import { ALBUM_SELECT, NEWS_ALBUM_SLUG, listAlbumPhotos, type AlbumRow, type PhotoRow } from './gallery';
 import { storeImage, deleteMediaMany } from './media';
 import { SLUG, SLUG_MAX, slugify, isRealDate, readDimension } from './form-utils';
 
@@ -73,6 +73,8 @@ export async function parseAlbumForm(
     if (!input.slug) errors.slug = 'Enter a web address in English letters, for example "national-convention-2026".';
     else if (input.slug.length > SLUG_MAX || !SLUG.test(input.slug)) {
       errors.slug = 'Use only lowercase English letters, numbers and single hyphens, for example "national-convention-2026".';
+    } else if (input.slug === NEWS_ALBUM_SLUG) {
+      errors.slug = `/gallery/${NEWS_ALBUM_SLUG} is kept for the photos from news articles. Choose another address.`;
     } else if (await getAlbumForEdit(input.slug)) {
       errors.slug = `Another album already uses /gallery/${input.slug}. Change the address a little, for example by adding the year.`;
     }

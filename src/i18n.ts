@@ -21,6 +21,8 @@ export const ui = {
     'nav.nationalExecutive': 'National Executive',
     'nav.nationalConference': 'National Conference',
     'nav.affiliates': 'Affiliate Organisations',
+    'nav.tui': 'TUI',
+    'nav.tuiFull': 'Trade Union International',
     'nav.history': 'History',
     'nav.news': 'News',
     'nav.events': 'Events',
@@ -151,6 +153,9 @@ export const ui = {
     'gallery.newer': 'Newer albums',
     'gallery.older': 'Older albums',
     'gallery.photoN': 'Photo {n}',
+    'gallery.newsTitle': 'Photos from the news',
+    'gallery.newsIntro': 'The photos from our news reports, gathered here as they are published. Open a photo to read its report.',
+    'gallery.readNews': 'Read the news',
     'videos.intro': 'Speeches, protests and conventions of the federation, on video.',
     'videos.empty': 'No videos have been published yet.',
     'videos.categories': 'Video categories',
@@ -178,6 +183,8 @@ export const ui = {
     'nav.nationalExecutive': 'राष्ट्रीय कार्यकारिणी',
     'nav.nationalConference': 'राष्ट्रीय सम्मेलन',
     'nav.affiliates': 'संबद्ध संगठन',
+    'nav.tui': 'TUI',
+    'nav.tuiFull': 'ट्रेड यूनियन इंटरनेशनल',
     'nav.history': 'इतिहास',
     'nav.news': 'समाचार',
     'nav.events': 'कार्यक्रम',
@@ -308,6 +315,9 @@ export const ui = {
     'gallery.newer': 'नए एल्बम',
     'gallery.older': 'पुराने एल्बम',
     'gallery.photoN': 'फ़ोटो {n}',
+    'gallery.newsTitle': 'समाचारों की तस्वीरें',
+    'gallery.newsIntro': 'हमारे समाचारों की तस्वीरें, प्रकाशित होते ही यहाँ जुड़ जाती हैं। किसी तस्वीर को खोलकर उसका समाचार पढ़ें।',
+    'gallery.readNews': 'समाचार पढ़ें',
     'videos.intro': 'महासंघ के भाषण, विरोध प्रदर्शन और सम्मेलन, वीडियो में।',
     'videos.empty': 'अभी कोई वीडियो प्रकाशित नहीं हुआ है।',
     'videos.categories': 'वीडियो श्रेणियाँ',
@@ -376,6 +386,8 @@ export type NavItem = {
   children?: NavItem[];
   /** Filled from the database: states, then each state's organisations. */
   affiliates?: boolean;
+  /** The full name of a short label (an abbreviation like "TUI"): a tooltip on wide screens, spelled out on phones. */
+  title?: UiKey;
 };
 
 /** The AISGEF section: its pages share a side menu. */
@@ -391,6 +403,7 @@ export const navItems: NavItem[] = [
   { key: 'nav.home', path: '/' },
   { key: 'nav.aisgef', path: '/about', children: aisgefSection },
   { key: 'nav.affiliates', path: '/affiliates', affiliates: true },
+  { key: 'nav.tui', path: '/tui', title: 'nav.tuiFull' },
   { key: 'nav.news', path: '/news' },
   { key: 'nav.events', path: '/events' },
   { key: 'nav.gallery', path: '/gallery' },

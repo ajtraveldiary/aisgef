@@ -99,7 +99,12 @@ const panelLink = 'block px-4 py-1.5 hover:bg-[#F6F5F4] hover:text-red aria-[cur
             return (
               <li>
                 <a href={localize(lang, item.path)} aria-current={isCurrent(item) ? 'page' : undefined} class={topLink}>
-                  {t(lang, item.key)}
+                  {item.title ? (
+                    <>
+                      <abbr title={t(lang, item.title)} class="no-underline">{t(lang, item.key)}</abbr>
+                      <span class="font-normal text-white/80 lg:hidden"> · {t(lang, item.title)}</span>
+                    </>
+                  ) : t(lang, item.key)}
                 </a>
               </li>
             );

@@ -24,6 +24,7 @@ const labels = {
   arrowNextTitle: t(lang, 'lb.next'),
   errorMsg: t(lang, 'lb.error'),
   indexIndicatorSep: ' / ',
+  readNews: t(lang, 'gallery.readNews'),
 };
 ---
 
@@ -49,9 +50,10 @@ const labels = {
             data-pswp-height={p.height ?? 1200}
             data-caption={p.caption}
             data-caption-lang={p.captionLang}
+            data-href={p.href || undefined}
             class="block aspect-[4/3] overflow-hidden bg-[#EEE] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-red"
           >
-            <img src={p.thumb} alt={label} lang={p.caption && p.captionLang !== lang ? p.captionLang : undefined}
+            <img src={p.thumb} alt={p.alt || label} lang={!p.alt && p.caption && p.captionLang !== lang ? p.captionLang : undefined}
               width={p.width ?? undefined} height={p.height ?? undefined}
               class="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]"
               loading={i < 8 ? 'eager' : 'lazy'} fetchpriority={i < 2 ? 'high' : undefined} decoding="async" />
@@ -83,12 +85,13 @@ const labels = {
 
   const gallery = document.querySelector<HTMLElement>('#album-photos');
   if (gallery) {
+    const { readNews, ...labels } = JSON.parse(gallery.dataset.labels ?? '{}');
     const lightbox = new PhotoSwipeLightbox({
       gallery: '#album-photos',
       children: 'a',
       pswpModule: () => import('photoswipe'),
       bgOpacity: 0.94,
-      ...JSON.parse(gallery.dataset.labels ?? '{}'),
+      ...labels,
     });
 
     // Show each photo's caption under it in the full-screen view.
@@ -101,9 +104,20 @@ const labels = {
         onInit: (el, pswp) => {
           pswp.on('change', () => {
             const link = pswp.currSlide?.data.element as HTMLElement | undefined;
-            el.textContent = link?.dataset.caption ?? '';
-            el.lang = link?.dataset.captionLang ?? '';
-            el.hidden = !el.textContent;
+            const caption = link?.dataset.caption ?? '';
+            const text = document.createElement('span');
+            text.textContent = caption;
+            text.lang = link?.dataset.captionLang ?? '';
+            el.replaceChildren(text);
+            // A photo from a news article links to it.
+            if (link?.dataset.href) {
+              const more = document.createElement('a');
+              more.href = link.dataset.href;
+              more.textContent = `${readNews} →`;
+              el.appendChild(document.createTextNode(' '));
+              el.appendChild(more);
+            }
+            el.hidden = !caption && !link?.dataset.href;
           });
         },
       });
@@ -129,6 +143,13 @@ const labels = {
     font-size: 1rem;
     line-height: 1.45;
     text-align: center;
+  }
+  .pswp__album-caption a {
+    color: var(--color-marigold);
+    font-weight: 700;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .pswp__album-caption[hidden] {
     display: none;
