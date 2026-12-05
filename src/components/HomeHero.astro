@@ -1,7 +1,7 @@
 ---
 /**
- * Homepage hero: the current campaign (Admin → Homepage campaign) as a bilingual placard under a
- * small "Charter of demands • 01 / 05" label, with a gold button to the featured event (Admin →
+ * Homepage hero: the current campaign (Admin → Homepage campaign) as a bilingual placard, with a
+ * gold button to the featured event (Admin →
  * Events; once it has passed, the next upcoming one) and that event on a dark glass card beside it:
  * its date and days to go, then (tablets up) when, where with a directions link, who organises it,
  * and buttons to add it to a calendar and share it on WhatsApp.
@@ -87,9 +87,6 @@ const calendarLink = event
 const shareText = event ? [event.title, [event.when, event.time, placeShown].filter(Boolean).join(' · '), eventUrl].join('\n') : '';
 const whatsappUrl = event ? `https://wa.me/?text=${encodeURIComponent(shareText)}` : '';
 
-// "01 / 05": the eyebrow counts the demand on the placard, padded to two figures.
-const pad = (n: number) => String(n).padStart(2, '0');
-
 // Charter columns on wide screens: 4 or 8 demands sit in fours, 6 in threes, others in fives.
 const charterCols = demands.length % 4 === 0 ? 'lg:grid-cols-4' : demands.length % 3 === 0 ? 'lg:grid-cols-3' : 'lg:grid-cols-5';
 // More than one row on wide screens: the band sits tighter, with smaller numbers, so the hero still
@@ -109,12 +106,6 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
 
   <div class:list={['hero-grid wrap grid flex-1 content-center gap-4 py-4 sm:gap-10 sm:py-12 lg:py-10', event && 'has-poster lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-end lg:gap-14 xl:grid-cols-[minmax(0,1fr)_21rem]']}>
     <div class="hero-copy">
-      {/* Which demand the placard is showing; the charter band below is what screen readers get. */}
-      {slides.length > 0 && (
-        <p class="hero-eyebrow hero-fade" style="--d: 0.05s" aria-hidden="true">
-          {t(lang, 'home.charter')}<span class="mx-[0.7em]">•</span><span class="inline-block overflow-hidden align-bottom"><span class="eyebrow-pos inline-block">{pad(1)}</span></span> / {pad(slides.length)}
-        </p>
-      )}
       <h1 style={`--fit:${fit};--fit-sm:${fitSm};--word-em:${wordEm}`}>
         {/* Screen readers hear the campaign's headline; the demands are read from the charter below. */}
         {slides.length > 0 && <span lang={headline.lang !== lang ? headline.lang : undefined} class="sr-only">{headline.text}</span>}
@@ -314,15 +305,6 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     }
   });
 
-  /** Swap a number in its mask; when it changes after the first showing it rolls in from above. */
-  const setRolling = (el: HTMLElement, value: string, first: boolean) => {
-    if (el.textContent === value) return;
-    el.textContent = value;
-    if (first) return;
-    el.classList.remove('roll');
-    void el.offsetWidth; // restart the roll
-    el.classList.add('roll');
-  };
 
   // The placard cycles through the demands. Each one holds for HOLD ms while its line in the charter
   // band fills; then its words lift out of their masks and the next demand's words rise in. The band's
@@ -333,7 +315,6 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   // the next or previous demand; the photograph behind drifts to a new spot with each demand.
   const slides = [...document.querySelectorAll<HTMLElement>('.hero .placard .slide')];
   const items = [...document.querySelectorAll<HTMLElement>('.hero .charter li')];
-  const eyebrowPos = document.querySelector<HTMLElement>('.hero .eyebrow-pos');
   if (slides.length > 1 && items.length === slides.length) {
     const HOLD = 5200;
     const ease = 'cubic-bezier(0.16, 1, 0.3, 1)';
@@ -384,7 +365,6 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
         li.classList.toggle('on', j === k);
         li.classList.toggle('done', j < k);
       });
-      if (eyebrowPos) setRolling(eyebrowPos, String(k + 1).padStart(2, '0'), false);
       arm();
     };
 
@@ -454,8 +434,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
   }
 
-  /* Small labels set in monospace capitals: the eyebrow over the placard and the card's heading. */
-  .hero-eyebrow,
+  /* The event card's heading, a small label set in monospace capitals. */
   .hero-mono {
     font-family: var(--mono), var(--font-hi);
     font-size: 0.78rem;
@@ -464,19 +443,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     line-height: 1.2;
     text-transform: uppercase;
   }
-  .hero-eyebrow {
-    margin-bottom: 1rem;
-    color: var(--color-marigold);
-    font-variant-numeric: tabular-nums;
-  }
-  @media (min-width: 40rem) {
-    .hero-eyebrow {
-      margin-bottom: 1.5rem;
-      font-size: 0.82rem;
-    }
-  }
   /* Devanagari has no capitals and no spaced letters. */
-  .hero-eyebrow:lang(hi),
   .hero-mono:lang(hi) {
     letter-spacing: 0.02em;
     font-size: 0.9rem;
@@ -1029,14 +996,6 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   .charter li.on .demand-text {
     color: #fff;
     font-weight: 600;
-  }
-  .eyebrow-pos.roll {
-    animation: cd-roll 0.45s var(--ease) both;
-  }
-  @keyframes cd-roll {
-    from {
-      transform: translateY(-105%);
-    }
   }
   /*
    * Phones: no charter band. The placard already shows each demand large, its rule runs the timer and
