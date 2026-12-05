@@ -37,7 +37,7 @@
 
 /*
  * AISGEF design tokens: direction A, "Placard".
- * Red from the logo; oxblood for depth; marigold only for the next action and focus rings.
+ * Red from the logo; oxblood for depth; marigold only for the next action, the homepage's second headline line and focus rings.
  */
 @theme {
   --color-red: #9F121B;

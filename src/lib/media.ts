@@ -16,11 +16,11 @@ const IMAGE_TYPES = {
 
 type ImageExt = keyof typeof IMAGE_TYPES;
 
-export type MediaFolder = 'news' | 'gallery' | 'publications' | 'people' | 'orgs';
+export type MediaFolder = 'news' | 'gallery' | 'publications' | 'people' | 'orgs' | 'campaign';
 
 /** Keys this site creates: <folder>/<uuid>.<ext>. Anything else is never served. */
 export const MEDIA_KEY =
-  /^(?:(?:news|gallery|publications|people|orgs)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|png|webp|avif)|publications\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf)$/;
+  /^(?:(?:news|gallery|publications|people|orgs|campaign)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|png|webp|avif)|publications\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf)$/;
 
 /** Publications can be large; Cloudflare refuses request bodies over 100 MB. */
 export const MAX_PDF_BYTES = 95 * 1024 * 1024;

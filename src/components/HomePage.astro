@@ -1,4 +1,5 @@
 ---
+import HomeHero from './HomeHero.astro';
 import SectionHead from './SectionHead.astro';
 import BookCover from './BookCover.astro';
 import VideoPlayer from './VideoPlayer.astro';
@@ -16,88 +17,21 @@ interface Props {
 const { lang } = Astro.props;
 const otherLang: Lang = lang === 'en' ? 'hi' : 'en';
 const [campaignRow, latest, latestAlbumRows, latestVideoRows, latestPubRows] = await Promise.all([
-  getCampaign(), latestNews(4), latestAlbums(4), latestVideos(3), latestPublications(3),
+  getCampaign(), latestNews(4), latestAlbums(4), latestVideos(10), latestPublications(3),
 ]);
 const campaign = localizeCampaign(campaignRow, lang);
-const { headline, headlineOther, action, demands } = campaign;
+const { demands } = campaign;
 // Columns for the charter on wide screens: 4 or 8 demands sit in fours, 6 in threes, others in fives.
 const charterCols = demands.length % 4 === 0 ? 'lg:grid-cols-4' : demands.length % 3 === 0 ? 'lg:grid-cols-3' : 'lg:grid-cols-5';
-const actionExternal = action?.href.startsWith('http') ?? false;
 const news = latest.map((item) => localizeNews(item, lang));
 const albums = latestAlbumRows.map((album) => localizeAlbum(album, lang));
 const publications = latestPubRows.map((p) => localizePublication(p, lang));
-const [mainVideo, ...sideVideos] = latestVideoRows.map((v) => localizeVideo(v, lang));
+// Newest videos, wide and vertical together, in their own shapes (see .video-rows below).
+const videos = latestVideoRows.map((v) => localizeVideo(v, lang));
 ---
 
-<!-- Hero: the current campaign (Admin → Homepage campaign), set as a bilingual placard -->
-<section class="bg-red pt-14 pb-[4.5rem] text-white">
-  <div class:list={['wrap grid items-end gap-12', action && 'lg:grid-cols-[1fr_260px]']}>
-    <div>
-      <h1>
-        <span
-          lang={headline.lang !== lang ? headline.lang : undefined}
-          class:list={[
-            'block',
-            headline.lang === 'en'
-              ? 'type-placard text-[clamp(3.2rem,10.5vw,9.5rem)] uppercase'
-              : 'text-[clamp(2.8rem,8.4vw,7.4rem)] leading-[1.08] font-extrabold [font-stretch:80%]',
-          ]}
-        >
-          {headline.text}
-        </span>
-        {headlineOther && (
-          <span
-            lang={headlineOther.lang !== lang ? headlineOther.lang : undefined}
-            class:list={[
-              'mt-3 block',
-              headlineOther.lang === 'hi'
-                ? 'text-[clamp(2rem,6vw,5.4rem)] leading-[1.1] font-bold [font-stretch:85%]'
-                : 'type-placard text-[clamp(1.8rem,4.6vw,4.2rem)] uppercase',
-            ]}
-          >
-            {headlineOther.text}
-          </span>
-        )}
-      </h1>
-      {campaign.text && (
-        <p lang={campaign.textLang !== lang ? campaign.textLang : undefined} class="mt-8 max-w-[40rem] text-[1.2rem] leading-normal">{campaign.text}</p>
-      )}
-      <div class="mt-8 flex flex-wrap gap-3">
-        {demands.length > 0 && (
-          <a href="#charter" class="rounded-[2px] bg-white px-6 pt-3.5 pb-3 font-bold text-red hover:bg-marigold hover:text-black">
-            {t(lang, 'home.readCharter')}
-          </a>
-        )}
-        <a href={localize(lang, '/affiliates')}
-          class:list={[
-            'rounded-[2px] px-6 font-bold',
-            demands.length > 0
-              ? 'border-2 border-white pt-3 pb-2.5 hover:bg-white/10'
-              : 'bg-white pt-3.5 pb-3 text-red hover:bg-marigold hover:text-black',
-          ]}>
-          {t(lang, 'home.findState')}
-        </a>
-      </div>
-    </div>
-
-    {action && (
-      <aside aria-labelledby="next-h" class="border-t-4 border-marigold pt-4">
-        <h2 id="next-h" class="font-semibold">{t(lang, 'home.next')}</h2>
-        <time datetime={action.date} class="type-placard my-2 block text-[3.2rem] leading-[0.95] text-marigold">
-          {formatDate(action.date, lang)}
-        </time>
-        <p lang={action.lang !== lang ? action.lang : undefined}>{action.text}</p>
-        {action.href && (
-          <a href={action.href.startsWith('/') ? localize(lang, action.href) : action.href}
-            rel={actionExternal ? 'noopener' : undefined}
-            class="mt-3 inline-block font-bold underline decoration-marigold decoration-2 underline-offset-4 hover:text-marigold">
-            {t(lang, 'home.actionMore')}
-          </a>
-        )}
-      </aside>
-    )}
-  </div>
-</section>
+<!-- Hero: the current campaign (Admin → Homepage campaign) -->
+<HomeHero lang={lang} campaign={campaign} />
 
 <!-- Charter of demands: a genuinely numbered list. On phones it stays hidden
      until the hero's "Read the charter" button targets #charter. -->
@@ -156,17 +90,17 @@ const [mainVideo, ...sideVideos] = latestVideoRows.map((v) => localizeVideo(v, l
 <section aria-labelledby="videos-h" class="border-t border-rule py-16">
   <div class="wrap">
     <SectionHead id="videos-h" title={t(lang, 'nav.videos')} moreHref={localize(lang, '/videos')} moreLabel={t(lang, 'home.allVideos')} />
-    {!mainVideo ? (
+    {videos.length === 0 ? (
       <p class="text-grey">{t(lang, 'videos.empty')}</p>
     ) : (
-      <div class="grid gap-5 lg:grid-cols-[2fr_1fr]">
-        <VideoPlayer lang={lang} video={mainVideo} label sizes="(min-width: 1024px) 800px, 100vw" />
-        {sideVideos.length > 0 && (
-          <div class="grid content-start gap-5 sm:grid-cols-2 lg:grid-cols-1">
-            {sideVideos.map((v) => <VideoPlayer lang={lang} video={v} label size="small" sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" />)}
-          </div>
-        )}
-      </div>
+      <ul class="video-rows">
+        {videos.map((v) => (
+          <li style={`--ar: ${v.vertical ? '0.5625' : '1.7778'}`}>
+            <VideoPlayer lang={lang} video={v} label size="small" tall={v.vertical}
+              sizes={v.vertical ? '(min-width: 1024px) 260px, 50vw' : '(min-width: 1024px) 640px, 100vw'} />
+          </li>
+        ))}
+      </ul>
     )}
   </div>
 </section>
@@ -199,6 +133,43 @@ const [mainVideo, ...sideVideos] = latestVideoRows.map((v) => localizeVideo(v, l
 </section>
 
 <style>
+  /*
+   * Videos in rows of equal height, each as wide as its shape needs: a wide video takes about three
+   * times the room of a vertical one. Every item grows in proportion to its aspect ratio (--ar), so a
+   * row stretches to the full width without changing shapes. The ::after filler keeps a short last row
+   * from blowing up. Rows: about 13rem tall on phones, 21rem on wide screens.
+   */
+  .video-rows {
+    --row-h: 13rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .video-rows > li {
+    flex: var(--ar) 1 calc(var(--ar) * var(--row-h));
+    min-width: 0;
+  }
+  .video-rows::after {
+    content: '';
+    flex: 2.5 1 0;
+  }
+  @media (min-width: 40rem) {
+    .video-rows {
+      --row-h: 17rem;
+      gap: 1.25rem;
+    }
+  }
+  @media (min-width: 64rem) {
+    .video-rows {
+      --row-h: 21rem;
+    }
+  }
+  /* Phones: the six newest are enough. */
+  @media (max-width: 39.99rem) {
+    .video-rows > li:nth-child(n + 7) {
+      display: none;
+    }
+  }
   .charter {
     counter-reset: demand;
   }

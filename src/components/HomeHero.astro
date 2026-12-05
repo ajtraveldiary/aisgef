@@ -1,0 +1,307 @@
+---
+/**
+ * Homepage hero: the current campaign (Admin → Homepage campaign) as a bilingual placard, with the
+ * next action as a rally poster beside it and an optional photograph in red behind the poster.
+ * It fills the first screen and enters once on load (CSS only, see the styles below); under reduced
+ * motion everything simply stands. Nothing moves on scroll and nothing loops.
+ */
+import { t, localize, type Lang } from '../i18n';
+import type { LocalizedCampaign } from '../lib/campaign';
+
+interface Props {
+  lang: Lang;
+  campaign: LocalizedCampaign;
+}
+
+const { lang, campaign } = Astro.props;
+const { headline, headlineOther, action, demands, photo } = campaign;
+const actionExternal = action?.href.startsWith('http') ?? false;
+
+// Each word rises out of its own mask, one after another; --i is its place in the sequence.
+const words = (text: string, from: number) => text.trim().split(/\s+/).map((w, k) => ({ w, i: from + k }));
+const headWords = words(headline.text, 0);
+const otherWords = headlineOther ? words(headlineOther.text, headWords.length + 1) : [];
+
+// The poster's date in parts: a huge day, then month and year.
+const dateParts = (iso: string) => {
+  const parts = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', {
+    day: 'numeric', month: lang === 'hi' ? 'long' : 'short', year: 'numeric', timeZone: 'Asia/Kolkata',
+  }).formatToParts(new Date(iso));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return { day: get('day'), month: get('month'), year: get('year') };
+};
+const date = action ? dateParts(action.date) : null;
+
+const orgEn = t('en', 'org.name');
+const orgHi = t('hi', 'org.name');
+---
+
+<section class="hero relative isolate flex min-h-[calc(100svh-72px)] flex-col overflow-hidden bg-red text-white">
+  {photo && (
+    <div class="hero-photo" aria-hidden="true">
+      <img src={photo.src} alt="" width={photo.width ?? undefined} height={photo.height ?? undefined} fetchpriority="high" />
+    </div>
+  )}
+
+  <div class:list={['wrap grid flex-1 content-center gap-8 py-9 sm:gap-10 sm:py-14 lg:py-16', action && 'lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-end lg:gap-14 xl:grid-cols-[minmax(0,1fr)_21rem]']}>
+    <div>
+      <h1>
+        <span
+          lang={headline.lang !== lang ? headline.lang : undefined}
+          class:list={[
+            'block',
+            headline.lang === 'en'
+              ? 'type-placard text-[clamp(3.2rem,9.6vw,8.75rem)] uppercase'
+              : 'text-[clamp(2.8rem,7.6vw,6.8rem)] leading-[1.08] font-extrabold [font-stretch:80%]',
+          ]}
+        >
+          {headWords.map(({ w, i }) => <><span class="hw"><span class="hw-in" style={`--i:${i}`}>{w}</span></span>{' '}</>)}
+        </span>
+        {headlineOther && (
+          <span
+            lang={headlineOther.lang !== lang ? headlineOther.lang : undefined}
+            class:list={[
+              'mt-3 block text-marigold',
+              headlineOther.lang === 'hi'
+                ? 'text-[clamp(2rem,5.6vw,5rem)] leading-[1.1] font-bold [font-stretch:85%]'
+                : 'type-placard text-[clamp(1.8rem,4.4vw,4rem)] uppercase',
+            ]}
+          >
+            {otherWords.map(({ w, i }) => <><span class="hw"><span class="hw-in" style={`--i:${i}`}>{w}</span></span>{' '}</>)}
+          </span>
+        )}
+      </h1>
+      <span class="hero-rule" aria-hidden="true"></span>
+      {campaign.text && (
+        <p lang={campaign.textLang !== lang ? campaign.textLang : undefined} class="hero-fade mt-6 max-w-[40rem] text-[1.2rem] leading-normal" style="--d: 0.6s">
+          {campaign.text}
+        </p>
+      )}
+      <div class="hero-fade mt-8 flex flex-wrap gap-3" style="--d: 0.72s">
+        {demands.length > 0 && (
+          <a href="#charter" class="hero-btn rounded-[2px] bg-white px-6 pt-3.5 pb-3 font-bold text-red hover:bg-marigold hover:text-black">
+            {t(lang, 'home.readCharter')}
+          </a>
+        )}
+        <a href={localize(lang, '/affiliates')}
+          class:list={[
+            'hero-btn rounded-[2px] px-6 font-bold',
+            demands.length > 0
+              ? 'border-2 border-white pt-3 pb-2.5 hover:bg-white/10'
+              : 'bg-white pt-3.5 pb-3 text-red hover:bg-marigold hover:text-black',
+          ]}>
+          {t(lang, 'home.findState')}
+        </a>
+      </div>
+    </div>
+
+    {action && date && (
+      <aside aria-labelledby="next-h" class="poster bg-oxblood shadow-[0_24px_60px_-20px_rgb(0_0_0/0.55)]">
+        <h2 id="next-h" class="poster-band bg-marigold px-5 pt-2.5 pb-2 font-bold text-black">{t(lang, 'home.next')}</h2>
+        <div class="poster-body px-5 pt-4 pb-5">
+          <time datetime={action.date} class="poster-date">
+            <span class="hw poster-day type-placard text-marigold"><span class="hw-in" style={`--i:${headWords.length + otherWords.length + 3}`}>{date.day}</span></span>{' '}
+            <span class="type-placard block text-[1.9rem] uppercase lg:mt-1 lg:text-[2.3rem]">{date.month} {date.year}</span>
+          </time>
+          <div class="poster-text">
+            <p class="countdown mb-2 inline-block bg-white px-2 pt-1 pb-0.5 text-[0.95rem] font-bold text-red" hidden
+              data-date={action.date} data-today={t(lang, 'home.today')} data-tomorrow={t(lang, 'home.tomorrow')} data-days={t(lang, 'home.daysToGo')}></p>
+            <p lang={action.lang !== lang ? action.lang : undefined} class="leading-snug">{action.text}</p>
+            {action.href && (
+              <a href={action.href.startsWith('/') ? localize(lang, action.href) : action.href}
+                rel={actionExternal ? 'noopener' : undefined}
+                class="poster-link mt-3 inline-flex items-center gap-1.5 py-1 font-bold underline decoration-marigold decoration-2 underline-offset-4 hover:text-marigold">
+                {t(lang, 'home.actionMore')} <span aria-hidden="true">→</span>
+              </a>
+            )}
+          </div>
+        </div>
+      </aside>
+    )}
+  </div>
+
+  <!-- The federation's name in both languages, as a banner across the foot of the placard -->
+  <div class="hero-strip bg-red-dark" aria-hidden="true">
+    <p class="type-placard py-3 text-[1.15rem] whitespace-nowrap uppercase text-white/80 sm:text-[1.3rem]">
+      {[0, 1, 2].map(() => <><span>{orgEn}</span><span class="mx-4 text-marigold">•</span><span lang="hi" class="normal-case">{orgHi}</span><span class="mx-4 text-marigold">•</span></>)}
+    </p>
+  </div>
+</section>
+
+<script>
+  // "5 days to go" on the poster, counted in India time. Without script the line stays hidden.
+  const line = document.querySelector<HTMLElement>('.poster .countdown');
+  if (line?.dataset.date) {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const days = Math.round((Date.parse(line.dataset.date) - Date.parse(today)) / 86_400_000);
+    if (days >= 0) {
+      line.textContent =
+        days === 0 ? line.dataset.today! : days === 1 ? line.dataset.tomorrow! : line.dataset.days!.replace('{n}', String(days));
+      line.hidden = false;
+    }
+  }
+</script>
+
+<style>
+  /*
+   * The entrance, once on load, about 1.4 s: the headline's words rise out of their masks one after
+   * another, the marigold rule draws, the text and buttons come up, the poster rises with its band
+   * wiping in and its day rising, the banner is laid across the foot, and the photograph settles.
+   * Every element's resting style is its final state, so reduced motion (global.css turns animations
+   * off) and a failed stylesheet animation both leave the hero whole.
+   */
+  .hero {
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* A word inside its mask. The padding gives Devanagari vowel signs and descenders room. */
+  .hw {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+    padding: 0.14em 0.05em 0.1em;
+    margin: -0.14em -0.05em -0.1em;
+  }
+  .hw-in {
+    display: inline-block;
+    animation: hero-rise 0.9s var(--ease) both;
+    animation-delay: calc(0.1s + min(var(--i), 14) * 0.055s);
+  }
+  @keyframes hero-rise {
+    from {
+      transform: translateY(135%);
+    }
+  }
+
+  .hero-rule {
+    display: block;
+    width: 7rem;
+    height: 6px;
+    margin-top: 1.75rem;
+    background: var(--color-marigold);
+    transform-origin: left;
+    animation: hero-draw 0.8s var(--ease) 0.5s both;
+  }
+  @keyframes hero-draw {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  .hero-fade {
+    animation: hero-up 0.8s var(--ease) var(--d, 0.6s) both;
+  }
+  @keyframes hero-up {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+  }
+
+  /* Buttons step up on hover and press on click */
+  .hero-btn {
+    transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  }
+  .hero-btn:hover {
+    transform: translateY(-2px);
+  }
+  .hero-btn:active {
+    transform: translateY(1px);
+  }
+
+  /* The rally poster */
+  .poster {
+    animation: hero-poster 1s var(--ease) 0.3s both;
+  }
+  @keyframes hero-poster {
+    from {
+      opacity: 0;
+      transform: translateY(40px);
+    }
+  }
+  .poster-band {
+    font-size: 0.95rem;
+    letter-spacing: 0.04em;
+    animation: hero-wipe 0.7s var(--ease) 0.7s both;
+  }
+  .poster-band:not(:lang(hi)) {
+    text-transform: uppercase;
+  }
+  @keyframes hero-wipe {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+  }
+  /* Phones and tablets: the date beside the words. Wide screens: the date on top, set huge. */
+  .poster-body {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.4rem 1.25rem;
+    align-items: start;
+  }
+  .poster-day {
+    display: block;
+    font-size: 4.6rem;
+    line-height: 0.8;
+  }
+  @media (min-width: 64rem) {
+    .poster-body {
+      display: block;
+    }
+    .poster-day {
+      font-size: 8rem;
+    }
+    .poster-text {
+      margin-top: 1rem;
+    }
+  }
+  .poster-link span {
+    transition: transform 0.15s ease;
+  }
+  .poster-link:hover span {
+    transform: translateX(3px);
+  }
+
+  /* The banner across the foot, laid from left to right */
+  .hero-strip {
+    overflow: hidden;
+    animation: hero-wipe 1.1s var(--ease) 0.45s both;
+  }
+
+  /*
+   * The optional photograph, in red: greyscale multiplied onto the red ground. Phones: faintly behind
+   * everything. Wide screens: the right half, fading into the red towards the headline. Multiplying
+   * only darkens, so white and marigold text stay readable over it.
+   */
+  .hero-photo {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-red);
+  }
+  .hero-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: grayscale(1) contrast(1.1);
+    mix-blend-mode: multiply;
+    opacity: 0.4;
+    animation: hero-photo 1.8s var(--ease) both;
+  }
+  @media (min-width: 64rem) {
+    .hero-photo {
+      left: auto;
+      width: 56%;
+      mask-image: linear-gradient(to right, transparent, #000 45%);
+    }
+    .hero-photo img {
+      opacity: 0.85;
+    }
+  }
+  @keyframes hero-photo {
+    from {
+      opacity: 0;
+      transform: scale(1.08);
+    }
+  }
+</style>

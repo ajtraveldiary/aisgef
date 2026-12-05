@@ -1,7 +1,8 @@
 import { env } from 'cloudflare:workers';
 import type { Lang } from '../i18n';
-import { isRealDate, todayInIndia } from './form-utils';
+import { isRealDate, todayInIndia, readDimension } from './form-utils';
 import { normaliseUrl } from './admin-organisations';
+import { storeImage, deleteMedia, mediaUrl } from './media';
 
 /** The current campaign at the top of the homepage: one row, edited in Admin → Homepage campaign. */
 export type CampaignRow = {
@@ -15,16 +16,27 @@ export type CampaignRow = {
   action_link: string;
   demands_en: string;
   demands_hi: string;
+  /** Optional photograph behind the next-action poster (R2 key under campaign/, '' = none). */
+  photo_key: string;
+  photo_width: number | null;
+  photo_height: number | null;
   updated_at: string;
   updated_by: string;
 };
 
-export type CampaignInput = Omit<CampaignRow, 'updated_at' | 'updated_by'>;
-export type CampaignErrors = Partial<Record<keyof CampaignInput, string>>;
+export type CampaignInput = Omit<CampaignRow, 'updated_at' | 'updated_by' | 'photo_key' | 'photo_width' | 'photo_height'>;
+export type CampaignErrors = Partial<Record<keyof CampaignInput | 'photo', string>>;
+
+/** What the admin asked for the photo: keep it, remove it, or replace it with a new upload. */
+export type PhotoChange =
+  | { kind: 'keep' }
+  | { kind: 'remove' }
+  | { kind: 'replace'; file: File; width: number | null; height: number | null };
 
 const EMPTY: CampaignRow = {
   headline_en: '', headline_hi: '', text_en: '', text_hi: '', action_date: '', action_en: '', action_hi: '',
-  action_link: '', demands_en: '', demands_hi: '', updated_at: '', updated_by: '',
+  action_link: '', demands_en: '', demands_hi: '', photo_key: '', photo_width: null, photo_height: null,
+  updated_at: '', updated_by: '',
 };
 
 export async function getCampaign(): Promise<CampaignRow> {
@@ -49,6 +61,8 @@ export type LocalizedCampaign = {
   action: { date: string; text: string; lang: Lang; href: string } | null;
   demands: string[];
   demandsLang: Lang;
+  /** Decorative photograph for the hero, or null. */
+  photo: { src: string; width: number | null; height: number | null } | null;
 };
 
 export function localizeCampaign(c: CampaignRow, lang: Lang): LocalizedCampaign {
@@ -69,6 +83,7 @@ export function localizeCampaign(c: CampaignRow, lang: Lang): LocalizedCampaign 
       : null,
     demands: lines(demandsHi ? c.demands_hi : c.demands_en),
     demandsLang: demandsHi || lang === 'en' ? lang : 'en',
+    photo: c.photo_key ? { src: mediaUrl(c.photo_key), width: c.photo_width, height: c.photo_height } : null,
   };
 }
 
@@ -77,7 +92,7 @@ export function localizeCampaign(c: CampaignRow, lang: Lang): LocalizedCampaign 
 export const CAMPAIGN_LIMITS = { headline: 70, text: 320, action: 160, demand: 160, demands: 8, link: 500 };
 const L = CAMPAIGN_LIMITS;
 
-export function parseCampaignForm(form: FormData): { input: CampaignInput; errors: CampaignErrors } {
+export function parseCampaignForm(form: FormData): { input: CampaignInput; errors: CampaignErrors; photo: PhotoChange } {
   const line = (name: string) => String(form.get(name) ?? '').trim().replace(/\s+/g, ' ');
   const block = (name: string) => lines(String(form.get(name) ?? '').replace(/\r/g, '')).map((l) => l.replace(/\s+/g, ' ')).join('\n');
   const errors: CampaignErrors = {};
@@ -127,7 +142,37 @@ export function parseCampaignForm(form: FormData): { input: CampaignInput; error
     errors.demands_hi = `The Hindi list has ${hi.length} ${hi.length === 1 ? 'line' : 'lines'} and the English list ${en.length}. Give both the same number, or leave the Hindi list empty.`;
   } else if (hi.some((d) => d.length > L.demand)) errors.demands_hi = `Keep each demand under ${L.demand} characters.`;
 
-  return { input, errors };
+  const file = form.get('photo');
+  let photo: PhotoChange = { kind: 'keep' };
+  if (file instanceof File && file.size > 0) {
+    photo = { kind: 'replace', file, width: readDimension(form.get('photo_width')), height: readDimension(form.get('photo_height')) };
+  } else if (form.get('remove_photo') === 'on') {
+    photo = { kind: 'remove' };
+  }
+
+  return { input, errors, photo };
+}
+
+/**
+ * Apply the photo change after the text is saved: store a new upload, point the campaign at it,
+ * then delete the old file. Returns an error message for the form when the upload is refused.
+ */
+export async function saveCampaignPhoto(change: PhotoChange, current: CampaignRow): Promise<string | null> {
+  if (change.kind === 'keep') return null;
+  let key = '';
+  let width: number | null = null;
+  let height: number | null = null;
+  if (change.kind === 'replace') {
+    const stored = await storeImage(change.file, 'campaign');
+    if (!stored.ok) return stored.error;
+    [key, width, height] = [stored.key, change.width, change.height];
+  }
+  await env.DB.prepare(`UPDATE campaign SET photo_key = ?1, photo_width = ?2, photo_height = ?3 WHERE id = 1`)
+    .bind(key, width, height)
+    .run();
+  // Only remove the old file once the database no longer points at it.
+  if (current.photo_key && current.photo_key !== key) await deleteMedia(current.photo_key);
+  return null;
 }
 
 export async function saveCampaign(input: CampaignInput, email: string): Promise<void> {

@@ -1,28 +1,37 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import FieldError from '../../components/admin/FieldError.astro';
-import { getCampaign, parseCampaignForm, saveCampaign, actionHasPassed, CAMPAIGN_LIMITS as L, type CampaignInput, type CampaignErrors } from '../../lib/campaign';
+import { getCampaign, parseCampaignForm, saveCampaign, saveCampaignPhoto, actionHasPassed, CAMPAIGN_LIMITS as L, type CampaignInput, type CampaignErrors } from '../../lib/campaign';
 import { formatDate } from '../../i18n';
+import { mediaUrl } from '../../lib/media';
 
 const current = await getCampaign();
 let values: CampaignInput = { ...current };
 let errors: CampaignErrors = {};
+/** True when the admin chose a photo but the form came back with errors, so it was not saved. */
+let photoLost = false;
 
 if (Astro.request.method === 'POST') {
   const parsed = parseCampaignForm(await Astro.request.formData());
   values = parsed.input;
   errors = parsed.errors;
   if (Object.keys(errors).length === 0) {
-    await saveCampaign(values, Astro.locals.admin!.email);
-    return Astro.redirect('/admin/campaign?saved=1', 303);
+    // The photo first: when the upload is refused, nothing is saved and the form says why.
+    const photoError = await saveCampaignPhoto(parsed.photo, current);
+    if (!photoError) {
+      await saveCampaign(values, Astro.locals.admin!.email);
+      return Astro.redirect('/admin/campaign?saved=1', 303);
+    }
+    errors.photo = photoError;
   }
+  photoLost = parsed.photo.kind === 'replace';
   Astro.response.status = 422;
 }
 
 const labels: Record<string, string> = {
   headline_en: 'Headline in English', headline_hi: 'Headline in Hindi', text_en: 'Text in English', text_hi: 'Text in Hindi',
   action_date: 'Date', action_en: 'What happens, in English', action_hi: 'What happens, in Hindi', action_link: 'Link',
-  demands_en: 'Demands in English', demands_hi: 'Demands in Hindi',
+  demands_en: 'Demands in English', demands_hi: 'Demands in Hindi', photo: 'Photo',
 };
 const errorList = Object.entries(errors).filter(([, m]) => m) as [string, string][];
 const inputClass = 'mt-1.5 block w-full rounded border border-[#BDB8B8] bg-white px-3 py-2 focus:border-black aria-[invalid=true]:border-red';
@@ -49,13 +58,14 @@ const passed = actionHasPassed(current);
     </p>
   )}
 
-  <form method="post" class="admin-dirty-form mt-6 max-w-[56rem]" novalidate>
+  <form method="post" enctype="multipart/form-data" class="admin-dirty-form mt-6 max-w-[56rem]" novalidate>
     {errorList.length > 0 && (
       <div role="alert" tabindex="-1" class="error-summary mb-8 border-l-4 border-red bg-white p-5">
         <h2 class="text-[1.2rem] font-bold">The campaign was not saved. Fix {errorList.length === 1 ? 'this' : 'these'} first:</h2>
         <ul class="mt-2 list-disc pl-5">
-          {errorList.map(([f, m]) => <li><a href={`#${f}`} class="text-red underline">{labels[f]}: {m}</a></li>)}
+          {errorList.map(([f, m]) => <li><a href={`#${f === 'photo' ? 'photo-file' : f}`} class="text-red underline">{labels[f]}: {m}</a></li>)}
         </ul>
+        {photoLost && <p class="mt-3">The photo you chose was not saved either. Choose it again before saving.</p>}
       </div>
     )}
 
@@ -122,6 +132,34 @@ const passed = actionHasPassed(current);
     </fieldset>
 
     <fieldset class="mt-6 rounded border border-rule bg-white p-6">
+      <legend class="px-1 text-[1.3rem] font-bold">Photo <span class="font-normal text-grey">(optional)</span></legend>
+      <p class="text-grey">A wide photograph of a rally or of members together, shown tinted red on the right of the campaign block (behind the date on wide screens, faintly behind the text on phones). Without a photo the block stays plain red. Large photos are made smaller automatically before upload.</p>
+
+      {current.photo_key && (
+        <div class="mt-4 flex flex-wrap items-start gap-4">
+          <img src={mediaUrl(current.photo_key)} alt="Current campaign photo" class="h-28 w-auto max-w-[14rem] rounded border border-rule object-cover" />
+          <div class="flex items-start gap-3">
+            <input id="remove_photo" name="remove_photo" type="checkbox" class="mt-1 h-5 w-5 accent-red" />
+            <label for="remove_photo" class="font-semibold">Remove this photo</label>
+          </div>
+        </div>
+      )}
+
+      <div class="mt-4">
+        <label for="photo-file" class="font-semibold">{current.photo_key ? 'Replace with a new photo' : 'Choose a photo'}</label>
+        <p id="photo-hint" class="text-[0.95rem] text-grey">Landscape works best, at least 1600 pixels wide. JPEG, PNG, WebP or AVIF, up to 10 MB.</p>
+        <input id="photo-file" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/avif"
+          aria-describedby={errors.photo ? 'photo-hint photo-error' : 'photo-hint'} aria-invalid={invalid('photo')}
+          class="mt-1.5 block w-full text-[0.95rem] file:mr-3 file:rounded-[2px] file:border-0 file:bg-black file:px-4 file:py-2 file:font-semibold file:text-white" />
+        <input type="hidden" name="photo_width" value="" />
+        <input type="hidden" name="photo_height" value="" />
+        <p class="photo-status mt-2 text-[0.95rem] text-grey" role="status"></p>
+        <img class="photo-preview mt-2 hidden h-28 w-auto max-w-[14rem] rounded border border-rule object-cover" alt="Preview of the chosen photo" />
+        <FieldError field="photo" errors={errors} />
+      </div>
+    </fieldset>
+
+    <fieldset class="mt-6 rounded border border-rule bg-white p-6">
       <legend class="px-1 text-[1.3rem] font-bold">Charter of demands <span class="font-normal text-grey">(optional)</span></legend>
       <p class="mb-5 text-grey">One demand per line, up to {L.demands}. They are numbered in this order. With no demands, the homepage leaves the charter out.</p>
       <div class="grid gap-6 lg:grid-cols-2">
@@ -153,4 +191,63 @@ const passed = actionHasPassed(current);
     if (dirty) e.preventDefault();
   });
   document.querySelector<HTMLElement>('.error-summary')?.focus();
+
+  // Shrink large photos in the browser before upload: longest side 2000 px, WebP (JPEG where WebP isn't
+  // supported). This also drops location data stored inside phone photos.
+  const MAX_SIDE = 2000;
+  const form = document.querySelector<HTMLFormElement>('.admin-dirty-form');
+  const fileInput = form?.querySelector<HTMLInputElement>('#photo-file');
+  const status = form?.querySelector<HTMLElement>('.photo-status');
+  const preview = form?.querySelector<HTMLImageElement>('.photo-preview');
+  const widthField = form?.querySelector<HTMLInputElement>('input[name="photo_width"]');
+  const heightField = form?.querySelector<HTMLInputElement>('input[name="photo_height"]');
+  const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const toBlob = (canvas: HTMLCanvasElement, type: string) =>
+    new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.82));
+
+  fileInput?.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    widthField!.value = '';
+    heightField!.value = '';
+    preview!.classList.add('hidden');
+    status!.textContent = '';
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      status!.textContent = 'This file is too large. Choose a photo under 10 MB.';
+      return;
+    }
+    submit!.disabled = true;
+    status!.textContent = 'Preparing the photo…';
+    try {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+      const width = Math.round(bitmap.width * scale);
+      const height = Math.round(bitmap.height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d')!.drawImage(bitmap, 0, 0, width, height);
+      bitmap.close();
+      let blob = await toBlob(canvas, 'image/webp');
+      if (!blob || blob.type !== 'image/webp') blob = await toBlob(canvas, 'image/jpeg');
+      let finalFile = file;
+      if (blob && (blob.size < file.size || scale < 1)) {
+        const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+        finalFile = new File([blob], file.name.replace(/\.[^.]+$/, '') + '.' + ext, { type: blob.type });
+        const list = new DataTransfer();
+        list.items.add(finalFile);
+        fileInput.files = list.files;
+      }
+      widthField!.value = String(width);
+      heightField!.value = String(height);
+      preview!.src = URL.createObjectURL(finalFile);
+      preview!.classList.remove('hidden');
+      status!.textContent = `Ready: ${width} × ${height} pixels, ${Math.max(1, Math.round(finalFile.size / 1024))} KB.`;
+    } catch {
+      // The browser couldn't read it; send the original and let the server check it.
+      status!.textContent = 'This photo will be uploaded as it is.';
+    } finally {
+      submit!.disabled = false;
+    }
+  });
 </script>
