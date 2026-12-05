@@ -24,7 +24,7 @@ const panelLink = 'block px-4 py-1.5 hover:bg-[#F6F5F4] hover:text-red aria-[cur
 ---
 
 <header class="relative bg-red text-white">
-  <div class="wrap flex min-h-[72px] items-center gap-3 sm:gap-6">
+  <div class="wrap flex min-h-[72px] items-center gap-3 sm:gap-6 lg:gap-3 xl:gap-6">
     <a href={localize(lang, '/')} class="shrink-0" aria-label={`AISGEF, ${t(lang, 'nav.home')}`}>
       <img src="/brand/aisgef-wordmark.webp" alt="" width="140" height="36" class="block h-9 w-auto" />
     </a>
@@ -45,7 +45,7 @@ const panelLink = 'block px-4 py-1.5 hover:bg-[#F6F5F4] hover:text-red aria-[cur
       aria-label={t(lang, 'nav.main')}
       class="site-nav hidden lg:ml-auto lg:block"
     >
-      <ul class="flex flex-col gap-1 lg:flex-row lg:items-center lg:gap-6">
+      <ul class="flex flex-col gap-1 lg:flex-row lg:items-center lg:gap-3 xl:gap-6">
         {navItems.map((item) => {
           if (item.affiliates && affiliateGroups.length > 0) {
             const inside = isCurrent(item);
