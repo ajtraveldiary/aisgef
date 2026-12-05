@@ -81,7 +81,6 @@ const placeShownLang = event ? (event.place ? event.placeLang : event.titleLang)
 // Shared links point at this site: the event's own page here, else its row on the Events page.
 const eventUrl = event ? new URL(event.link && !event.linkExternal ? event.link : event.href, Astro.url).href : '';
 const mapUrl = placeShown ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(placeShown)}` : '';
-const whenLine = event ? [event.weekday, event.time && t(lang, 'events.from').replace('{time}', event.time)].filter(Boolean).join(', ') : '';
 const calendarLink = event
   ? calendarUrl(event, { place: placeShown, details: [event.time && t(lang, 'events.from').replace('{time}', event.time), eventUrl].filter(Boolean).join('\n') })
   : '';
@@ -167,13 +166,21 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
           <h2 id="next-h" class="hero-mono text-marigold">{t(lang, 'home.next')}</h2>
         </div>
         <div class="poster-body px-4 pt-2.5 pb-3 sm:px-5 sm:pt-4 sm:pb-5">
-          <time datetime={event.date} class="poster-date">
-            <span class:list={['hw poster-day type-placard text-marigold', event.tile.day.length > 3 && 'poster-day-range']}><span class="hw-in" style={`--i:${headWords.length + 3}`}>{event.tile.day}</span></span>{' '}
-            <span class="type-placard block text-[1.35rem] uppercase sm:text-[1.9rem] lg:mt-1 lg:text-[2.3rem]">{event.tile.month} {event.tile.year}</span>
-          </time>
+          {/* The date as a tile row: the day large in marigold, its month, year and weekday stacked beside
+              it; on wide screens it fills the card's width. The days to go sit on the line below (beside
+              it on phones). The event's name follows as the card's main line. */}
+          <div class="poster-when flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <time datetime={event.date} class="poster-date flex items-center gap-2.5 sm:gap-3">
+              <span class:list={['poster-day type-placard text-marigold', event.tile.day.length > 3 && 'poster-day-range']}>{event.tile.day}</span>
+              <span class="flex flex-col">
+                <span class="poster-month type-placard uppercase">{event.tile.month} {event.tile.year}</span>
+                <span class="poster-weekday mt-1 text-[0.9rem] leading-none font-semibold opacity-85">{event.weekday}</span>
+              </span>
+            </time>
+            <p class="countdown inline-block bg-white px-2 pt-1 pb-0.5 text-[0.9rem] font-bold text-red" hidden {...countdownData}></p>
+          </div>
           <div class="poster-text">
-            <p class="countdown mb-2 inline-block bg-white px-2 pt-1 pb-0.5 text-[0.95rem] font-bold text-red" hidden {...countdownData}></p>
-            <h3 lang={event.titleLang !== lang ? event.titleLang : undefined} class="text-[1.05rem] leading-snug font-bold sm:text-[1.15rem]">{event.title}</h3>
+            <h3 lang={event.titleLang !== lang ? event.titleLang : undefined} class="poster-title mt-2.5 font-extrabold [font-stretch:85%] sm:mt-3">{event.title}</h3>
             {/* Phones: one line of time and place under the title (the whole rally line is a link there). */}
             {eventMeta.length > 0 && (
               <p class="mt-0.5 text-[0.95rem] leading-snug opacity-90 sm:hidden">
@@ -182,12 +189,20 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
                 {event.place && <span lang={event.placeLang !== lang ? event.placeLang : undefined}>{event.place}</span>}
               </p>
             )}
-            {/* Tablets up: when, where and who, each on its own line with an icon. */}
+            {/* Tablets up: a line about the programme (the event's description, its first paragraph). */}
+            {event.about.length > 0 && (
+              <p lang={event.aboutLang !== lang ? event.aboutLang : undefined} class="poster-about mt-2.5 hidden text-[0.98rem] leading-snug opacity-90 sm:line-clamp-4">
+                {event.about[0]}
+              </p>
+            )}
+            {/* Tablets up: the start time (when given), where and who, each on its own line with an icon. */}
             <ul class="poster-facts mt-3 hidden space-y-1.5 text-[0.95rem] leading-snug sm:block">
-              <li>
-                <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-                <span><span class="sr-only">{t(lang, 'events.when')}: </span>{whenLine}</span>
-              </li>
+              {event.time && (
+                <li>
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                  <span><span class="sr-only">{t(lang, 'events.when')}: </span>{t(lang, 'events.starts').replace('{time}', event.time)}</span>
+                </li>
+              )}
               {placeShown && (
                 <li>
                   <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
@@ -276,6 +291,30 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       const widest = Math.max(...[...placardEl.querySelectorAll<HTMLElement>('.hw-in')].map((w) => w.offsetWidth));
       if (size && widest) h1.style.setProperty('--word-em', ((widest + 2) / size).toFixed(3));
     });
+  }
+
+  // Wide screens: measure the size at which the card's date spans the card (see .poster-date.fitted,
+  // which sets it at 75% of that). It is measured at 100px and scaled; refitted when the card's width changes.
+  const posterDate = document.querySelector<HTMLElement>('.poster-date');
+  if (posterDate) {
+    const wideCard = matchMedia('(min-width: 64rem)');
+    let fittedWidth = -1;
+    const fitDate = () => {
+      const avail = wideCard.matches ? posterDate.clientWidth : 0;
+      if (avail === fittedWidth) return;
+      fittedWidth = avail;
+      if (!avail) {
+        posterDate.classList.remove('fitted');
+        return;
+      }
+      posterDate.style.setProperty('--date-size', `${100 / 0.75}px`);
+      posterDate.classList.add('fitted');
+      const left = posterDate.firstElementChild!.getBoundingClientRect().left;
+      const natural = posterDate.lastElementChild!.getBoundingClientRect().right - left;
+      if (natural > 0) posterDate.style.setProperty('--date-size', `${Math.min((100 * avail) / natural, 200).toFixed(1)}px`);
+    };
+    document.fonts.ready.then(fitDate);
+    new ResizeObserver(fitDate).observe(posterDate);
   }
 
   document.querySelectorAll<HTMLElement>('.poster .countdown').forEach((line) => {
@@ -426,7 +465,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   /*
    * The entrance, once on load, about 1.5 s: the label comes up, the headline's words rise out of
    * their masks one after another, the marigold rule draws, the text and buttons come up, the event
-   * card rises with its gold bar drawing across and its day rising, the charter band is laid across
+   * card rises with its gold bar drawing across, the charter band is laid across
    * the foot and its demands come up in turn, and the photograph settles.
    * Every element's resting style is its final state, so reduced motion (global.css turns animations
    * off) and a failed stylesheet animation both leave the hero whole.
@@ -642,33 +681,139 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       clip-path: inset(0 100% 0 0);
     }
   }
-  /* Phones and tablets: the date beside the words. Wide screens: the date on top, set huge. */
-  .poster-body {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 0.4rem 1.25rem;
-    align-items: start;
+  /* The event's name is the card's main line: heavy and condensed, larger as the screen grows. */
+  .poster-title {
+    font-size: 1.5rem;
+    line-height: 1.08;
+    text-wrap: balance;
   }
+  .poster-title:lang(hi) {
+    line-height: 1.25;
+  }
+  @media (min-width: 40rem) {
+    .poster-title {
+      font-size: 1.85rem;
+    }
+  }
+  @media (min-width: 64rem) {
+    .poster-title {
+      font-size: 2rem;
+    }
+  }
+  /* Wide, tall screens: the card stands taller than its contents, so the name takes the room. */
+  @media (min-width: 80rem) and (min-height: 50rem) {
+    .poster-title {
+      font-size: 2.25rem;
+    }
+  }
+  /* The date: the day large in marigold, the month and year beside it in the placard face. */
   .poster-day {
-    display: block;
-    font-size: 3.4rem;
+    font-size: 3rem;
     line-height: 0.8;
   }
   .poster-day-range {
-    font-size: 2.5rem;
+    font-size: 2.2rem;
+  }
+  .poster-month {
+    font-size: 1.15rem;
+    line-height: 1;
   }
   @media (min-width: 40rem) {
     .poster-day {
-      font-size: 4.6rem;
+      font-size: 3.6rem;
     }
     .poster-day-range {
-      font-size: 3.4rem;
+      font-size: 2.6rem;
+    }
+    .poster-month {
+      font-size: 1.35rem;
+    }
+  }
+  @media (min-width: 64rem) {
+    .poster-day {
+      font-size: 4.2rem;
+    }
+    .poster-day-range {
+      font-size: 3rem;
+    }
+    .poster-month {
+      font-size: 1.5rem;
+    }
+  }
+  /*
+   * Wide screens: the card's "Read the details" link goes, as the gold button beside the card leads
+   * to the same page, leaving the room to the date and the name.
+   */
+  @media (min-width: 64rem) {
+    .poster-link {
+      display: none;
+    }
+  }
+  /*
+   * Wide but short screens (up to 896 high): the card would push the hero past the first screen, so
+   * its name and description come down a size.
+   */
+  @media (min-width: 64rem) and (max-height: 56rem) {
+    .hero-grid {
+      padding-block: 1.5rem;
+    }
+    .poster-title {
+      font-size: 1.6rem;
+    }
+    .poster-about {
+      -webkit-line-clamp: 2;
+      font-size: 0.92rem;
+    }
+    .poster-facts {
+      margin-top: 0.6rem;
+    }
+  }
+  @media (min-width: 80rem) and (min-height: 50rem) {
+    .poster-day {
+      font-size: 5rem;
+    }
+    .poster-day-range {
+      font-size: 3.6rem;
+    }
+    .poster-month {
+      font-size: 1.7rem;
+    }
+  }
+  /* Tablets up: the days to go on their own line under the date. */
+  @media (min-width: 40rem) {
+    .poster-when {
+      display: block;
+    }
+    .countdown {
+      margin-top: 0.75rem;
+    }
+  }
+  /*
+   * Wide screens: the date is set at three quarters of the card's width. The script measures it once
+   * the fonts are in and sets --date-size, the size at which the day, month and weekday together span
+   * the card; the date takes 75% of that, and its parts are sized in ems from it. Without script the
+   * sizes above stand.
+   */
+  @media (min-width: 64rem) {
+    .poster-date.fitted {
+      gap: 0.14em;
+      font-size: calc(var(--date-size) * 0.75);
+    }
+    .poster-date.fitted .poster-day {
+      font-size: 1em;
+    }
+    .poster-date.fitted .poster-month {
+      font-size: 0.36em;
+    }
+    .poster-date.fitted .poster-weekday {
+      margin-top: 0.3em;
+      font-size: 0.17em;
     }
   }
   /*
    * Phones: the hero is one printed poster, read in a single column on the wrap's left edge: the
    * slogan, its timer rule, then the rally line set straight onto the shade (no glass card, no bar):
-   * the date large in marigold, the event's words beside it, the days to go and its link. The whole
+   * the date and days to go in marigold, the event's name large under them, and its link. The whole
    * rally line is its link.
    */
   @media (max-width: 39.99rem) {
@@ -693,34 +838,19 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       white-space: nowrap;
     }
     .poster-body {
-      gap: 0 1rem;
       padding: 0;
     }
-    .poster-day {
-      font-size: 4.25rem;
-    }
-    .poster-day-range {
-      font-size: 3rem;
-    }
-    .poster-date .type-placard.block {
-      margin-top: 0.15rem;
-      font-size: 1.15rem;
-    }
-    .poster-text {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-    }
-    /* The days to go follow the event's words, in marigold, with no chip. */
+    /* The days to go follow the date, in marigold, with no chip. */
     .countdown {
-      order: 3;
-      margin: 0.3rem 0 0;
       padding: 0;
       background: none;
       color: var(--color-marigold);
     }
+    .countdown::before {
+      content: '·';
+      margin-right: 0.75rem;
+    }
     .poster-link {
-      order: 4;
       margin-top: 0.35rem;
     }
     .poster-link::after {
@@ -739,13 +869,19 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   /* Short phones (an SE at 320x568 to 640): tighter air, so the hero comes closer to one screen. */
   @media (max-width: 39.99rem) and (max-height: 44rem) {
     .poster {
-      margin-top: 1.1rem;
+      margin-top: 0.75rem;
+    }
+    .poster-day {
+      font-size: 2.5rem;
+    }
+    .poster-title {
+      margin-top: 0.5rem;
     }
   }
   /*
    * Wide screens: the poster stands as tall as the placard's column, its top level with the top of a
-   * three-line demand and its foot level with the copy's last line; the date stays at the top and the event's
-   * words settle at the foot.
+   * three-line demand and its foot level with the copy's last line; the date and the event's name
+   * stay at the top and the calendar and share buttons settle at the foot.
    */
   @media (min-width: 64rem) {
     .poster {
@@ -753,45 +889,18 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       display: flex;
       flex-direction: column;
     }
-    .poster-body {
+    .poster-body,
+    .poster-text {
       display: flex;
       flex: 1;
       flex-direction: column;
-      justify-content: space-between;
     }
-    .poster-day {
-      font-size: 8rem;
+    .poster-link {
+      align-self: flex-start;
     }
-    .poster-day-range {
-      font-size: 5.6rem;
-    }
-    .poster-text {
-      margin-top: 1rem;
-    }
-  }
-  /*
-   * Wide but short screens (768 to 896 high): the card's facts and buttons need the room, so the day
-   * comes down in size and its month and year stand beside it, keeping the hero to one screen.
-   */
-  @media (min-width: 64rem) and (max-height: 56rem) {
-    .poster-date {
-      display: flex;
-      align-items: flex-end;
-      gap: 0.8rem;
-    }
-    .poster-day {
-      font-size: 5.25rem;
-    }
-    .poster-day-range {
-      font-size: 3.8rem;
-    }
-    .poster-date .type-placard.block {
-      margin-top: 0;
-      font-size: 1.9rem;
-      line-height: 0.95;
-    }
-    .poster-text {
-      margin-top: 0.75rem;
+    .poster-actions {
+      margin-top: auto;
+      padding-top: 1rem;
     }
   }
   /* The card's facts: a small marigold line icon beside each. */
