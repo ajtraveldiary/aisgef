@@ -8,6 +8,15 @@
 	"compatibility_flags": ["global_fetch_strictly_public"],
 	"workers_dev": true,
 	"preview_urls": true,
+	// The real addresses. aisgef.org is the main one; src/middleware.ts sends the others there.
+	// aisgef.in is left out until GoDaddy lifts its KYC hold and the zone is Active on Cloudflare:
+	// a deploy fails if any domain listed here isn't an active zone in this account.
+	"routes": [
+		{ "pattern": "aisgef.org", "custom_domain": true },
+		{ "pattern": "www.aisgef.org", "custom_domain": true },
+		{ "pattern": "aisgef.com", "custom_domain": true },
+		{ "pattern": "www.aisgef.com", "custom_domain": true }
+	],
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS"
