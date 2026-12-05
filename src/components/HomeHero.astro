@@ -39,11 +39,16 @@ const words = (text: string, from: number) => text.trim().split(/\s+/).map((w, k
 // All of them share one size, fitted to the longest, so the placard never changes height.
 const slides = demands.map((d) => d.replace(/[.।]+$/, ''));
 const longest = Math.max(headline.text.length, ...slides.map((d) => d.length));
-// Phones fit more loosely: there the placard is the hero's main element, set by the screen's width
-// (and, on short screens, its height), with the campaign text left to the poster and the charter.
+// Phones fit more loosely: there the placard is the hero's main element, set large by the screen's
+// width, with the campaign text left to the poster and the charter. Its size is capped so the longest
+// single word still fits the line: --word-em is that word's width in ems, estimated here from its
+// letters (uppercase placard about 0.42em a letter, Devanagari about 0.32em) and measured exactly by
+// the script once the fonts are in.
 const fit = Math.min(1, Math.sqrt(32 / longest)).toFixed(3);
 const fitSm = Math.min(1, Math.sqrt(46 / longest)).toFixed(3);
 const placardLang = slides.length ? campaign.demandsLang : headline.lang;
+const longestWord = Math.max(...(slides.length ? slides : [headline.text]).flatMap((d) => d.split(/\s+/).map((w) => w.length)));
+const wordEm = (longestWord * (placardLang === 'en' ? 0.42 : 0.32)).toFixed(2);
 const headWords = words(slides.length ? slides[0] : headline.text, 0);
 
 // Charter columns on wide screens: 4 or 8 demands sit in fours, 6 in threes, others in fives.
@@ -61,7 +66,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
 
   <div class:list={['wrap grid flex-1 content-center gap-4 py-4 sm:gap-10 sm:py-12 lg:py-10', event && 'lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-end lg:gap-14 xl:grid-cols-[minmax(0,1fr)_21rem]']}>
     <div>
-      <h1 style={`--fit:${fit};--fit-sm:${fitSm}`}>
+      <h1 style={`--fit:${fit};--fit-sm:${fitSm};--word-em:${wordEm}`}>
         {/* Screen readers hear the campaign's headline; the demands are read from the charter below. */}
         {slides.length > 0 && <span lang={headline.lang !== lang ? headline.lang : undefined} class="sr-only">{headline.text}</span>}
         <span
@@ -70,8 +75,8 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
           class:list={[
             'placard grid',
             placardLang === 'en'
-              ? 'type-placard text-[calc(var(--fit-sm)*min(14vw,calc(16vh-3.4rem)))] uppercase sm:text-[calc(var(--fit)*clamp(3.2rem,min(9.6vw,13vh),8.75rem))]'
-              : 'text-[calc(var(--fit-sm)*min(12.8vw,calc(14.5vh-3rem)))] leading-[1.08] font-extrabold [font-stretch:80%] sm:text-[calc(var(--fit)*clamp(2.8rem,min(7.6vw,10vh),6.8rem))]',
+              ? 'type-placard placard-phone uppercase sm:text-[calc(var(--fit)*clamp(3.2rem,min(9.6vw,13vh),8.75rem))]'
+              : 'placard-phone leading-[1.08] font-extrabold [font-stretch:80%] sm:text-[calc(var(--fit)*clamp(2.8rem,min(7.6vw,10vh),6.8rem))]',
           ]}
         >
           {slides.length > 0
@@ -89,7 +94,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
           {campaign.text}
         </p>
       )}
-      <div class="hero-fade mt-3.5 flex flex-wrap gap-3 sm:mt-8" style="--d: 0.72s">
+      <div class="hero-fade mt-3 flex flex-wrap gap-3 sm:mt-8" style="--d: 0.72s">
         {demands.length > 0 && (
           <a href="#charter" class="hero-btn hidden rounded-[2px] bg-white px-6 pt-3.5 pb-3 font-bold text-red hover:bg-marigold hover:text-black sm:inline-block lg:hidden">
             {t(lang, 'home.readCharter')}
@@ -186,6 +191,17 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
 
 <script>
   // "5 days to go" on the poster, counted in India time. Without script the line stays hidden.
+  // Phones: measure the placard's widest word once the fonts are in, so its size cap is exact.
+  const h1 = document.querySelector<HTMLElement>('.hero h1');
+  const placardEl = h1?.querySelector<HTMLElement>('.placard');
+  if (h1 && placardEl) {
+    document.fonts.ready.then(() => {
+      const size = parseFloat(getComputedStyle(placardEl).fontSize);
+      const widest = Math.max(...[...placardEl.querySelectorAll<HTMLElement>('.hw-in')].map((w) => w.offsetWidth));
+      if (size && widest) h1.style.setProperty('--word-em', ((widest + 2) / size).toFixed(3));
+    });
+  }
+
   document.querySelectorAll<HTMLElement>('.poster .countdown').forEach((line) => {
     if (!line.dataset.date) return;
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
@@ -414,6 +430,19 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       margin-top: 1.75rem;
     }
   }
+  /*
+   * Phones: the placard set large, 1.6 times its earlier phone size, but never so large that the
+   * longest word (--word-em wide) would not fit the line between the wrap's edges.
+   */
+  @media (max-width: 39.99rem) {
+    .placard-phone.type-placard {
+      font-size: min(calc(var(--fit-sm) * 1.6 * min(14vw, calc(16vh - 3.4rem))), calc((100vw - 2.5rem) / var(--word-em)));
+    }
+    .placard-phone:not(.type-placard) {
+      font-size: min(calc(var(--fit-sm) * 1.6 * min(12.8vw, calc(14.5vh - 3rem))), calc((100vw - 2.5rem) / var(--word-em)));
+    }
+  }
+
   /* Phones, with script: the rule runs the full width as the demand's timer, filling in marigold. */
   .rule-fill {
     display: none;
@@ -423,7 +452,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       position: relative;
       width: 100%;
       height: 4px;
-      margin-top: 1.1rem;
+      margin-top: 0.7rem;
       overflow: hidden;
       background: rgb(255 255 255 / 0.22);
     }
