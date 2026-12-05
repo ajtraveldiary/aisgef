@@ -416,6 +416,7 @@ export const aisgefSection: NavItem[] = [
   { key: 'nav.history', path: '/history' },
   { key: 'nav.nationalExecutive', path: '/national-executive' },
   { key: 'nav.nationalConference', path: '/national-conference' },
+  { key: 'nav.contact', path: '/contact' },
 ];
 
 /** Main menu. An item with children opens a dropdown on wide screens; on phones the children are listed under it. */
@@ -426,9 +427,8 @@ export const navItems: NavItem[] = [
   { key: 'nav.organisations', path: '/affiliates', affiliates: true },
   { key: 'nav.tui', path: '/tui', title: 'nav.tuiFull' },
   { key: 'nav.news', path: '/news' },
+  { key: 'nav.publications', path: '/publications' },
   { key: 'nav.events', path: '/events' },
   { key: 'nav.gallery', path: '/gallery' },
   { key: 'nav.videos', path: '/videos' },
-  { key: 'nav.publications', path: '/publications' },
-  { key: 'nav.contact', path: '/contact' },
 ];
