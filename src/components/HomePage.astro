@@ -7,6 +7,7 @@ import VideoPlayer from './VideoPlayer.astro';
 import Lightbox from './Lightbox.astro';
 import { t, localize, formatDate, type Lang } from '../i18n';
 import { getCampaign, localizeCampaign } from '../lib/campaign';
+import { listPublishedDemands, localizeDemand } from '../lib/demands';
 import { getHeroEvent, upcomingEvents, localizeEvent } from '../lib/events';
 import { latestNews, localizeNews } from '../lib/news';
 import { latestAlbums, localizeAlbum } from '../lib/gallery';
@@ -18,13 +19,20 @@ interface Props {
 }
 
 const { lang } = Astro.props;
-const [campaignRow, heroEventRow, latest, latestAlbumRows, latestVideoRows, latestPubRows] = await Promise.all([
-  getCampaign(), getHeroEvent(), latestNews(4), latestAlbums(4), latestVideos(5), latestPublications(3),
+const [campaignRow, heroEventRow, latest, latestAlbumRows, latestVideoRows, latestPubRows, demandRows] = await Promise.all([
+  getCampaign(), getHeroEvent(), latestNews(4), latestAlbums(4), latestVideos(5), latestPublications(3), listPublishedDemands(),
 ]);
 // The poster shows one event; the block under the hero lists the next three others.
 const heroEvent = heroEventRow ? localizeEvent(heroEventRow, lang) : null;
 const moreEvents = (await upcomingEvents(3, { excludeId: heroEventRow?.id ?? 0 })).map((e) => localizeEvent(e, lang));
 const campaign = localizeCampaign(campaignRow, lang);
+// The placard and the charter band run through every published demand (Admin → Demands), by their
+// titles; the campaign's own list of demands stands in only while there are none.
+if (demandRows.length > 0) {
+  const demands = demandRows.map((d, k) => localizeDemand(d, k + 1, lang));
+  campaign.demands = demands.map((d) => d.title);
+  campaign.demandsLang = demands.every((d) => d.titleLang === lang) ? lang : 'en';
+}
 const news = latest.map((item) => localizeNews(item, lang));
 const albums = latestAlbumRows.map((album) => localizeAlbum(album, lang));
 const publications = latestPubRows.map((p) => localizePublication(p, lang));

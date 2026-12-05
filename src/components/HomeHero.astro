@@ -8,12 +8,12 @@
  * Behind it all, the optional campaign photograph under a shade that is near-black on the left and
  * opens to the right; the charter of demands runs as a progress bar across its foot.
  * With demands, the placard itself cycles through them, one after another, each rising in word by
- * word as the last one lifts away; the band below marks which one is up and how long it stays, and
- * has a pause button. It fills the first screen and enters once on load (CSS, see the styles below);
+ * word as the last one lifts away; the band below marks which one is up and how long it stays
+ * (pointing at it holds it). It fills the first screen and enters once on load (CSS, see the styles below);
  * under reduced motion the demands do not advance on their own and nothing animates. Nothing moves
  * on scroll.
  */
-import { t, localize, type Lang } from '../i18n';
+import { t, type Lang } from '../i18n';
 import type { LocalizedCampaign } from '../lib/campaign';
 import { calendarUrl, type LocalizedEvent } from '../lib/events';
 
@@ -92,6 +92,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 // Charter columns on wide screens: 4 or 8 demands sit in fours, 6 in threes, others in fives.
 const charterCols = demands.length % 4 === 0 ? 'lg:grid-cols-4' : demands.length % 3 === 0 ? 'lg:grid-cols-3' : 'lg:grid-cols-5';
+// More than one row on wide screens: the band sits tighter, with smaller numbers, so the hero still
+// fits the first screen.
+const dense = demands.length > 5;
 // The demands come up one after another once the band is laid.
 const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
 ---
@@ -246,31 +249,9 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   <!-- Charter of demands: a genuinely numbered list, laid across the foot of the placard -->
   {demands.length > 0 && (
     <div id="charter" class="hero-charter scroll-mt-4">
-      {/* 1024 to 1280: a narrower heading column and tighter, smaller demands, so each wraps to fewer lines and the hero fits a 768-high screen. */}
-      <div class="wrap grid gap-1.5 py-3 sm:gap-6 sm:py-6 lg:grid-cols-[8.5rem_1fr] lg:gap-6 lg:py-7 xl:grid-cols-[11rem_1fr] xl:gap-8">
-        <div class="flex items-center justify-between gap-3 lg:flex-col lg:items-start lg:justify-start">
-          <h2 id="charter-h" class="text-[1.1rem] leading-tight font-bold [font-stretch:85%] sm:text-[1.3rem]">
-            {/* Each demand is explained on its own page under Our demands. */}
-            <a href={localize(lang, '/demands')} class="underline decoration-white/40 underline-offset-4 hover:decoration-marigold">
-              {t(lang, 'home.charter')}<span aria-hidden="true" class="ml-1.5 text-marigold">→</span>
-            </a>
-          </h2>
-          {demands.length > 1 && (
-            <div class="flex shrink-0 items-center gap-1 lg:-ml-2.5">
-              <button type="button" class="charter-pause grid size-11 place-items-center rounded-full hover:bg-white/10" hidden
-                aria-label={t(lang, 'home.pauseDemands')} data-pause={t(lang, 'home.pauseDemands')} data-play={t(lang, 'home.playDemands')}>
-                <svg class="i-pause" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z" /></svg>
-                <svg class="i-play" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2l10 6-10 6z" /></svg>
-              </button>
-              <p class="font-bold tabular-nums" aria-hidden="true">
-                <span class="charter-pos inline-block overflow-hidden align-bottom"><span class="charter-pos-in inline-block text-marigold">1</span></span>
-                <span class="opacity-70"> / {demands.length}</span>
-              </p>
-            </div>
-          )}
-        </div>
-        <ol lang={campaign.demandsLang !== lang ? campaign.demandsLang : undefined} aria-labelledby="charter-h"
-          class:list={['charter grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6 lg:gap-x-4 lg:text-[0.95rem] xl:gap-x-6 xl:text-base', charterCols]}>
+      <div class:list={['wrap py-3 sm:py-6', dense ? 'lg:py-4' : 'lg:py-7']}>
+        <ol lang={campaign.demandsLang !== lang ? campaign.demandsLang : undefined} aria-label={t(lang, 'home.charter')}
+          class:list={['charter grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6 lg:gap-x-4 lg:text-[0.95rem] xl:gap-x-6 xl:text-base', charterCols, dense && 'dense']}>
           {demands.map((d, k) => (
             <li class:list={['hero-fade relative py-2.5 leading-snug', k === 0 && 'on']} style={demandDelay(k)}>
               <span class="demand-line" aria-hidden="true"><span class="demand-bar"></span></span>
@@ -345,17 +326,15 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
 
   // The placard cycles through the demands. Each one holds for HOLD ms while its line in the charter
   // band fills; then its words lift out of their masks and the next demand's words rise in. The band's
-  // lines and the pause button steer it; pointing at the placard or the band holds it, as does a
+  // lines steer it; pointing at the placard or the band holds it, as does a
   // hidden tab. Under reduced motion nothing advances on its own and the swaps are instant.
   // Phones add three things: the marigold rule under the placard fills as the demand's timer, the
   // incoming words rise in marigold and settle to white, and a sideways swipe on the placard moves to
   // the next or previous demand; the photograph behind drifts to a new spot with each demand.
   const slides = [...document.querySelectorAll<HTMLElement>('.hero .placard .slide')];
   const items = [...document.querySelectorAll<HTMLElement>('.hero .charter li')];
-  const pos = document.querySelector<HTMLElement>('.hero .charter-pos-in');
-  const pause = document.querySelector<HTMLButtonElement>('.hero .charter-pause');
   const eyebrowPos = document.querySelector<HTMLElement>('.hero .eyebrow-pos');
-  if (slides.length > 1 && items.length === slides.length && pos && pause) {
+  if (slides.length > 1 && items.length === slides.length) {
     const HOLD = 5200;
     const ease = 'cubic-bezier(0.16, 1, 0.3, 1)';
     const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -368,7 +347,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     let at = 0;
     let timer: Animation | null = null;
     let ruleTimer: Animation | null = null;
-    let stopped = still.matches; // the pause button's state
+    let stopped = still.matches; // paused by a tap (phones) or by reduced motion
     let pointing = 0; // the placard and the band, while the pointer is over them
 
     const wordsOf = (slide: HTMLElement) => [...slide.querySelectorAll<HTMLElement>('.hw-in')];
@@ -405,7 +384,6 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
         li.classList.toggle('on', j === k);
         li.classList.toggle('done', j < k);
       });
-      setRolling(pos, String(k + 1), false);
       if (eyebrowPos) setRolling(eyebrowPos, String(k + 1).padStart(2, '0'), false);
       arm();
     };
@@ -428,22 +406,19 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     };
     const setStopped = (v: boolean) => {
       stopped = v;
-      pause.classList.toggle('paused', v);
       hero.classList.toggle('demands-paused', v);
-      pause.setAttribute('aria-label', v ? pause.dataset.play! : pause.dataset.pause!);
       sync();
     };
 
-    pause.hidden = false;
+    hero.classList.add('cycling');
     setStopped(stopped);
-    pause.addEventListener('click', () => setStopped(!stopped));
     items.forEach((li, k) => li.addEventListener('click', () => show(k)));
     for (const el of [slides[0].parentElement!, items[0].parentElement!]) {
       el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { pointing++; sync(); } });
       el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { pointing = Math.max(0, pointing - 1); sync(); } });
     }
     // Phones: swipe the placard sideways for the next (leftwards) or previous demand; tap it to pause
-    // or play (the band and its pause button are not shown there).
+    // or play (the band is not shown there).
     let x0 = 0;
     let y0 = 0;
     placard.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
@@ -571,7 +546,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     display: none;
   }
   @media (max-width: 39.99rem) {
-    .hero:has(.charter-pause:not([hidden])) .hero-rule {
+    .hero.cycling .hero-rule {
       position: relative;
       width: 100%;
       height: 4px;
@@ -579,7 +554,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       overflow: hidden;
       background: rgb(255 255 255 / 0.22);
     }
-    .hero:has(.charter-pause:not([hidden])) .rule-fill {
+    .hero.cycling .rule-fill {
       display: block;
       position: absolute;
       inset: 0;
@@ -997,6 +972,15 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     font-size: 1.9rem;
     line-height: 1;
   }
+  @media (min-width: 64rem) {
+    .charter.dense li {
+      grid-template-columns: 1.7rem 1fr;
+      padding-block: 0.3rem;
+    }
+    .charter.dense li::before {
+      font-size: 1.4rem;
+    }
+  }
   /* Each demand's top line; the one on the placard fills with marigold while it is up. */
   .demand-line {
     position: absolute;
@@ -1030,40 +1014,22 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   .charter li {
     transition: opacity 0.3s ease;
   }
-  .hero:has(.charter-pause:not([hidden])) .charter li {
+  .hero.cycling .charter li {
     cursor: pointer;
   }
-  .hero:has(.charter-pause:not([hidden])) .charter li:not(.on) {
+  .hero.cycling .charter li:not(.on) {
     opacity: 0.6;
   }
-  .hero:has(.charter-pause:not([hidden])) .charter li:not(.on):hover {
+  .hero.cycling .charter li:not(.on):hover {
     opacity: 0.92;
   }
-  .hero:has(.charter-pause:not([hidden])) .charter li:not(.on):hover .demand-line {
+  .hero.cycling .charter li:not(.on):hover .demand-line {
     background: rgb(255 255 255 / 0.6);
   }
   .charter li.on .demand-text {
     color: #fff;
     font-weight: 600;
   }
-  .charter-pause .i-play,
-  .charter-pause.paused .i-pause {
-    display: none;
-  }
-  .charter-pause.paused .i-play {
-    display: block;
-  }
-  .charter-pause {
-    transition: background-color 0.15s ease, transform 0.15s ease;
-  }
-  .charter-pause:active {
-    transform: scale(0.92);
-  }
-  .charter-pause:focus-visible {
-    outline: 3px solid var(--color-marigold);
-    outline-offset: 0;
-  }
-  .charter-pos-in.roll,
   .eyebrow-pos.roll {
     animation: cd-roll 0.45s var(--ease) both;
   }
@@ -1075,7 +1041,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   /*
    * Phones: no charter band. The placard already shows each demand large, its rule runs the timer and
    * a tap on it pauses; the band stays in the page, out of sight, so screen readers still read the
-   * list of demands. Its pause button goes altogether, so focus never lands on something unseen.
+   * list of demands.
    */
   @media (max-width: 39.99rem) {
     .hero-charter {
@@ -1085,9 +1051,6 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;
-    }
-    .charter-pause {
-      display: none;
     }
     /* Top to bottom on phones: headline, then the poster. */
     .poster {
