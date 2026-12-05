@@ -3,8 +3,11 @@
  * Homepage hero: the current campaign (Admin → Homepage campaign) as a bilingual placard, with the
  * featured event (Admin → Events; once it has passed, the next upcoming one) as a rally poster beside it, an optional photograph in red behind the poster, and the
  * charter of demands as a numbered band across its foot.
- * It fills the first screen and enters once on load (CSS only, see the styles below); under reduced
- * motion everything simply stands. Nothing moves on scroll and nothing loops.
+ * With demands, the placard itself cycles through them, one after another, each rising in word by
+ * word as the last one lifts away; the band below marks which one is up and how long it stays, and
+ * has a pause button. It fills the first screen and enters once on load (CSS, see the styles below);
+ * under reduced motion the demands do not advance on their own and nothing animates. Nothing moves
+ * on scroll.
  */
 import { t, localize, type Lang } from '../i18n';
 import type { LocalizedCampaign } from '../lib/campaign';
@@ -32,7 +35,15 @@ const countdownData = event
 
 // Each word rises out of its own mask, one after another; --i is its place in the sequence.
 const words = (text: string, from: number) => text.trim().split(/\s+/).map((w, k) => ({ w, i: from + k }));
-const headWords = words(headline.text, 0);
+// With demands, the placard shows them in turn, set without their full stops (placards have none).
+// All of them share one size, fitted to the longest, so the placard never changes height.
+const slides = demands.map((d) => d.replace(/[.।]+$/, ''));
+const longest = Math.max(headline.text.length, ...slides.map((d) => d.length));
+// Phones fit more loosely: the band there is only a row of numbers, which leaves the placard room.
+const fit = Math.min(1, Math.sqrt(32 / longest)).toFixed(3);
+const fitSm = Math.min(1, Math.sqrt(46 / longest)).toFixed(3);
+const placardLang = slides.length ? campaign.demandsLang : headline.lang;
+const headWords = words(slides.length ? slides[0] : headline.text, 0);
 
 // Charter columns on wide screens: 4 or 8 demands sit in fours, 6 in threes, others in fives.
 const charterCols = demands.length % 4 === 0 ? 'lg:grid-cols-4' : demands.length % 3 === 0 ? 'lg:grid-cols-3' : 'lg:grid-cols-5';
@@ -49,17 +60,26 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
 
   <div class:list={['wrap grid flex-1 content-center gap-4 py-4 sm:gap-10 sm:py-12 lg:py-10', event && 'lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-end lg:gap-14 xl:grid-cols-[minmax(0,1fr)_21rem]']}>
     <div>
-      <h1>
+      <h1 style={`--fit:${fit};--fit-sm:${fitSm}`}>
+        {/* Screen readers hear the campaign's headline; the demands are read from the charter below. */}
+        {slides.length > 0 && <span lang={headline.lang !== lang ? headline.lang : undefined} class="sr-only">{headline.text}</span>}
         <span
-          lang={headline.lang !== lang ? headline.lang : undefined}
+          lang={placardLang !== lang ? placardLang : undefined}
+          aria-hidden={slides.length > 0 ? 'true' : undefined}
           class:list={[
-            'block',
-            headline.lang === 'en'
-              ? 'type-placard text-[clamp(2.4rem,min(9.6vw,13vh),8.75rem)] uppercase sm:text-[clamp(3.2rem,min(9.6vw,13vh),8.75rem)]'
-              : 'text-[clamp(2.3rem,min(7.6vw,10vh),6.8rem)] leading-[1.08] font-extrabold [font-stretch:80%] sm:text-[clamp(2.8rem,min(7.6vw,10vh),6.8rem)]',
+            'placard grid',
+            placardLang === 'en'
+              ? 'type-placard text-[calc(var(--fit-sm)*clamp(2.4rem,min(9.6vw,13vh),8.75rem))] uppercase sm:text-[calc(var(--fit)*clamp(3.2rem,min(9.6vw,13vh),8.75rem))]'
+              : 'text-[calc(var(--fit-sm)*clamp(2.3rem,min(7.6vw,10vh),6.8rem))] leading-[1.08] font-extrabold [font-stretch:80%] sm:text-[calc(var(--fit)*clamp(2.8rem,min(7.6vw,10vh),6.8rem))]',
           ]}
         >
-          {headWords.map(({ w, i }) => <><span class="hw"><span class="hw-in" style={`--i:${i}`}>{w}</span></span>{' '}</>)}
+          {slides.length > 0
+            ? slides.map((d, s) => (
+                <span class:list={['slide', s === 0 && 'on']}>
+                  {words(d, 0).map(({ w, i }) => <><span class="hw"><span class="hw-in" style={s === 0 ? `--i:${i}` : undefined}>{w}</span></span>{' '}</>)}
+                </span>
+              ))
+            : <span class="slide on">{headWords.map(({ w, i }) => <><span class="hw"><span class="hw-in" style={`--i:${i}`}>{w}</span></span>{' '}</>)}</span>}
         </span>
       </h1>
       <span class="hero-rule" aria-hidden="true"></span>
@@ -130,22 +150,33 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   {demands.length > 0 && (
     <div id="charter" class="hero-charter scroll-mt-4 bg-oxblood">
       <div class="wrap grid gap-1.5 py-3 sm:gap-6 sm:py-6 lg:grid-cols-[11rem_1fr] lg:gap-8 lg:py-7">
-        <div class="flex items-baseline justify-between gap-3">
+        <div class="flex items-center justify-between gap-3 lg:flex-col lg:items-start lg:justify-start">
           <h2 id="charter-h" class="text-[1.1rem] leading-tight font-bold [font-stretch:85%] sm:text-[1.3rem]">
             {t(lang, 'home.charter')}
           </h2>
           {demands.length > 1 && (
-            <p class="charter-count shrink-0 font-bold tabular-nums sm:hidden" aria-hidden="true" title={t(lang, 'home.swipe')}>
-              <span class="charter-pos inline-block overflow-hidden align-bottom"><span class="charter-pos-in inline-block text-marigold">1</span></span>
-              <span class="opacity-70"> / {demands.length}</span>
-            </p>
+            <div class="flex shrink-0 items-center gap-1 lg:-ml-2.5">
+              <button type="button" class="charter-pause grid size-11 place-items-center rounded-full hover:bg-white/10" hidden
+                aria-label={t(lang, 'home.pauseDemands')} data-pause={t(lang, 'home.pauseDemands')} data-play={t(lang, 'home.playDemands')}>
+                <svg class="i-pause" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z" /></svg>
+                <svg class="i-play" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2l10 6-10 6z" /></svg>
+              </button>
+              <p class="font-bold tabular-nums" aria-hidden="true">
+                <span class="charter-pos inline-block overflow-hidden align-bottom"><span class="charter-pos-in inline-block text-marigold">1</span></span>
+                <span class="opacity-70"> / {demands.length}</span>
+              </p>
+            </div>
           )}
         </div>
-        <ol lang={campaign.demandsLang !== lang ? campaign.demandsLang : undefined} tabindex="0" aria-labelledby="charter-h"
+        <ol lang={campaign.demandsLang !== lang ? campaign.demandsLang : undefined} aria-labelledby="charter-h"
           class:list={['charter grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6', charterCols]}>
-          {demands.map((d, k) => <li class="hero-fade border-t border-white/35 py-2.5 leading-snug" style={demandDelay(k)}>{d}</li>)}
+          {demands.map((d, k) => (
+            <li class:list={['hero-fade relative py-2.5 leading-snug', k === 0 && 'on']} style={demandDelay(k)}>
+              <span class="demand-line" aria-hidden="true"><span class="demand-bar"></span></span>
+              <span class="demand-text">{d}</span>
+            </li>
+          ))}
         </ol>
-        {demands.length > 1 && <div class="charter-track sm:hidden" aria-hidden="true"><span class="charter-thumb"></span></div>}
       </div>
     </div>
   )}
@@ -209,26 +240,91 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     tick();
   }
 
-  // Phones: the charter is a row of cards to swipe; "2 / 5" and the bar under it follow the swipe.
-  const row = document.querySelector<HTMLElement>('.hero .charter');
+  // The placard cycles through the demands. Each one holds for HOLD ms while its line in the charter
+  // band fills; then its words lift out of their masks and the next demand's words rise in. The band's
+  // lines and the pause button steer it; pointing at the placard or the band holds it, as does a
+  // hidden tab. Under reduced motion nothing advances on its own and the swaps are instant.
+  const slides = [...document.querySelectorAll<HTMLElement>('.hero .placard .slide')];
+  const items = [...document.querySelectorAll<HTMLElement>('.hero .charter li')];
   const pos = document.querySelector<HTMLElement>('.hero .charter-pos-in');
-  const thumb = document.querySelector<HTMLElement>('.hero .charter-thumb');
-  if (row && pos && thumb) {
-    const cards = row.children;
-    let frame = 0;
-    const follow = () => {
-      frame = 0;
-      const max = row.scrollWidth - row.clientWidth;
-      if (max <= 0) return;
-      const step = (cards[1] as HTMLElement).offsetLeft - (cards[0] as HTMLElement).offsetLeft;
-      const at = row.scrollLeft >= max - 4 ? cards.length : Math.min(cards.length, Math.round(row.scrollLeft / step) + 1);
-      setRolling(pos, String(at), false);
-      thumb.style.width = `${(row.clientWidth / row.scrollWidth) * 100}%`;
-      thumb.style.left = `${(row.scrollLeft / row.scrollWidth) * 100}%`;
+  const pause = document.querySelector<HTMLButtonElement>('.hero .charter-pause');
+  if (slides.length > 1 && items.length === slides.length && pos && pause) {
+    const HOLD = 5200;
+    const ease = 'cubic-bezier(0.16, 1, 0.3, 1)';
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const bars = items.map((li) => li.querySelector<HTMLElement>('.demand-bar')!);
+    let at = 0;
+    let timer: Animation | null = null;
+    let stopped = still.matches; // the pause button's state
+    let pointing = 0; // the placard and the band, while the pointer is over them
+
+    const wordsOf = (slide: HTMLElement) => [...slide.querySelectorAll<HTMLElement>('.hw-in')];
+
+    const show = (k: number) => {
+      if (k === at) return;
+      const from = slides[at];
+      const to = slides[k];
+      // Settle anything still moving from a quick earlier change.
+      slides.forEach((sl) => wordsOf(sl).forEach((w) => w.getAnimations().forEach((a) => a.finish())));
+      slides.forEach((sl) => sl !== from && sl.classList.remove('on'));
+      to.classList.add('on');
+      if (still.matches) {
+        from.classList.remove('on');
+      } else {
+        const out = wordsOf(from);
+        out.forEach((w, j) => {
+          const a = w.animate([{ transform: 'none' }, { transform: 'translateY(-135%)' }], {
+            duration: 420, delay: Math.min(j, 10) * 25, easing: 'cubic-bezier(0.7, 0, 0.84, 0)', fill: 'forwards',
+          });
+          if (j === out.length - 1) a.onfinish = () => { from.classList.remove('on'); out.forEach((x) => x.getAnimations().forEach((b) => b.cancel())); };
+        });
+        wordsOf(to).forEach((w, j) =>
+          w.animate([{ transform: 'translateY(135%)' }, { transform: 'none' }], {
+            duration: 850, delay: 220 + Math.min(j, 12) * 45, easing: ease, fill: 'backwards',
+          }),
+        );
+      }
+      at = k;
+      items.forEach((li, j) => {
+        li.classList.toggle('on', j === k);
+        li.classList.toggle('done', j < k);
+      });
+      setRolling(pos, String(k + 1), false);
+      arm();
     };
-    row.addEventListener('scroll', () => (frame ||= requestAnimationFrame(follow)), { passive: true });
-    window.addEventListener('resize', () => (frame ||= requestAnimationFrame(follow)));
-    follow();
+
+    // The active line fills over HOLD; when it is full the next demand comes up.
+    const arm = () => {
+      timer?.cancel();
+      bars.forEach((b) => b.getAnimations().forEach((a) => a.cancel()));
+      timer = bars[at].animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: HOLD, fill: 'forwards' });
+      timer.onfinish = () => show((at + 1) % slides.length);
+      sync();
+    };
+    const sync = () => {
+      if (!timer) return;
+      if (stopped || pointing > 0 || document.hidden) timer.pause();
+      else timer.play();
+    };
+    const setStopped = (v: boolean) => {
+      stopped = v;
+      pause.classList.toggle('paused', v);
+      pause.setAttribute('aria-label', v ? pause.dataset.play! : pause.dataset.pause!);
+      sync();
+    };
+
+    pause.hidden = false;
+    setStopped(stopped);
+    pause.addEventListener('click', () => setStopped(!stopped));
+    items.forEach((li, k) => li.addEventListener('click', () => show(k)));
+    for (const el of [slides[0].parentElement!, items[0].parentElement!]) {
+      el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { pointing++; sync(); } });
+      el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { pointing = Math.max(0, pointing - 1); sync(); } });
+    }
+    document.addEventListener('visibilitychange', sync);
+    still.addEventListener('change', () => setStopped(still.matches));
+    // The first demand's line starts filling once the entrance has settled.
+    setTimeout(() => timer || arm(), still.matches ? 0 : 1400);
   }
 </script>
 
@@ -262,6 +358,14 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     from {
       transform: translateY(135%);
     }
+  }
+
+  /* The demands share one grid cell, so the placard is as tall as the longest and never jumps. */
+  .placard > .slide {
+    grid-area: 1 / 1;
+  }
+  .placard > .slide:not(.on) {
+    visibility: hidden;
   }
 
   .hero-rule {
@@ -406,6 +510,57 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     font-size: 1.9rem;
     line-height: 1;
   }
+  /* Each demand's top line; the one on the placard fills with marigold while it is up. */
+  .demand-line {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: rgb(255 255 255 / 0.35);
+  }
+  .demand-bar {
+    position: absolute;
+    inset: 0;
+    background: var(--color-marigold);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .charter li.done .demand-bar {
+    transform: none;
+    opacity: 0.45;
+  }
+  .charter li.on .demand-line {
+    height: 3px;
+  }
+  /* With script the lines steer the placard: the one not up reads a little quieter. */
+  .charter li {
+    transition: opacity 0.3s ease;
+  }
+  .hero:has(.charter-pause:not([hidden])) .charter li {
+    cursor: pointer;
+  }
+  .hero:has(.charter-pause:not([hidden])) .charter li:not(.on) {
+    opacity: 0.72;
+  }
+  .hero:has(.charter-pause:not([hidden])) .charter li:not(.on):hover {
+    opacity: 1;
+  }
+  .charter-pause .i-play,
+  .charter-pause.paused .i-pause {
+    display: none;
+  }
+  .charter-pause.paused .i-play {
+    display: block;
+  }
+  .charter-pause {
+    transition: background-color 0.15s ease, transform 0.15s ease;
+  }
+  .charter-pause:active {
+    transform: scale(0.92);
+  }
+  .charter-pause:focus-visible {
+    outline: 3px solid var(--color-marigold);
+    outline-offset: 0;
+  }
   /* Phones: the countdown chips in the poster's band; each number rises in once, then rolls when it changes. */
   @media (max-width: 39.99rem) {
     .cd {
@@ -477,61 +632,35 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
       transform: translateY(-105%);
     }
   }
-  .charter-track {
-    position: relative;
-    height: 3px;
-    margin-top: 0.15rem;
-    overflow: hidden;
-    background: rgb(255 255 255 / 0.2);
-  }
-  .charter-thumb {
-    position: absolute;
-    inset-block: 0;
-    left: 0;
-    width: 30%;
-    background: var(--color-marigold);
-    transition: left 0.12s linear;
-    animation: hero-draw 0.9s var(--ease) 1.5s both;
-    transform-origin: left;
-  }
-  .charter:focus-visible {
-    outline: 3px solid var(--color-marigold);
-    outline-offset: 4px;
-  }
   /*
-   * Phones: the demands as a row of cards, swiped sideways, so the whole hero fits on one screen.
-   * Each card is a little narrower than the screen, so the next one peeks in from the right.
+   * Phones: the placard already shows each demand large, so the band keeps only their numbers, a row
+   * of steps with the active one filling; the words stay there for screen readers.
    */
   @media (max-width: 39.99rem) {
     .charter {
-      display: flex;
-      gap: 0.6rem;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      scrollbar-width: none;
-      margin-inline: -1.25rem;
-      padding-inline: 1.25rem;
-      scroll-padding-inline: 1.25rem;
-    }
-    .charter::-webkit-scrollbar {
-      display: none;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      gap: 0.4rem;
     }
     .charter li {
-      flex: 0 0 min(86%, 21rem);
-      scroll-snap-align: start;
-      grid-template-columns: 1.6rem 1fr;
-      border: 1px solid rgb(255 255 255 / 0.35);
-      padding: 0.45rem 0.7rem 0.4rem;
-      font-size: 0.95rem;
+      grid-template-columns: 1fr;
+      min-height: 2.75rem;
+      padding: 0.55rem 0 0;
     }
     .charter li::before {
-      font-size: 1.5rem;
+      font-size: 1.45rem;
     }
-    /* The cards slide in from the right one after another, then the row nudges once to show it swipes. */
+    .demand-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
     .charter li {
-      animation:
-        hero-slide 0.75s var(--ease) calc(var(--d, 0.85s) + 0.35s) both,
-        charter-nudge 1s var(--ease) 2.3s;
+      animation: hero-slide 0.75s var(--ease) calc(var(--d, 0.85s) + 0.35s) both;
     }
     /* Top to bottom on phones: headline, poster, then the charter band. */
     .poster {
@@ -548,11 +677,6 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     from {
       opacity: 0;
       transform: translateX(3rem);
-    }
-  }
-  @keyframes charter-nudge {
-    40% {
-      transform: translateX(-2.25rem);
     }
   }
 
