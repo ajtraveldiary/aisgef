@@ -18,7 +18,7 @@ interface Props {
 
 const { lang } = Astro.props;
 const [campaignRow, heroEventRow, latest, latestAlbumRows, latestVideoRows, latestPubRows] = await Promise.all([
-  getCampaign(), getHeroEvent(), latestNews(4), latestAlbums(4), latestVideos(10), latestPublications(3),
+  getCampaign(), getHeroEvent(), latestNews(4), latestAlbums(4), latestVideos(5), latestPublications(3),
 ]);
 // The poster shows one event; the block under the hero lists the next three others.
 const heroEvent = heroEventRow ? localizeEvent(heroEventRow, lang) : null;
@@ -27,7 +27,7 @@ const campaign = localizeCampaign(campaignRow, lang);
 const news = latest.map((item) => localizeNews(item, lang));
 const albums = latestAlbumRows.map((album) => localizeAlbum(album, lang));
 const publications = latestPubRows.map((p) => localizePublication(p, lang));
-// Newest videos, wide and vertical together, in their own shapes (see .video-rows below).
+// The five newest videos, as one row of equal upright cards (see .video-strip below).
 const videos = latestVideoRows.map((v) => localizeVideo(v, lang));
 ---
 
@@ -88,11 +88,12 @@ const videos = latestVideoRows.map((v) => localizeVideo(v, lang));
     {videos.length === 0 ? (
       <p class="text-grey">{t(lang, 'videos.empty')}</p>
     ) : (
-      <ul class="video-rows">
+      <ul class="video-strip grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-5 md:grid-cols-4 lg:grid-cols-5">
         {videos.map((v) => (
-          <li style={`--ar: ${v.vertical ? '0.5625' : '1.7778'}`}>
-            <VideoPlayer lang={lang} video={v} label size="small" tall={v.vertical}
-              sizes={v.vertical ? '(min-width: 1024px) 260px, 50vw' : '(min-width: 1024px) 640px, 100vw'} />
+          <li>
+            <VideoPlayer lang={lang} video={v} size="small" tall
+              sizes="(min-width: 1024px) 230px, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw" />
+            <p lang={v.titleLang !== lang ? v.titleLang : undefined} class="mt-2.5 line-clamp-2 text-[0.95rem] leading-snug font-medium [overflow-wrap:anywhere]">{v.title}</p>
           </li>
         ))}
       </ul>
@@ -129,39 +130,21 @@ const videos = latestVideoRows.map((v) => localizeVideo(v, lang));
 
 <style>
   /*
-   * Videos in rows of equal height, each as wide as its shape needs: a wide video takes about three
-   * times the room of a vertical one. Every item grows in proportion to its aspect ratio (--ar), so a
-   * row stretches to the full width without changing shapes. The ::after filler keeps a short last row
-   * from blowing up. Rows: about 13rem tall on phones, 21rem on wide screens.
+   * Videos: one row of equal upright cards (the channel's uploads are nearly all Shorts; a wide video's
+   * thumbnail is cropped to its middle). Five on wide screens, four, three, then two on phones.
    */
-  .video-rows {
-    --row-h: 13rem;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-  }
-  .video-rows > li {
-    flex: var(--ar) 1 calc(var(--ar) * var(--row-h));
-    min-width: 0;
-  }
-  .video-rows::after {
-    content: '';
-    flex: 2.5 1 0;
-  }
-  @media (min-width: 40rem) {
-    .video-rows {
-      --row-h: 17rem;
-      gap: 1.25rem;
+  @media (max-width: 47.99rem) {
+    .video-strip > li:nth-child(n + 4) {
+      display: none;
     }
   }
-  @media (min-width: 64rem) {
-    .video-rows {
-      --row-h: 21rem;
-    }
-  }
-  /* Phones: the six newest are enough. */
   @media (max-width: 39.99rem) {
-    .video-rows > li:nth-child(n + 7) {
+    .video-strip > li:nth-child(n + 3) {
+      display: none;
+    }
+  }
+  @media (min-width: 48rem) and (max-width: 63.99rem) {
+    .video-strip > li:nth-child(n + 5) {
       display: none;
     }
   }
