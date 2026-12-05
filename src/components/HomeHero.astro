@@ -9,7 +9,7 @@
  * under reduced motion the demands do not advance on their own and nothing animates. Nothing moves
  * on scroll.
  */
-import { t, localize, type Lang } from '../i18n';
+import { t, type Lang } from '../i18n';
 import type { LocalizedCampaign } from '../lib/campaign';
 import type { LocalizedEvent } from '../lib/events';
 
@@ -91,22 +91,14 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
           {campaign.text}
         </p>
       )}
-      <div class="hero-actions hero-fade mt-5 flex flex-wrap gap-3 sm:mt-8" style="--d: 0.72s">
-        {demands.length > 0 && (
-          <a href="#charter" class="hero-btn hidden rounded-[2px] bg-white px-6 pt-3.5 pb-3 font-bold text-red hover:bg-marigold hover:text-black sm:inline-block lg:hidden">
+      {/* Tablets only: a button down to the charter band, which sits below the first screen there. */}
+      {demands.length > 0 && (
+        <div class="hero-actions hero-fade mt-8 hidden sm:flex lg:hidden" style="--d: 0.72s">
+          <a href="#charter" class="hero-btn inline-block rounded-[2px] bg-white px-6 pt-3.5 pb-3 font-bold text-red hover:bg-marigold hover:text-black">
             {t(lang, 'home.readCharter')}
           </a>
-        )}
-        <a href={localize(lang, '/affiliates')}
-          class:list={[
-            'hero-btn hero-btn-main inline-block rounded-[2px] px-6 font-bold',
-            demands.length > 0
-              ? 'border-2 border-white pt-3 pb-2.5 max-sm:border-0 max-sm:bg-white max-sm:pt-3.5 max-sm:pb-3 max-sm:text-red sm:hover:bg-white/10 lg:border-0 lg:bg-white lg:pt-3.5 lg:pb-3 lg:text-red lg:hover:bg-marigold lg:hover:text-black'
-              : 'bg-white pt-3.5 pb-3 text-red hover:bg-marigold hover:text-black',
-          ]}>
-          {t(lang, 'home.findState')}
-        </a>
-      </div>
+        </div>
+      )}
     </div>
 
     {event && (
@@ -267,7 +259,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
           }
         });
       }
-      hero.style.setProperty('--pan', `${Math.round((k / (slides.length - 1)) * 100)}%`);
+      hero.style.setProperty('--pan', (k / (slides.length - 1)).toFixed(3));
       at = k;
       items.forEach((li, j) => {
         li.classList.toggle('on', j === k);
@@ -514,8 +506,8 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   /*
    * Phones: the hero is one printed poster, read in a single column on the wrap's left edge: the
    * slogan, its timer rule, then the rally line printed straight onto the red (no panel, no band):
-   * the date large in marigold, the event's words beside it, the days to go and its link; then the
-   * button, sized to its words, as the poster's sign-off. The whole rally line is its link.
+   * the date large in marigold, the event's words beside it, the days to go and its link. The whole
+   * rally line is its link.
    */
   @media (max-width: 39.99rem) {
     .hero-grid.has-poster {
@@ -524,12 +516,7 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     .hero-grid.has-poster .hero-copy {
       display: contents;
     }
-    .hero-grid.has-poster .hero-actions {
-      order: 2;
-      margin-top: 1.75rem;
-    }
     .poster {
-      order: 1;
       margin-top: 1.75rem;
       background: none;
       box-shadow: none;
@@ -589,17 +576,13 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
   }
   /* Short phones (an SE at 320x568 to 640): tighter air, so the hero comes closer to one screen. */
   @media (max-width: 39.99rem) and (max-height: 44rem) {
-    .hero-grid.has-poster .hero-actions,
     .poster {
       margin-top: 1.1rem;
-    }
-    .poster-link {
-      display: none;
     }
   }
   /*
    * Wide screens: the poster stands as tall as the placard's column, its top level with the top of a
-   * three-line demand and its foot level with the button; the date stays at the top and the event's
+   * three-line demand and its foot level with the copy's last line; the date stays at the top and the event's
    * words settle at the foot.
    */
   @media (min-width: 64rem) {
@@ -752,13 +735,27 @@ const demandDelay = (k: number) => `--d: ${(0.85 + k * 0.07).toFixed(2)}s`;
     filter: grayscale(1) contrast(1.1);
     mix-blend-mode: multiply;
     opacity: 0.4;
-    animation: hero-photo 1.8s var(--ease) both;
+    /* backwards, not both: once the entrance is over it lets go of transform, which the drift below uses. */
+    animation: hero-photo 1.8s var(--ease) backwards;
   }
-  /* Phones: with each demand the photograph drifts to a new spot across its width. */
+  /*
+   * Phones: with each demand the photograph drifts to a new spot across its width (--pan, 0 to 1).
+   * The image is laid at its full width for the hero's height and slid sideways with a transform,
+   * which the GPU moves as it is; animating object-position instead repainted the whole filtered,
+   * blended photograph on every frame of the drift, and scrolling stuttered while it ran.
+   */
   @media (max-width: 39.99rem) {
+    .hero-photo {
+      overflow: hidden;
+      container-type: inline-size;
+    }
     .hero-photo img {
-      object-position: var(--pan, 0%) 50%;
-      transition: object-position 2.4s var(--ease);
+      width: auto;
+      min-width: 100%;
+      max-width: none;
+      transform: translateX(calc((100cqw - 100%) * var(--pan, 0)));
+      transition: transform 2.4s var(--ease);
+      will-change: transform;
     }
   }
   @media (min-width: 64rem) {
