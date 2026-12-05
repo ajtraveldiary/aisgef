@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { YOUTUBE_ID } from './videos';
-import { parseYouTubeId, lookupYouTube, hasMaxresThumb } from './admin-videos';
+import { parseYouTubeId, lookupYouTube, hasMaxresThumb, checkIsVertical } from './admin-videos';
 
 /*
  * YouTube channels whose uploads appear on the website by themselves.
@@ -25,7 +25,8 @@ export type ChannelRow = {
   video_count: number;
 };
 
-export type FeedEntry = { youtubeId: string; title: string; published: string; description: string };
+/** isShort: the feed links a Short to youtube.com/shorts/<id> and any other video to /watch?v=<id>. */
+export type FeedEntry = { youtubeId: string; title: string; published: string; description: string; isShort: boolean };
 
 const TIMEOUT = 8000;
 // Skip YouTube's cookie-consent page, which some regions get instead of the channel page.
@@ -85,6 +86,7 @@ export async function fetchFeed(channelId: string): Promise<{ ok: true; title: s
       title: tag(p, 'title'),
       published: tag(p, 'published'),
       description: tag(p, 'media:description'),
+      isShort: /<link rel="alternate" href="https:\/\/www\.youtube\.com\/shorts\//.test(p),
     }))
     .filter((e) => YOUTUBE_ID.test(e.youtubeId) && e.title);
   return { ok: true, title: tag(head, 'title'), entries };
@@ -179,10 +181,10 @@ export async function syncChannel(ch: Pick<ChannelRow, 'id' | 'channel_id' | 'ca
 
   const ids = JSON.stringify(feed.entries.map((e) => e.youtubeId));
   const [known, skipped] = await env.DB.batch([
-    env.DB.prepare(`SELECT youtube_id, channel_id, updated_by, title_en, description_en FROM videos WHERE youtube_id IN (SELECT value FROM json_each(?1))`).bind(ids),
+    env.DB.prepare(`SELECT youtube_id, channel_id, updated_by, title_en, description_en, is_vertical FROM videos WHERE youtube_id IN (SELECT value FROM json_each(?1))`).bind(ids),
     env.DB.prepare(`SELECT youtube_id FROM video_skips WHERE youtube_id IN (SELECT value FROM json_each(?1))`).bind(ids),
   ]);
-  type Known = { youtube_id: string; channel_id: number | null; updated_by: string; title_en: string; description_en: string };
+  type Known = { youtube_id: string; channel_id: number | null; updated_by: string; title_en: string; description_en: string; is_vertical: number | null };
   const have = new Map((known.results as Known[]).map((k) => [k.youtube_id, k]));
   const skip = new Set((skipped.results as { youtube_id: string }[]).map((s) => s.youtube_id));
 
@@ -193,6 +195,10 @@ export async function syncChannel(ch: Pick<ChannelRow, 'id' | 'channel_id' | 'ca
     const description = shortDescription(e.description);
     const existing = have.get(e.youtubeId);
     if (existing) {
+      // A Short is vertical; anything else is left to checkUnknownVertical and the admin.
+      if (e.isShort && existing.is_vertical === null) {
+        statements.push(env.DB.prepare(`UPDATE videos SET is_vertical = 1 WHERE youtube_id = ?1`).bind(e.youtubeId));
+      }
       // Follow changes made on YouTube until an admin edits the video here.
       if (existing.channel_id !== null && existing.updated_by === SYNC_USER && (existing.title_en !== title || existing.description_en !== description)) {
         statements.push(
@@ -204,13 +210,15 @@ export async function syncChannel(ch: Pick<ChannelRow, 'id' | 'channel_id' | 'ca
     }
     if (skip.has(e.youtubeId)) continue;
     // A video that can't be played on other websites is added as a draft, so it doesn't show a broken player.
-    const [lookup, maxres] = await Promise.all([lookupYouTube(e.youtubeId), hasMaxresThumb(e.youtubeId)]);
+    const [lookup, maxres, vertical] = await Promise.all([
+      lookupYouTube(e.youtubeId), hasMaxresThumb(e.youtubeId), e.isShort ? true : checkIsVertical(e.youtubeId),
+    ]);
     statements.push(
       env.DB.prepare(
-        `INSERT OR IGNORE INTO videos (youtube_id, video_date, title_en, title_hi, description_en, category_id, has_maxres, published, updated_by, channel_id)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`,
+        `INSERT OR IGNORE INTO videos (youtube_id, video_date, title_en, title_hi, description_en, category_id, has_maxres, published, updated_by, channel_id, is_vertical)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`,
       ).bind(e.youtubeId, indiaDate(e.published), title, DEVANAGARI.test(title) ? title : '', description, ch.category_id,
-        maxres ? 1 : 0, lookup.status === 'blocked' ? 0 : 1, SYNC_USER, ch.id),
+        maxres ? 1 : 0, lookup.status === 'blocked' ? 0 : 1, SYNC_USER, ch.id, vertical === null ? null : vertical ? 1 : 0),
     );
     added++;
   }
@@ -222,7 +230,7 @@ export async function syncChannel(ch: Pick<ChannelRow, 'id' | 'channel_id' | 'ca
   return { added, error: '' };
 }
 
-/** Check every channel. Run by the schedule in src/worker.ts. */
+/** Check every channel, then a few videos not yet known to be vertical or wide. Run by the schedule in src/worker.ts. */
 export async function syncAllChannels(): Promise<void> {
   const { results } = await env.DB.prepare(`SELECT id, channel_id, category_id FROM youtube_channels`).all<Pick<ChannelRow, 'id' | 'channel_id' | 'category_id'>>();
   for (const ch of results) {
@@ -232,6 +240,24 @@ export async function syncAllChannels(): Promise<void> {
       console.error('YouTube channel check failed', ch.channel_id, err);
     }
   }
+  try {
+    await checkUnknownVertical();
+  } catch (err) {
+    console.error('Vertical video check failed', err);
+  }
+}
+
+/** Videos added before vertical ones were told apart, or whose check failed: ask YouTube, newest first, 10 at a time. */
+export async function checkUnknownVertical(limit = 10): Promise<number> {
+  const { results } = await env.DB.prepare(`SELECT youtube_id FROM videos WHERE is_vertical IS NULL ORDER BY video_date DESC, id DESC LIMIT ?1`)
+    .bind(limit)
+    .all<{ youtube_id: string }>();
+  const answers = await Promise.all(results.map(async (r) => ({ id: r.youtube_id, vertical: await checkIsVertical(r.youtube_id) })));
+  const known = answers.filter((a) => a.vertical !== null);
+  if (known.length) {
+    await env.DB.batch(known.map((a) => env.DB.prepare(`UPDATE videos SET is_vertical = ?2 WHERE youtube_id = ?1`).bind(a.id, a.vertical ? 1 : 0)));
+  }
+  return known.length;
 }
 
 /* ---------- Admin ---------- */

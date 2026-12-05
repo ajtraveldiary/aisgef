@@ -10,10 +10,12 @@ interface Props {
   /** Show the title on the thumbnail (homepage). */
   label?: boolean;
   size?: 'large' | 'small';
+  /** A tall 9:16 card, for YouTube Shorts. The thumbnail is cropped to the middle of the frame. */
+  tall?: boolean;
   eager?: boolean;
 }
 
-const { lang, video, sizes, label = false, size = 'large', eager = false } = Astro.props;
+const { lang, video, sizes, label = false, size = 'large', tall = false, eager = false } = Astro.props;
 const titleLang = video.titleLang !== lang ? video.titleLang : undefined;
 ---
 
@@ -22,13 +24,13 @@ const titleLang = video.titleLang !== lang ? video.titleLang : undefined;
   youtube-nocookie player (no YouTube cookies until a visitor presses play). Without JavaScript,
   or with Ctrl/Cmd-click, the link simply opens the video on YouTube.
 -->
-<div class="yt relative aspect-video overflow-hidden bg-ink-soft" data-yt={video.id} data-title={video.title} data-hl={lang}>
+<div class:list={['yt relative overflow-hidden bg-ink-soft', tall ? 'aspect-[9/16]' : 'aspect-video']} data-yt={video.id} data-title={video.title} data-hl={lang}>
   <a href={video.watch} class:list={['yt-play group absolute inset-0 block', size === 'small' && 'yt-small']} aria-label={`${t(lang, 'video.play')}: ${video.title}`}>
     <img src={video.thumb.src} srcset={video.thumb.srcset} sizes={sizes} alt="" width="480" height="360"
       class="h-full w-full object-cover" loading={eager ? 'eager' : 'lazy'} decoding="async" />
     <span class="yt-button" aria-hidden="true"></span>
     {label && (
-      <span lang={titleLang} class:list={['absolute bottom-0 left-0 max-w-[calc(100%-0.5rem)] bg-white px-2.5 py-1 font-medium text-black group-hover:text-red', size === 'small' ? 'text-[0.9rem]' : 'text-[0.95rem]']}>
+      <span lang={titleLang} class:list={['absolute bottom-0 left-0 max-w-[calc(100%-0.5rem)] bg-white px-2.5 py-1 font-medium text-black group-hover:text-red', size === 'small' ? 'text-[0.9rem]' : 'text-[0.95rem]', tall && 'line-clamp-3 leading-snug [overflow-wrap:anywhere]']}>
         {video.title}
       </span>
     )}

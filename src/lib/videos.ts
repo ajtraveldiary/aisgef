@@ -12,6 +12,8 @@ export type VideoRow = {
   description_hi: string;
   category_id: number | null;
   has_maxres: number;
+  /** 1 = vertical (a Short, or a video filmed upright), 0 = wide, null = not known yet. */
+  is_vertical: number | null;
   updated_at: string;
   category_slug: string | null;
   category_en: string | null;
@@ -31,7 +33,7 @@ export const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 
 export const VIDEO_SELECT = `
   SELECT v.id, v.youtube_id, v.video_date, v.title_en, v.title_hi, v.description_en, v.description_hi,
-         v.category_id, v.has_maxres, v.updated_at,
+         v.category_id, v.has_maxres, v.is_vertical, v.updated_at,
          c.slug AS category_slug, c.name_en AS category_en, c.name_hi AS category_hi
     FROM videos v
     LEFT JOIN video_categories c ON c.id = v.category_id`;
@@ -109,6 +111,7 @@ export type LocalizedVideo = {
   category: { slug: string; name: string; nameLang: Lang } | null;
   thumb: Thumb;
   watch: string;
+  vertical: boolean;
 };
 
 /** Pick the text for one language. Hindi falls back to English field by field. */
@@ -129,5 +132,6 @@ export function localizeVideo(v: VideoRow, lang: Lang): LocalizedVideo {
       : null,
     thumb: youtubeThumb(v.youtube_id, v.has_maxres === 1),
     watch: watchUrl(v.youtube_id),
+    vertical: v.is_vertical === 1,
   };
 }

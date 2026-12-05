@@ -13,6 +13,8 @@ export type VideoInput = {
   description_hi: string;
   category_id: number | null;
   published: number;
+  /** 1 = vertical (tall), 0 = wide, null = not known yet. Only the edit form changes it. */
+  is_vertical: number | null;
 };
 
 export type VideoFieldErrors = Partial<Record<keyof VideoInput | 'link', string>>;
@@ -96,6 +98,44 @@ export async function hasMaxresThumb(id: string): Promise<boolean> {
   }
 }
 
+const YT_HEADERS = { 'Accept-Language': 'en', Cookie: 'SOCS=CAI; CONSENT=YES+1' };
+
+/**
+ * Whether the video is a YouTube Short: youtube.com/shorts/<id> opens for a Short, and redirects to
+ * /watch for any other video. Null when YouTube answers anything else (a consent page, an error).
+ */
+export async function checkIsShort(id: string): Promise<boolean | null> {
+  try {
+    const res = await fetch(`https://www.youtube.com/shorts/${id}`, {
+      method: 'HEAD', redirect: 'manual', headers: YT_HEADERS, signal: AbortSignal.timeout(5000),
+    });
+    if (res.status === 200) return true;
+    if (res.status >= 300 && res.status < 400 && /\/watch\?v=/.test(res.headers.get('location') ?? '')) return false;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether the video is vertical (taller than wide). Shorts always are. Longer videos filmed upright are
+ * found from the size of the video streams listed in its YouTube page. Null when neither answer came back;
+ * the scheduled job asks again later, and an admin can set it on the edit page.
+ */
+export async function checkIsVertical(id: string): Promise<boolean | null> {
+  const short = await checkIsShort(id);
+  if (short) return true;
+  try {
+    const res = await fetch(`https://www.youtube.com/watch?v=${id}`, { headers: YT_HEADERS, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return null;
+    const html = await res.text();
+    const m = html.match(/"adaptiveFormats":\[\{"itag":\d+,"mimeType":"video\/.*?"width":(\d+),"height":(\d+)/);
+    return m ? Number(m[2]) > Number(m[1]) : null;
+  } catch {
+    return null;
+  }
+}
+
 export const LOOKUP_MESSAGES = {
   missing: 'YouTube says this video doesn’t exist. Check the link, or open it on YouTube to make sure it still plays.',
   blocked: 'This video is private, or its owner has turned off playing it on other websites. Make it public or unlisted and allow embedding in YouTube Studio, or choose another video.',
@@ -151,6 +191,8 @@ export async function parseVideoForm(
     description_hi: text('description_hi'),
     category_id: categories.some((c) => c.id === categoryRaw) ? categoryRaw : null,
     published: form.get('published') === 'on' ? 1 : 0,
+    // Unticked keeps "not known yet" as it was, so the automatic check can still answer.
+    is_vertical: form.get('is_vertical') === 'on' ? 1 : existing?.is_vertical === null ? null : 0,
   };
 
   if (!existing) {
@@ -171,13 +213,13 @@ export async function parseVideoForm(
 }
 
 export async function createVideo(input: VideoInput, email: string): Promise<number> {
-  const maxres = await hasMaxresThumb(input.youtube_id);
+  const [maxres, vertical] = await Promise.all([hasMaxresThumb(input.youtube_id), checkIsVertical(input.youtube_id)]);
   const row = await env.DB.prepare(
-    `INSERT INTO videos (youtube_id, video_date, title_en, title_hi, description_en, description_hi, category_id, has_maxres, published, updated_by)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) RETURNING id`,
+    `INSERT INTO videos (youtube_id, video_date, title_en, title_hi, description_en, description_hi, category_id, has_maxres, published, updated_by, is_vertical)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11) RETURNING id`,
   )
     .bind(input.youtube_id, input.video_date, input.title_en, input.title_hi, input.description_en, input.description_hi,
-      input.category_id, maxres ? 1 : 0, input.published, email)
+      input.category_id, maxres ? 1 : 0, input.published, email, vertical === null ? null : vertical ? 1 : 0)
     .first<{ id: number }>();
   // Added again by hand: forget that it was once removed.
   await env.DB.prepare(`DELETE FROM video_skips WHERE youtube_id = ?1`).bind(input.youtube_id).run();
@@ -187,11 +229,11 @@ export async function createVideo(input: VideoInput, email: string): Promise<num
 export async function updateVideo(video: AdminVideoRow, input: VideoInput, email: string): Promise<void> {
   await env.DB.prepare(
     `UPDATE videos SET video_date = ?2, title_en = ?3, title_hi = ?4, description_en = ?5, description_hi = ?6,
-            category_id = ?7, published = ?8, updated_at = datetime('now'), updated_by = ?9
+            category_id = ?7, published = ?8, updated_at = datetime('now'), updated_by = ?9, is_vertical = ?10
       WHERE id = ?1`,
   )
     .bind(video.id, input.video_date, input.title_en, input.title_hi, input.description_en, input.description_hi,
-      input.category_id, input.published, email)
+      input.category_id, input.published, email, input.is_vertical)
     .run();
 }
 

@@ -26,7 +26,17 @@ function setBaseHeaders(response: Response): Response {
   return response;
 }
 
+// The site's one address. The other domains we own send visitors here, so search engines see one site
+// (canonical links, the sitemap and robots.txt are all built from the address the visitor used).
+const PRIMARY_HOST = 'aisgef.org';
+const REDIRECT_HOSTS = new Set(['www.aisgef.org', 'aisgef.com', 'www.aisgef.com', 'aisgef.in', 'www.aisgef.in']);
+
 export const onRequest = defineMiddleware(async (context, next) => {
+  if (REDIRECT_HOSTS.has(context.url.hostname)) {
+    const target = new URL(context.url.pathname + context.url.search, `https://${PRIMARY_HOST}`);
+    return new Response(null, { status: 301, headers: { location: target.href } });
+  }
+
   if (!isAdminPath(context.url.pathname)) return setBaseHeaders(await next());
 
   const result = await authenticateAdmin(context.request);

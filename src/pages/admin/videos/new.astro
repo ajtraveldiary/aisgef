@@ -16,7 +16,7 @@ let channel = '';
 let notice = '';
 let values: VideoInput = {
   youtube_id: '', video_date: todayInIndia(), title_en: '', title_hi: '', description_en: '', description_hi: '',
-  category_id: null, published: 1,
+  category_id: null, published: 1, is_vertical: null,
 };
 let errors: VideoFieldErrors = {};
 const categories = await listCategories();

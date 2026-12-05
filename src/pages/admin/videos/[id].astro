@@ -13,7 +13,7 @@ const categories = await listCategories();
 let values: VideoInput = {
   youtube_id: video.youtube_id, video_date: video.video_date, title_en: video.title_en, title_hi: video.title_hi,
   description_en: video.description_en, description_hi: video.description_hi, category_id: video.category_id,
-  published: video.published,
+  published: video.published, is_vertical: video.is_vertical,
 };
 let errors: VideoFieldErrors = {};
 

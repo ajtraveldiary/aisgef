@@ -110,6 +110,18 @@ const thumb = youtubeThumb(values.youtube_id, false);
         <p id="published-hint" class="text-[0.95rem] text-grey">Visitors see the video once it is published.</p>
       </div>
     </div>
+    {mode === 'edit' && (
+      <div class="mt-5 flex items-start gap-3">
+        <input id="is_vertical" name="is_vertical" type="checkbox" checked={values.is_vertical === 1} class="mt-1 h-5 w-5 accent-red" aria-describedby="is_vertical-hint" />
+        <div>
+          <label for="is_vertical" class="font-semibold">Vertical video</label>
+          <p id="is_vertical-hint" class="text-[0.95rem] text-grey">
+            Filmed upright, like a YouTube Short. The homepage shows vertical videos as tall cards and keeps its large player for wide ones.
+            {values.is_vertical === null ? ' Not checked with YouTube yet: it is checked automatically within the hour.' : ' Set automatically; change it if it is wrong.'}
+          </p>
+        </div>
+      </div>
+    )}
   </fieldset>
 
   <div class="mt-6 flex flex-wrap items-center gap-4">
